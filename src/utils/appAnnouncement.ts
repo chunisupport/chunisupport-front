@@ -1,7 +1,7 @@
 import type { AppAnnouncementDTO } from '../types/api'
 
-/** 閉じたお知らせを保存する localStorage のキーの接頭辞。末尾にユーザー名を付けて使う */
-export const DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY = 'chunisupport-dismissed-app-announcements'
+/** 閉じたお知らせを保存する localStorage のキーの接頭辞。末尾にユーザー名を付けて使う。ユーザー名なしの旧キーとしても使っていた */
+const DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY = 'chunisupport-dismissed-app-announcements'
 
 /**
  * ユーザーごとの閉じた状態を保存する localStorage のキーを返す。
@@ -120,13 +120,17 @@ export const pruneDismissedAppAnnouncements = (
 /**
  * localStorage から指定ユーザーの閉じた状態を読む。
  *
+ * ユーザー別の記録がない場合は旧キーの記録を引き継ぐ（配信終了分は prune で消える）。
+ *
  * @param username - 対象ユーザー名。
  * @returns 閉じた状態。破損・読み取り不能の場合は空。
  */
 export const readDismissedAppAnnouncements = (username: string): DismissedAppAnnouncements => {
   try {
     const value: unknown = JSON.parse(
-      window.localStorage.getItem(getDismissedAppAnnouncementsStorageKey(username)) ?? '[]'
+      window.localStorage.getItem(getDismissedAppAnnouncementsStorageKey(username)) ??
+        window.localStorage.getItem(DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY) ??
+        '[]'
     )
     return Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : []
   } catch {
@@ -135,7 +139,7 @@ export const readDismissedAppAnnouncements = (username: string): DismissedAppAnn
 }
 
 /**
- * 指定ユーザーの閉じた状態を localStorage へ保存する。
+ * 指定ユーザーの閉じた状態を localStorage へ保存し、引き継ぎ済みの旧キーを削除する。
  *
  * @param username - 対象ユーザー名。
  * @param dismissed - 保存する閉じた状態。
@@ -150,6 +154,7 @@ export const saveDismissedAppAnnouncements = (
       getDismissedAppAnnouncementsStorageKey(username),
       JSON.stringify(dismissed)
     )
+    window.localStorage.removeItem(DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY)
   } catch {
     // 保存できない環境でも、現在の表示からは閉じられるようにする。
   }

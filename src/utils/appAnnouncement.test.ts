@@ -159,3 +159,14 @@ test('閉じた状態はユーザーごとに別のキーから読むこと', ()
     assert.deepEqual(readDismissedAppAnnouncements('bob'), [])
   })
 })
+
+test('ユーザー別の記録がない場合は旧キーの記録を引き継ぐこと', () => {
+  // Given: 旧キーだけに記録がある localStorage
+  const storage = {
+    getItem: (key: string) =>
+      key === 'chunisupport-dismissed-app-announcements' ? '["a:1"]' : null,
+  }
+
+  // When & Then
+  withLocalStorage(storage, () => assert.deepEqual(readDismissedAppAnnouncements('alice'), ['a:1']))
+})

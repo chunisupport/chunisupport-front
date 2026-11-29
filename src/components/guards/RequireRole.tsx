@@ -28,8 +28,11 @@ const RequireRole = (props: RequireRoleProps) => {
   )
   // resolveAuthSession 内で重複フェッチが排除されるため、RequireAuth と同時にマウントされても API 呼び出しは1回のみ
   onMount(async () => {
-    await resolveAuthSession(() => fetchMe({ redirectOnUnauthorized: false }))
-    setChecking(false)
+    try {
+      await resolveAuthSession(() => fetchMe({ redirectOnUnauthorized: false }))
+    } finally {
+      setChecking(false)
+    }
   })
 
   const isAllowed = () => {
