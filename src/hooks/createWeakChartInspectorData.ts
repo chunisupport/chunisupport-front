@@ -1,7 +1,8 @@
 import { createQuery } from '@tanstack/solid-query'
 import { type Accessor, createEffect, createMemo, createSignal, onMount } from 'solid-js'
 import { chartScoresListQueryOptions } from '../queries/chartScores'
-import { masterDataQueryOptions, versionsQueryOptions } from '../queries/masterData'
+import { versionsQueryOptions } from '../queries/masterData'
+import { nameFoldersQueryOptions } from '../queries/nameFolders'
 import { ratingBandsQueryOptions } from '../queries/ratingBands'
 import { userRatingQueryOptions, userRecordQueryOptions } from '../queries/users'
 import { authSession } from '../stores/authSession'
@@ -31,7 +32,7 @@ export const createWeakChartInspectorData = (options: {
 }) => {
   const bands = createQuery(() => ratingBandsQueryOptions())
   const versions = createQuery(() => versionsQueryOptions())
-  const masterData = createQuery(() => masterDataQueryOptions())
+  const nameFolders = createQuery(() => nameFoldersQueryOptions())
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const username = () => authSession.user?.username ?? null
   const rating = createQuery(() => userRatingQueryOptions(username()))
@@ -60,8 +61,7 @@ export const createWeakChartInspectorData = (options: {
   )
   const versionList = () => (versions.error ? undefined : versions.data?.versions)
   const versionNames = createMemo(() => (versionList() ?? []).map((version) => version.name))
-  const nameFolderOptions = () =>
-    (masterData.error ? undefined : masterData.data?.name_folders) ?? []
+  const nameFolderOptions = () => (nameFolders.error ? undefined : nameFolders.data) ?? []
   const attributesBySongId = createMemo(() => {
     const songs = songsResponse()?.songs
     const currentVersions = versionList()
@@ -75,7 +75,8 @@ export const createWeakChartInspectorData = (options: {
     difficulties().includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER) || options.hasAttributeFilter()
 
   createEffect(() => {
-    if (selectedBand() || bands.error || !bands.data || rating.isLoading) return
+    // キャッシュ済みの古いレーティングで決めないよう、再取得中も待つ。
+    if (selectedBand() || bands.error || !bands.data || rating.isFetching) return
     const band = resolveInitialBestSlotRatingBand(
       bands.data,
       (rating.error ? undefined : rating.data)?.best_average

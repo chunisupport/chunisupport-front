@@ -26,6 +26,8 @@ export const chartScoresQueryOptions = (difficulty: ChartScoresDifficulty) =>
     queryKey: chartScoresQueryKeys.difficulty(difficulty),
     queryFn: () => fetchChartScores(difficulty),
     staleTime: CHART_SCORES_STALE_TIME_MS,
+    // オフラインでも取得を試み、停止せずに失敗として表示する。
+    networkMode: 'always',
   })
 
 /**
@@ -45,4 +47,6 @@ export const chartScoresListQueryOptions = (difficulties: readonly ChartScoresDi
         )
       ),
     staleTime: CHART_SCORES_STALE_TIME_MS,
+    // オフラインでも取得を試み、停止せずに失敗として表示する。
+    networkMode: 'always',
   })
