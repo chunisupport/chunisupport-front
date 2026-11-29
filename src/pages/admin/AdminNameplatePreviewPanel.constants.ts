@@ -9,9 +9,6 @@ export const ADMIN_NAMEPLATE_PREVIEW_COPY = {
   possessionListHeading: 'ポゼッション一覧',
 } as const
 
-/** プレイヤー名の最大文字数。ゲーム内の上限に合わせる */
-export const NAMEPLATE_PREVIEW_NAME_MAX_LENGTH = 8
-
 /** 文字数確認用のプレイヤー名プリセット */
 export const NAMEPLATE_PREVIEW_NAME_PRESETS = [
   { label: '1文字', value: 'A' },

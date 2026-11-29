@@ -4,7 +4,7 @@ import { LoadError, Loading } from '../../../components'
 import { AppIconButton } from '../../../components/common/AppButton'
 import { useAppMainScrollRestoration } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import type { SortDirection } from '../../../utils/sortingQuery'
+import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
 import SongFilterPanel from '../components/SongFilterPanel'
 import SongListViewModeToggle from '../components/SongListViewModeToggle'
 import SongSearchInput from '../components/SongSearchInput'
@@ -18,7 +18,7 @@ import { songListViewMode } from '../songListViewMode'
 import { useSongsListQuery } from '../useSongsListQuery'
 import SongsTable from './components/SongsTable'
 import { SONG_CHART_DISPLAY_LABELS, type SongChartDisplayMode } from './constants'
-import { nextSortState, type SongSortKey, sortSongs } from './utils/sorting'
+import { type SongSortKey, sortSongs } from './utils/sorting'
 
 /**
  * 通常楽曲の一覧画面を表示する。
