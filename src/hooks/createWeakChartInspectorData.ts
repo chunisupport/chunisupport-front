@@ -1,3 +1,4 @@
+import { createQuery } from '@tanstack/solid-query'
 import {
   type Accessor,
   createEffect,
@@ -7,13 +8,11 @@ import {
   onMount,
 } from 'solid-js'
 import { fetchChartScores } from '../api/chartScores'
-import { fetchVersions } from '../queries/masterData'
-import { fetchNameFolders } from '../queries/nameFolders'
-import { fetchRatingBands } from '../queries/ratingBands'
+import { masterDataQueryOptions, versionsQueryOptions } from '../queries/masterData'
+import { ratingBandsQueryOptions } from '../queries/ratingBands'
+import { userRatingQueryOptions, userRecordQueryOptions } from '../queries/users'
 import { authSession } from '../stores/authSession'
 import { useSongsData } from '../stores/songsData'
-import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
 import { buildChartStatsAttributesBySongId } from '../utils/chartStats'
 import {
   ONLINE_WEAK_CHART_OP_TARGET_FILTER,
@@ -37,14 +36,15 @@ export const createWeakChartInspectorData = (options: {
   difficulties: Accessor<readonly OnlineWeakChartDifficulty[]>
   hasAttributeFilter: Accessor<boolean>
 }) => {
-  const [bands] = createResource(fetchRatingBands)
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const bands = createQuery(() => ratingBandsQueryOptions())
+  const versions = createQuery(() => versionsQueryOptions())
+  const masterData = createQuery(() => masterDataQueryOptions())
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const username = () => authSession.user?.username ?? null
-  const [rating] = createResource(username, fetchUserRatingWithCache)
-  const [records] = createResource(username, fetchUserRecordWithCache)
-  // 譜面定数・ジャンルなどの変更で統計を再取得しないよう、難易度だけを比べる。
+  const rating = createQuery(() => userRatingQueryOptions(username()))
+  const records = createQuery(() => userRecordQueryOptions(username()))
+  // 統計JSONは難易度ごとの queryOptions がないため createResource のまま。
+  // 譜面定数・ジャンルなどの変更で再取得しないよう、難易度だけを比べる。
   const difficulties = createMemo(() => [...options.difficulties()], undefined, {
     equals: (previous, next) => previous.join() === next.join(),
   })
@@ -57,7 +57,7 @@ export const createWeakChartInspectorData = (options: {
   onMount(() => ensureSongsLoaded())
 
   const bandOptions = createMemo(() =>
-    ((bands.error ? undefined : bands()) ?? [])
+    ((bands.error ? undefined : bands.data) ?? [])
       .filter((band) => band.label !== ALL_RATING_BAND_LABEL)
       .sort((left, right) => right.sort_order - left.sort_order)
       .map((band) => ({ label: band.label, value: band.label }))
@@ -67,9 +67,10 @@ export const createWeakChartInspectorData = (options: {
       left.localeCompare(right, 'ja')
     )
   )
-  const versionList = () => (versions.error ? undefined : versions()?.versions)
+  const versionList = () => (versions.error ? undefined : versions.data?.versions)
   const versionNames = createMemo(() => (versionList() ?? []).map((version) => version.name))
-  const nameFolderOptions = () => (nameFolders.error ? undefined : nameFolders()) ?? []
+  const nameFolderOptions = () =>
+    (masterData.error ? undefined : masterData.data?.name_folders) ?? []
   const attributesBySongId = createMemo(() => {
     const songs = songsResponse()?.songs
     const currentVersions = versionList()
@@ -83,21 +84,21 @@ export const createWeakChartInspectorData = (options: {
     difficulties().includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER) || options.hasAttributeFilter()
 
   createEffect(() => {
-    if (selectedBand() || bands.error || !bands() || rating.loading) return
+    if (selectedBand() || bands.error || !bands.data || rating.isLoading) return
     const band = resolveInitialBestSlotRatingBand(
-      bands() ?? [],
-      (rating.error ? undefined : rating())?.best_average
+      bands.data,
+      (rating.error ? undefined : rating.data)?.best_average
     )
     if (band) setSelectedBand({ label: band.label, value: band.label })
   })
 
   const isLoading = () =>
-    bands.loading ||
-    rating.loading ||
-    records.loading ||
+    bands.isLoading ||
+    rating.isLoading ||
+    records.isLoading ||
     snapshots.loading ||
     (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
-    (options.hasAttributeFilter() && versions.loading)
+    (options.hasAttributeFilter() && versions.isLoading)
   const loadError = () =>
     bands.error ??
     rating.error ??
@@ -108,7 +109,7 @@ export const createWeakChartInspectorData = (options: {
 
   return {
     difficulties,
-    ownRecords: () => (records.error ? undefined : records()?.standard) ?? [],
+    ownRecords: () => (records.error ? undefined : records.data?.standard) ?? [],
     snapshots: () => (snapshots.error ? undefined : snapshots()) ?? [],
     selectedBand,
     setSelectedBand,
