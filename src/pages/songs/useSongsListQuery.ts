@@ -31,20 +31,21 @@ export const useSongsListQuery = () => {
 
   const searchableSongs = createMemo(() => buildSearchableItems(defaultSortedSongs()))
 
-  const filteredSongs = createMemo(() =>
-    filterSongs(
+  const filteredSongs = createMemo(() => {
+    const currentFilters = filters()
+    return filterSongs(
       filterSearchableItems(searchableSongs(), searchQuery()),
-      filters(),
+      nameFolders.error ? { ...currentFilters, nameFolders: null } : currentFilters,
       versions()?.versions ?? []
     )
-  )
+  })
 
   const genreFilterOptions = createMemo(() => [
     ...new Set(defaultSortedSongs().map((song) => song.genre)),
   ])
 
   const versionOptions = createMemo(() => versions()?.versions ?? [])
-  const nameFolderOptions = createMemo(() => nameFolders() ?? [])
+  const nameFolderOptions = createMemo(() => (nameFolders.error ? [] : (nameFolders() ?? [])))
 
   return {
     isSongsLoading,

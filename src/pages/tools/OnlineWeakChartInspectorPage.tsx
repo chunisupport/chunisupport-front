@@ -63,6 +63,7 @@ import {
   filterOnlineWeakChartEntries,
   filterOnlineWeakChartTableEntries,
   formatOnlineWeakChartTooltipDetail,
+  hasWeakChartSongAttributeFilter,
   ONLINE_WEAK_CHART_OP_TARGET_FILTER,
   type OnlineWeakChartDifficulty,
   type OnlineWeakChartEntry,
@@ -512,12 +513,13 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
 
   onMount(() => ensureSongsLoaded())
 
-  const ratingBandOptions = createMemo(() =>
-    (ratingBandsResource() ?? [])
+  const ratingBandOptions = createMemo(() => {
+    const bands = ratingBandsResource.error ? undefined : ratingBandsResource()
+    return (bands ?? [])
       .filter((band) => band.label !== ALL_RATING_BAND_LABEL)
       .sort((left, right) => right.sort_order - left.sort_order)
       .map((band: RatingBandDTO) => ({ label: band.label, value: band.label }))
-  )
+  })
 
   const genreOptions = createMemo(() => {
     const songs = songsResponse()?.songs
@@ -527,11 +529,13 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
       left.localeCompare(right, 'ja')
     )
   })
-  const versionOptions = createMemo(() => versionsResource()?.versions ?? [])
+  const versionOptions = createMemo(
+    () => (versionsResource.error ? undefined : versionsResource()?.versions) ?? []
+  )
   const versionNames = createMemo(() => versionOptions().map((version) => version.name))
   const attributesBySongId = createMemo(() => {
     const songs = songsResponse()?.songs
-    const versions = versionsResource()?.versions
+    const versions = versionsResource.error ? undefined : versionsResource()?.versions
     if (!songs || !versions) return undefined
 
     return buildChartStatsAttributesBySongId(songs, versions)
@@ -541,20 +545,22 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   )
   const isOpTargetSelected = () =>
     filter().difficulties.includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
-
+  const hasAttributeFilter = () => hasWeakChartSongAttributeFilter(filter())
+  const needsSongs = () => isOpTargetSelected() || hasAttributeFilter()
   createEffect(() => {
-    if (selectedBand() || !ratingBandsResource() || ownRating.loading) return
+    if (selectedBand() || ratingBandsResource.error || !ratingBandsResource() || ownRating.loading)
+      return
     const band = resolveInitialBestSlotRatingBand(
       ratingBandsResource() ?? [],
-      ownRating()?.best_average
+      (ownRating.error ? undefined : ownRating())?.best_average
     )
     if (band) setSelectedBand({ label: band.label, value: band.label })
   })
 
   const comparedEntries = createMemo(() =>
     compareRecordsWithRatingBand(
-      ownRecords()?.standard ?? [],
-      scoreSnapshots() ?? [],
+      (ownRecords.error ? undefined : ownRecords()?.standard) ?? [],
+      (scoreSnapshots.error ? undefined : scoreSnapshots()) ?? [],
       selectedBand()?.value ?? ''
     )
   )
@@ -574,13 +580,15 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
     ownRating.loading ||
     ownRecords.loading ||
     scoreSnapshots.loading ||
-    (isOpTargetSelected() && isSongsLoading())
+    (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
+    (hasAttributeFilter() && versionsResource.loading)
   const loadError = () =>
     ratingBandsResource.error ??
     ownRating.error ??
     ownRecords.error ??
     scoreSnapshots.error ??
-    (isOpTargetSelected() ? songsResponse.error : undefined)
+    (needsSongs() && !songsResponse()?.songs ? songsResponse.error : undefined) ??
+    (hasAttributeFilter() ? versionsResource.error : undefined)
 
   /**
    * 適用中の表示スコア範囲を編集欄へ反映して設定を開く。共通の条件はダイアログが読み込む。
@@ -673,7 +681,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
         }
         genreOptions={genreOptions()}
         versionNames={versionNames()}
-        nameFolders={nameFoldersResource() ?? []}
+        nameFolders={(nameFoldersResource.error ? undefined : nameFoldersResource()) ?? []}
         attributesReady={attributesBySongId() !== undefined}
         idPrefix="online-weak-chart"
       >

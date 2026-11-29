@@ -103,13 +103,13 @@ const SongDetail = () => {
 
   const availableDifficulties = createMemo(() => {
     const currentSong = song()
-    const md = masterData()
-    if (!currentSong || !md) return []
+    if (!currentSong) return []
 
-    return md.difficulties.flatMap((difficulty) => {
-      const difficultyName = normalizePlayerDataDifficulty(difficulty.name)
-      if (!difficultyName || !currentSong.charts[difficultyName]) return []
-      return [{ label: difficultyName, value: difficultyName }]
+    const names = masterData()?.difficulties.map((difficulty) => difficulty.name)
+    return (names ?? OWN_SCORE_DIFFICULTIES).flatMap((name) => {
+      const difficulty = normalizePlayerDataDifficulty(name)
+      if (!difficulty || !currentSong.charts[difficulty]) return []
+      return [{ label: difficulty, value: difficulty }]
     })
   })
 
@@ -152,13 +152,13 @@ const SongDetail = () => {
     },
     ({ username, displayId }) => fetchUserStandardSongRecordWithCache(username, displayId)
   )
-  const ownBestAverage = createMemo(() => ownRating()?.best_average)
+  const ownBestAverage = createMemo(() => (ownRating.error ? undefined : ownRating())?.best_average)
   /** 統計再取得中も直前の表示データを残し、画面高さの急変を防ぐ */
-  const displayedStats = createMemo(() => stats.latest ?? stats())
+  const displayedStats = createMemo(() => (stats.error ? undefined : (stats.latest ?? stats())))
   const ownScoreItems = createMemo(() => {
     const currentSong = song()
     if (!currentSong) return []
-    return buildOwnScoreItems(currentSong, ownRecords() ?? [])
+    return buildOwnScoreItems(currentSong, ownRecords.error ? [] : (ownRecords() ?? []))
   })
   /** 選択中の難易度に対応するログインユーザーのプレイ済みスコアを取得する */
   const selectedOwnScore = createMemo(() => {
@@ -207,7 +207,16 @@ const SongDetail = () => {
           )}
           renderStats={(currentSong) => (
             <>
-              <Show when={authSession.status === 'authenticated' && ownScoreItems().length > 0}>
+              <Show when={ownRecords.error} keyed>
+                {(err) => <LoadError error={err} />}
+              </Show>
+              <Show
+                when={
+                  authSession.status === 'authenticated' &&
+                  !ownRecords.error &&
+                  ownScoreItems().length > 0
+                }
+              >
                 <OwnScoreCard
                   displayId={currentSong.id}
                   items={ownScoreItems()}
@@ -219,6 +228,7 @@ const SongDetail = () => {
                 selectedDifficulty={selectedDifficulty()}
                 onDifficultyChange={setSelectedDifficulty}
                 stats={displayedStats()}
+                statsError={stats.error}
                 isStatsLoading={stats.loading}
                 bestAverage={ownBestAverage()}
                 ratingBands={masterData()?.rating_bands}

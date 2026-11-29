@@ -543,8 +543,9 @@ test("WORLD'S END未プレイはキャッシュなしと区別して保存され
   assert.equal(missing, undefined)
 })
 
-test('ユーザーAPIキャッシュの全削除はレーティング・曲別レコード・全件メタデータを削除すること', async () => {
+test('ユーザーAPIキャッシュの全削除はレコード関連データを削除し、画面設定を保持すること', async () => {
   // Given
+  await saveStandardRecordColumnsSetting(['title', 'score'])
   await saveCachedUserRating('alice', 'user-1', 1, 10, rating)
   await saveCachedUserRecord('alice', 'user-1', 1, 10, record)
   await saveCachedWorldsendSongRecord(
@@ -568,6 +569,7 @@ test('ユーザーAPIキャッシュの全削除はレーティング・曲別�
   assert.equal(await db.userCourseRecords.count(), 0)
   assert.equal(await db.cacheMetadata.get('userRecord'), undefined)
   assert.equal(await db.cacheMetadata.get('userCourseRecords'), undefined)
+  assert.deepEqual(await readStandardRecordColumnsSetting(), ['title', 'score'])
 })
 
 test('集計値がない旧形式のレーティングキャッシュは読み込まれないこと', async () => {

@@ -187,11 +187,20 @@ export const fetchMe = async (options: FetchMeOptions = {}): Promise<UserDTO> =>
   return response.json()
 }
 
+/**
+ * 閲覧可能なユーザーの未解禁楽曲一覧を取得する。
+ *
+ * @param username - 未解禁楽曲の取得対象ユーザー名。
+ * @param signal - 取得の取り消しに使うシグナル。
+ * @returns 通常・ULTIMAの区分を持つ未解禁楽曲一覧。
+ */
 export const fetchUserLockedSongs = async (
-  username: string
+  username: string,
+  signal?: AbortSignal
 ): Promise<PlayerLockedSongsResponse> => {
   const response = await fetchWithAuth(
-    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/locked-songs`
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/locked-songs`,
+    { signal }
   )
 
   return response.json()

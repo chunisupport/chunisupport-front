@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from '@solidjs/router'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import ChartBarBig from 'lucide-solid/icons/chart-bar-big'
 import ImageDown from 'lucide-solid/icons/image-down'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
@@ -13,7 +14,7 @@ import {
   Show,
   Suspense,
 } from 'solid-js'
-import { fetchUserLockedSongs, updateMyLockedSongsBatch } from '../../../api/users'
+import { updateMyLockedSongsBatch } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { AppButton, getAppButtonClass } from '../../../components/common/AppButton'
 import { AppSelect } from '../../../components/common/AppSelect'
@@ -23,11 +24,17 @@ import { SingleImagePreviewDialog } from '../../../components/common/SingleImage
 import { LOCKED_SONG_CALCULATION_EXCLUSION_LABEL } from '../../../constants/lockedSongs'
 import { fetchGenres, fetchVersions } from '../../../queries/masterData'
 import { fetchNameFolders } from '../../../queries/nameFolders'
+import { userLockedSongsQueryOptions, userQueryKeys } from '../../../queries/users'
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
-import type { PlayerDTO, PlayerLockedSongRequest, UserRecordDTO } from '../../../types/api'
+import type {
+  PlayerDTO,
+  PlayerLockedSongRequest,
+  PlayerLockedSongResponseItem,
+  UserRecordDTO,
+} from '../../../types/api'
 import {
   buildOverPowerChartEntries,
   selectOverPowerChartEntries,
@@ -114,11 +121,16 @@ const UserOverPower: Component<Props> = (props) => {
   const canManageLockedSongs = createMemo(
     () => authSession.status === 'authenticated' && authSession.user?.username === props.username
   )
-  const [lockedSongs, { refetch: refetchLockedSongs }] = createResource(
-    () => props.username,
-    fetchUserLockedSongs
+  const queryClient = useQueryClient()
+  const lockedSongs = createQuery(() =>
+    userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
-  const [lockedSongsDialogOpen, setLockedSongsDialogOpen] = createSignal(false)
+  const [lockedSongsEdit, setLockedSongsEdit] = createSignal<{
+    username: string
+    base: PlayerLockedSongResponseItem[]
+  }>()
+  const isLockedSongsDialogOpen = () =>
+    canManageLockedSongs() && lockedSongsEdit()?.username === props.username
   const [recordNavigationError, setRecordNavigationError] = createSignal('')
   const navigate = useNavigate()
   const location = useLocation()
@@ -130,7 +142,7 @@ const UserOverPower: Component<Props> = (props) => {
   const allChartEntries = createMemo(() => {
     const songs = allSongs()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs()
+    const currentLockedSongs = lockedSongs.data
     if (!songs || !versions || !currentLockedSongs) return []
     return buildOverPowerChartEntries(
       songs.songs,
@@ -148,7 +160,7 @@ const UserOverPower: Component<Props> = (props) => {
     const songs = allSongs()
     const genreItems = genres()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs()
+    const currentLockedSongs = lockedSongs.data
     if (!songs || !genreItems || !versions || !currentLockedSongs) return undefined
     return buildOverPowerSummary(
       songs.songs,
@@ -220,7 +232,7 @@ const UserOverPower: Component<Props> = (props) => {
       : OVER_POWER_CONTROL_LABELS.chartCount
   )
   const lockedSongsButtonDisabled = createMemo(
-    () => !canManageLockedSongs() || !allSongs() || lockedSongs.loading
+    () => !canManageLockedSongs() || !allSongs() || lockedSongs.isPending || lockedSongs.isError
   )
   const nextSummaryViewMode = createMemo<OverPowerSummaryViewMode>(() =>
     summaryViewMode() === 'table' ? 'graph' : 'table'
@@ -329,6 +341,22 @@ const UserOverPower: Component<Props> = (props) => {
   }
 
   /**
+   * ダイアログの開閉を反映する。編集中の再取得で、他の画面の変更を保存差分に含めない。
+   *
+   * @param open - ダイアログを開く場合は true。
+   * @returns なし。
+   */
+  const handleLockedSongsDialogOpenChange = (open: boolean): void => {
+    if (!open) {
+      setLockedSongsEdit(undefined)
+      return
+    }
+    const data = lockedSongs.data
+    if (!data || !canManageLockedSongs()) return
+    setLockedSongsEdit({ username: props.username, base: data.items.map((item) => ({ ...item })) })
+  }
+
+  /**
    * 未解禁楽曲設定の差分を保存し、設定とプロフィールカードを更新する。
    *
    * @param nextLockedSongs - 次に保存する未解禁楽曲設定一覧。
@@ -337,24 +365,29 @@ const UserOverPower: Component<Props> = (props) => {
   const handleSaveLockedSongs = async (
     nextLockedSongs: PlayerLockedSongRequest[]
   ): Promise<void> => {
-    const currentLockedSongs = lockedSongs()?.items
-    if (!currentLockedSongs) return
+    const edit = lockedSongsEdit()
+    if (!edit || edit.username !== props.username || !canManageLockedSongs()) return
 
-    const payload = buildLockedSongsBatchPayload(currentLockedSongs, nextLockedSongs)
+    const payload = buildLockedSongsBatchPayload(edit.base, nextLockedSongs)
     if (!payload.add && !payload.delete) return
 
-    const username = props.username
+    const { username } = edit
     await updateMyLockedSongsBatch(payload)
-    // プロフィール取得に失敗しても保存の差分を保持し、再試行できるようにする。
-    await props.onLockedSongsSaved(username)
-    await refetchLockedSongs()
+    await queryClient.invalidateQueries({ queryKey: userQueryKeys.lockedSongs(username) })
+    // 設定は保存済みのため、プロフィールカードの更新失敗を保存エラーとして扱わない。
+    await props.onLockedSongsSaved(username).catch(() => undefined)
   }
 
   return (
     <Suspense fallback={<Loading />}>
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!allSongs.error && !genres.error && !versionData.error && !lockedSongs.error}
+          when={
+            !allSongs.error &&
+            !genres.error &&
+            !versionData.error &&
+            (!lockedSongs.error || (isLockedSongsDialogOpen() && lockedSongs.data))
+          }
           fallback={
             <LoadError
               error={allSongs.error ?? genres.error ?? versionData.error ?? lockedSongs.error}
@@ -447,7 +480,7 @@ const UserOverPower: Component<Props> = (props) => {
                       aria-label={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
                       title={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
                       disabled={lockedSongsButtonDisabled()}
-                      onClick={() => setLockedSongsDialogOpen(true)}
+                      onClick={() => handleLockedSongsDialogOpenChange(true)}
                       rightIcon={<LockKeyhole class="h-5 w-5" aria-hidden="true" />}
                     >
                       <span>{OVER_POWER_CONTROL_LABELS.lockedSongs}</span>
@@ -562,18 +595,18 @@ const UserOverPower: Component<Props> = (props) => {
                   </div>
                 </Show>
 
-                <Show when={canManageLockedSongs() && allSongs() && lockedSongs()}>
+                <Show when={canManageLockedSongs() && allSongs() && lockedSongs.data}>
                   <LockedSongsDialog
-                    open={lockedSongsDialogOpen()}
+                    open={isLockedSongsDialogOpen()}
                     songs={allSongs()?.songs ?? []}
                     records={props.record.standard}
                     genres={genres() ?? []}
                     versions={versionData()?.versions ?? []}
                     nameFolders={nameFolders() ?? []}
-                    lockedSongs={lockedSongs()?.items ?? []}
+                    lockedSongs={lockedSongsEdit()?.base ?? []}
                     officialOverPower={props.player.official_overpower}
                     officialOverPowerPercent={props.player.official_overpower_percent}
-                    onOpenChange={setLockedSongsDialogOpen}
+                    onOpenChange={handleLockedSongsDialogOpenChange}
                     onSaveLockedSongs={handleSaveLockedSongs}
                   />
                 </Show>

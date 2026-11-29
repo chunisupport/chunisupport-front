@@ -1,4 +1,5 @@
 import { useNavigate } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowLeftRight from 'lucide-solid/icons/arrow-left-right'
 import ArrowUpDown from 'lucide-solid/icons/arrow-up-down'
 import Grid3X3 from 'lucide-solid/icons/grid-3x3'
@@ -15,7 +16,6 @@ import {
   on,
   Show,
 } from 'solid-js'
-import { fetchUserLockedSongs } from '../../../api/users'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
 import { AppIconButton, getAppButtonClass } from '../../../components/common/AppButton'
 import { AppSelect } from '../../../components/common/AppSelect'
@@ -31,6 +31,7 @@ import { SITE_NAME } from '../../../constants/site'
 import { getToolLink } from '../../../constants/tools'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { fetchGenres, fetchVersions } from '../../../queries/masterData'
+import { userLockedSongsQueryOptions } from '../../../queries/users'
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
 import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
@@ -424,10 +425,13 @@ const UniFillMatrixPage: Component = () => {
   const [pageData] = createResource(fetchOwnPlayerStatsData)
   const [genres] = createResource(fetchGenres)
   const [versions] = createResource(fetchVersions)
-  const [lockedSongs] = createResource(
-    () => (authSession.status === 'authenticated' ? authSession.user?.username : undefined),
-    fetchUserLockedSongs
-  )
+  const lockedSongs = createQuery(() => {
+    const username = authSession.status === 'authenticated' ? authSession.user?.username : undefined
+    return {
+      ...userLockedSongsQueryOptions(username ?? '', username ?? null),
+      enabled: Boolean(username),
+    }
+  })
   /**
    * 集計とセル遷移で共通の未解禁曲除外を返す。
    * 未解禁設定の取得に失敗している間は除外しない。
@@ -444,7 +448,7 @@ const UniFillMatrixPage: Component = () => {
     const data = pageData()
     if (!data) return undefined
     // 未解禁設定の取得に失敗した場合は、集計とレコード遷移のどちらも除外しない
-    const currentLockedSongs = lockedSongsExcluded() ? lockedSongs()?.items : []
+    const currentLockedSongs = lockedSongsExcluded() ? lockedSongs.data?.items : []
     if (!currentLockedSongs) return undefined
 
     const records = filterPlayerStatsRecords(

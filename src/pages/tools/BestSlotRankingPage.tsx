@@ -187,7 +187,10 @@ const BestSlotRankingPage = () => {
   const [selectedRatingBand, setSelectedRatingBand] = createSignal<RatingBandOption | null>(null)
   const [hasResolvedInitialBand, setHasResolvedInitialBand] = createSignal(false)
 
-  const ratingBands = createMemo<RatingBandDTO[]>(() => ratingBandsResource() ?? [])
+  const ratingBands = createMemo<RatingBandDTO[]>(() => {
+    if (ratingBandsResource.error) return []
+    return ratingBandsResource() ?? []
+  })
   const ratingBandOptions = createMemo<RatingBandOption[]>(() =>
     [...ratingBands().filter((band) => band.label !== ALL_RATING_BAND_LABEL)]
       .sort((left, right) => right.sort_order - left.sort_order)
@@ -214,19 +217,21 @@ const BestSlotRankingPage = () => {
   const displayedEntries = createMemo(
     () => ranking.data?.pages.flatMap((page) => page.ranking) ?? []
   )
-  const ownRecordsByChart = createMemo(
-    () =>
-      new Map<string, PlayerRecordDTO>(
-        (ownRecords()?.standard ?? [])
-          .filter((record) => record.is_played)
-          .map((record) => [createChartKey(record.id, record.difficulty), record])
-      )
-  )
+  const ownRecordsByChart = createMemo(() => {
+    const records = ownRecords.error ? undefined : ownRecords()
+    return new Map<string, PlayerRecordDTO>(
+      (records?.standard ?? [])
+        .filter((record) => record.is_played)
+        .map((record) => [createChartKey(record.id, record.difficulty), record])
+    )
+  })
   /** ログインユーザーのベスト枠に含まれる譜面キー集合 */
   const ownBestChartKeys = createMemo(
     () =>
       new Set(
-        (ownRating()?.best ?? []).map((record) => createChartKey(record.id, record.difficulty))
+        (ownRating.error ? undefined : (ownRating()?.best ?? []))?.map((record) =>
+          createChartKey(record.id, record.difficulty)
+        ) ?? []
       )
   )
 

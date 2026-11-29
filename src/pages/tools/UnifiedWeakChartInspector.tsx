@@ -53,6 +53,7 @@ import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger } from '../../utils/numberFormat'
 import {
   filterOnlineWeakChartEntries,
+  hasWeakChartSongAttributeFilter,
   isWeakChartDifficultySelected,
   ONLINE_WEAK_CHART_OP_TARGET_FILTER,
   resolveOnlineWeakChartScoreDifficulties,
@@ -522,21 +523,24 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
 
   onMount(() => ensureSongsLoaded())
 
-  const bandOptions = createMemo(() =>
-    (bands() ?? [])
+  const bandOptions = createMemo(() => {
+    const ratingBands = bands.error ? undefined : bands()
+    return (ratingBands ?? [])
       .filter((item) => item.label !== ALL_RATING_BAND_LABEL)
       .sort((a, b) => b.sort_order - a.sort_order)
       .map((item) => ({ label: item.label, value: item.label }))
-  )
+  })
   const genreOptions = createMemo(() =>
     [...new Set((songsResponse()?.songs ?? []).map((song) => song.genre))].sort((left, right) =>
       left.localeCompare(right, 'ja')
     )
   )
-  const versionNames = createMemo(() => (versions()?.versions ?? []).map((item) => item.name))
+  const versionNames = createMemo(() =>
+    ((versions.error ? undefined : versions()?.versions) ?? []).map((item) => item.name)
+  )
   const attributesBySongId = createMemo(() => {
     const songs = songsResponse()?.songs
-    const versionList = versions()?.versions
+    const versionList = versions.error ? undefined : versions()?.versions
     if (!songs || !versionList) return undefined
     return buildChartStatsAttributesBySongId(songs, versionList)
   })
@@ -544,18 +548,23 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
     buildTheoreticalOverPowerTargetDifficultyBySongId(songsResponse()?.songs ?? [])
   )
   const isOpTargetSelected = () => difficulties().includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
+  const hasAttributeFilter = () => hasWeakChartSongAttributeFilter(settings())
+  const needsSongs = () => isOpTargetSelected() || hasAttributeFilter()
   createEffect(() => {
-    if (band() || !bands() || rating.loading) return
-    const initial = resolveInitialBestSlotRatingBand(bands() ?? [], rating()?.best_average)
+    if (band() || bands.error || !bands() || rating.loading) return
+    const initial = resolveInitialBestSlotRatingBand(
+      bands() ?? [],
+      (rating.error ? undefined : rating())?.best_average
+    )
     if (initial) setBand({ label: initial.label, value: initial.label })
   })
   // 難易度は判定の集計範囲として、判定の前に絞り込む。
   const entries = createMemo(() =>
     inspectUnifiedWeakCharts(
-      (records()?.standard ?? []).filter((record) =>
+      ((records.error ? undefined : records()?.standard) ?? []).filter((record) =>
         isWeakChartDifficultySelected(record, difficulties(), targetDifficultyBySongId())
       ),
-      snapshots() ?? [],
+      (snapshots.error ? undefined : snapshots()) ?? [],
       band()?.value ?? ''
     )
   )
@@ -589,13 +598,15 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
     rating.loading ||
     records.loading ||
     snapshots.loading ||
-    (isOpTargetSelected() && isSongsLoading())
+    (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
+    (hasAttributeFilter() && versions.loading)
   const error = () =>
     bands.error ??
     rating.error ??
     records.error ??
     snapshots.error ??
-    (isOpTargetSelected() ? songsResponse.error : undefined)
+    (needsSongs() && !songsResponse()?.songs ? songsResponse.error : undefined) ??
+    (hasAttributeFilter() ? versions.error : undefined)
   // 楽曲属性の取得完了で一覧が先頭へ戻るため、復元は属性が揃うまで待つ。
   const restoredScrollOffset = useAppMainScrollRestoration(
     () => !loading() && attributesBySongId() !== undefined
@@ -631,7 +642,7 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
         onApply={setSettings}
         genreOptions={genreOptions()}
         versionNames={versionNames()}
-        nameFolders={nameFolders() ?? []}
+        nameFolders={(nameFolders.error ? undefined : nameFolders()) ?? []}
         attributesReady={attributesBySongId() !== undefined}
         idPrefix="unified-weak-chart"
       />

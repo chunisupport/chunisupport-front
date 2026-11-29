@@ -50,6 +50,15 @@ export interface WeakChartSettings {
   nameFolders: readonly string[] | null
 }
 
+/**
+ * 楽曲属性の絞り込みが有効かを判定する。
+ *
+ * @param filter - 適用中の表示条件。
+ * @returns ジャンル・バージョン・楽曲名順のいずれかが指定されている場合は true。
+ */
+export const hasWeakChartSongAttributeFilter = (filter: WeakChartSettings): boolean =>
+  filter.genres !== null || filter.versions !== null || filter.nameFolders !== null
+
 /** Online の表示条件 */
 export interface OnlineWeakChartFilter extends WeakChartSettings {
   /** 散布図の縦軸に表示するスコア差の絶対値範囲。比較表と平均値の集計範囲は制限しない。 */
@@ -159,10 +168,7 @@ export const filterOnlineWeakChartEntries = <TEntry extends { record: PlayerReco
       record.const <= filter.constMax
   )
 
-  if (
-    !attributesBySongId ||
-    (filter.genres === null && filter.versions === null && filter.nameFolders === null)
-  ) {
+  if (!attributesBySongId || !hasWeakChartSongAttributeFilter(filter)) {
     return filteredEntries
   }
 
