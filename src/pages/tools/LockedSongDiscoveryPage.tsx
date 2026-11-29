@@ -40,9 +40,8 @@ import {
   selectOverPowerChartEntries,
 } from '../../usecases/overpower/aggregation'
 import {
-  buildLevelSummaries,
   buildNameFolderSummaries,
-  buildOverPowerSummary,
+  buildOverPowerSummaryFromEntries,
 } from '../../usecases/overpower/overpowerSummary'
 import type { OverPowerSummaryRow } from '../../usecases/overpower/types'
 import {
@@ -348,9 +347,14 @@ const LockedSongDiscoveryPage: Component = () => {
       return undefined
     }
     return {
-      ...buildOverPowerSummary(songs, currentRecord, versionItems, [], genreItems),
+      // レベル別だけは未プレイを含む全譜面で集計する
+      ...buildOverPowerSummaryFromEntries(
+        opTargetEntries(),
+        versionItems,
+        genreItems,
+        chartEntries()
+      ),
       nameFolders: buildNameFolderSummaries(opTargetEntries(), nameFolderItems),
-      levels: buildLevelSummaries(chartEntries()),
     }
   })
   /**

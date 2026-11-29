@@ -194,12 +194,31 @@ export const buildOverPowerSummary = (
   target: OverPowerAggregationTarget = 'OP_TARGET'
 ): OverPowerSummary => {
   const allChartEntries = buildOverPowerChartEntries(songs, records, versions, lockedSongs)
-  const chartEntries = selectOverPowerChartEntries(allChartEntries, target)
-
-  return {
-    all: buildAllSummary(chartEntries),
-    genres: buildGenreSummaries(chartEntries, genres),
-    levels: buildLevelSummaries(chartEntries),
-    versions: buildVersionSummaries(chartEntries, versions),
-  }
+  return buildOverPowerSummaryFromEntries(
+    selectOverPowerChartEntries(allChartEntries, target),
+    versions,
+    genres
+  )
 }
+
+/**
+ * 集計対象を選択済みの譜面エントリからOVER POWERサマリーを構築する。
+ * 画面側で作成済みのエントリを使い回し、全譜面エントリの再生成を避ける。
+ *
+ * @param chartEntries - 集計対象を選択済みの譜面エントリ。
+ * @param versions - バージョン一覧。
+ * @param genres - ジャンルの表示順に使うマスタ。
+ * @param levelEntries - レベル別集計に使う譜面エントリ。未指定なら chartEntries。
+ * @returns 全体・ジャンル・レベル・バージョン別の集計結果。
+ */
+export const buildOverPowerSummaryFromEntries = (
+  chartEntries: OverPowerChartEntry[],
+  versions: VersionSummaryDTO[],
+  genres?: MasterItemDTO[],
+  levelEntries: OverPowerChartEntry[] = chartEntries
+): OverPowerSummary => ({
+  all: buildAllSummary(chartEntries),
+  genres: buildGenreSummaries(chartEntries, genres),
+  levels: buildLevelSummaries(levelEntries),
+  versions: buildVersionSummaries(chartEntries, versions),
+})

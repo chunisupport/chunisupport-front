@@ -5,6 +5,7 @@ import type {
   GoalDTO,
   PlayerRecordDTO,
 } from '../../../types/api'
+import { buildOverPowerChartEntries } from '../../../usecases/overpower/aggregation'
 import { filterRatingReachableRecords } from '../../../utils/goalRatingCount'
 import {
   calculateGoalOverPowerChartMax,
@@ -91,6 +92,26 @@ export const buildGoalsWithProgress = (data: GoalsListData | undefined): GoalWit
     return filtered
   }
 
+  // OVER POWER目標が複数あっても全譜面エントリは1回だけ作る。
+  let overPowerContext: GoalOverPowerProgressContext | undefined
+  /**
+   * 全譜面エントリ付きのOVER POWER進捗計算用入力を返す。初回だけ作成する。
+   *
+   * @returns OVER POWER進捗計算用入力。
+   */
+  const getOverPowerContext = (): GoalOverPowerProgressContext => {
+    overPowerContext ??= {
+      ...toOverPowerProgressContext(data),
+      entries: buildOverPowerChartEntries(
+        data.songs,
+        data.records,
+        data.versions,
+        data.lockedSongs
+      ),
+    }
+    return overPowerContext
+  }
+
   return data.goals.map((goal) => {
     if (goal.achievement_type === 'rainbow_count') {
       const targetSongs = filterRainbowTargetSongs(
@@ -107,12 +128,7 @@ export const buildGoalsWithProgress = (data: GoalsListData | undefined): GoalWit
     if (isOverPowerAchievementType(goal.achievement_type)) {
       return {
         goal,
-        progress: calculateGoalProgress(
-          goal,
-          data.records,
-          data.songs,
-          toOverPowerProgressContext(data)
-        ),
+        progress: calculateGoalProgress(goal, data.records, data.songs, getOverPowerContext()),
       }
     }
     const progress = calculateGoalProgress(goal, filterRecords(goal.attributes), data.songs)
