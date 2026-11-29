@@ -109,17 +109,6 @@ export const readCachedSongsSnapshot = async (): Promise<{
 }
 
 /**
- * API の楽曲データの変更世代と一致する通常楽曲一覧キャッシュを読み込む。
- *
- * @param songsRevision - API で確認した楽曲データの変更世代。
- * @returns 変更世代が一致する通常楽曲キャッシュ。利用できない場合は null。
- */
-export const readCachedSongs = async (songsRevision: number): Promise<SongDTO[] | null> => {
-  const cached = await readCachedSongsSnapshot()
-  return cached?.revision === songsRevision ? cached.songs : null
-}
-
-/**
  * 鮮度確認と並行して読めるよう、WORLD'S END 楽曲一覧とその変更世代を同じ時点のデータとして読み込む。
  *
  * @returns スキーマが有効な WORLD'S END 楽曲一覧と変更世代。利用できない場合は null。
@@ -150,19 +139,6 @@ export const readCachedWorldsendSongsSnapshot = async (): Promise<{
       revision: metadata.songsRevision,
     }
   })
-}
-
-/**
- * WORLD'S END 楽曲一覧キャッシュを読み込む。
- *
- * @param songsRevision - API から取得した楽曲データの変更世代。
- * @returns 変更世代が一致する WORLD'S END 楽曲キャッシュ。利用できない場合は null。
- */
-export const readCachedWorldsendSongs = async (
-  songsRevision: number
-): Promise<WorldsendSongDTO[] | null> => {
-  const cached = await readCachedWorldsendSongsSnapshot()
-  return cached?.revision === songsRevision ? cached.songs : null
 }
 
 /**

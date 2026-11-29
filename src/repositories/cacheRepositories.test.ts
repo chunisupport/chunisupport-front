@@ -28,8 +28,8 @@ import {
 } from './courseCacheRepository.ts'
 import {
   clearCachedSongData,
-  readCachedSongs,
-  readCachedWorldsendSongs,
+  readCachedSongsSnapshot,
+  readCachedWorldsendSongsSnapshot,
   replaceCachedSongs,
   replaceCachedWorldsendSongs,
 } from './songCacheRepository.ts'
@@ -145,6 +145,26 @@ const clearStores = async (): Promise<void> => {
     db.viewSettings.clear(),
     db.friendRequestNotificationStates.clear(),
   ])
+}
+
+/**
+ * 変更世代が一致する通常楽曲キャッシュを読み込む。
+ * @param songsRevision - 期待する変更世代。
+ * @returns 一致する場合は楽曲一覧、それ以外は null。
+ */
+const readCachedSongs = async (songsRevision: number) => {
+  const cached = await readCachedSongsSnapshot()
+  return cached?.revision === songsRevision ? cached.songs : null
+}
+
+/**
+ * 変更世代が一致する WORLD'S END 楽曲キャッシュを読み込む。
+ * @param songsRevision - 期待する変更世代。
+ * @returns 一致する場合は楽曲一覧、それ以外は null。
+ */
+const readCachedWorldsendSongs = async (songsRevision: number) => {
+  const cached = await readCachedWorldsendSongsSnapshot()
+  return cached?.revision === songsRevision ? cached.songs : null
 }
 
 afterEach(async () => {
