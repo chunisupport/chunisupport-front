@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { AppAnnouncementDTO } from '../types/api'
 import {
-  DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY,
   getAppAnnouncementDismissKey,
+  getDismissedAppAnnouncementsStorageKey,
   parseAppAnnouncementBody,
   pruneDismissedAppAnnouncements,
   readDismissedAppAnnouncements,
@@ -134,12 +134,39 @@ test('閉じた状態が破損・読み取り不能でも空として扱うこ�
   const notArray = { getItem: () => '{"a:1":"2026-12-01T00:00:00Z"}' }
   const throwing = {
     getItem: (key: string): string | null => {
-      throw new Error(key === DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY ? 'denied' : 'unexpected')
+      throw new Error(
+        key === getDismissedAppAnnouncementsStorageKey('alice') ? 'denied' : 'unexpected'
+      )
     },
   }
 
   // When & Then
-  withLocalStorage(broken, () => assert.deepEqual(readDismissedAppAnnouncements(), []))
-  withLocalStorage(notArray, () => assert.deepEqual(readDismissedAppAnnouncements(), []))
-  withLocalStorage(throwing, () => assert.deepEqual(readDismissedAppAnnouncements(), []))
+  withLocalStorage(broken, () => assert.deepEqual(readDismissedAppAnnouncements('alice'), []))
+  withLocalStorage(notArray, () => assert.deepEqual(readDismissedAppAnnouncements('alice'), []))
+  withLocalStorage(throwing, () => assert.deepEqual(readDismissedAppAnnouncements('alice'), []))
+})
+
+test('閉じた状態はユーザーごとに別のキーから読むこと', () => {
+  // Given: alice だけが閉じた記録を持つ localStorage
+  const storage = {
+    getItem: (key: string) =>
+      key === getDismissedAppAnnouncementsStorageKey('alice') ? '["a:1"]' : null,
+  }
+
+  // When & Then
+  withLocalStorage(storage, () => {
+    assert.deepEqual(readDismissedAppAnnouncements('alice'), ['a:1'])
+    assert.deepEqual(readDismissedAppAnnouncements('bob'), [])
+  })
+})
+
+test('ユーザー別の記録がない場合は旧キーの記録を引き継ぐこと', () => {
+  // Given: 旧キーだけに記録がある localStorage
+  const storage = {
+    getItem: (key: string) =>
+      key === 'chunisupport-dismissed-app-announcements' ? '["a:1"]' : null,
+  }
+
+  // When & Then
+  withLocalStorage(storage, () => assert.deepEqual(readDismissedAppAnnouncements('alice'), ['a:1']))
 })
