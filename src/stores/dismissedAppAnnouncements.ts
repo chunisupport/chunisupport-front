@@ -9,9 +9,10 @@ import {
 } from '../utils/appAnnouncement'
 
 /** 一度読み書きしたユーザーの閉じた状態。未読込のユーザーは localStorage から読む */
+// ユーザー名が `__proto__` などでも継承プロパティを拾わないよう、オブジェクトではなく Map で持つ。
 const [dismissedByUser, setDismissedByUser] = createSignal<
-  Record<string, DismissedAppAnnouncements>
->({})
+  ReadonlyMap<string, DismissedAppAnnouncements>
+>(new Map())
 
 /**
  * 指定ユーザーの閉じた状態を返す。
@@ -20,7 +21,7 @@ const [dismissedByUser, setDismissedByUser] = createSignal<
  * @returns 閉じた状態。
  */
 const getDismissed = (username: string): DismissedAppAnnouncements =>
-  dismissedByUser()[username] ?? readDismissedAppAnnouncements(username)
+  dismissedByUser().get(username) ?? readDismissedAppAnnouncements(username)
 
 /**
  * 指定ユーザーの閉じた状態を更新し、localStorage へ保存する。
@@ -30,7 +31,7 @@ const getDismissed = (username: string): DismissedAppAnnouncements =>
  * @returns なし。
  */
 const updateDismissed = (username: string, next: DismissedAppAnnouncements): void => {
-  setDismissedByUser((prev) => ({ ...prev, [username]: next }))
+  setDismissedByUser((prev) => new Map(prev).set(username, next))
   saveDismissedAppAnnouncements(username, next)
 }
 
