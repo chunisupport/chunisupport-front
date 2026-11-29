@@ -27,7 +27,7 @@ import { nextSortState, type SongSortKey, sortSongs } from './utils/sorting'
  */
 const SongsList = () => {
   const {
-    isSongsLoading,
+    isLoading,
     loadError,
     genres,
     versionOptions,
@@ -46,7 +46,7 @@ const SongsList = () => {
   const [cardSortDirection, setCardSortDirection] = createSignal<SortDirection>('asc')
   const cardLayout = createSongCardLayout()
 
-  const restoredScrollOffset = useAppMainScrollRestoration(() => !isSongsLoading())
+  const restoredScrollOffset = useAppMainScrollRestoration(() => !isLoading())
   const isCardView = () => songListViewMode() === 'card'
 
   const tableSongs = createMemo(() =>
@@ -74,7 +74,7 @@ const SongsList = () => {
   return (
     <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
       <Show when={!loadError()} fallback={<LoadError error={loadError()} />}>
-        <Show when={!isSongsLoading()} fallback={<Loading />}>
+        <Show when={!isLoading()} fallback={<Loading />}>
           <div ref={cardLayout.setFrameElement} class="w-full overflow-x-hidden p-4">
             <div
               class="mx-auto space-y-4"

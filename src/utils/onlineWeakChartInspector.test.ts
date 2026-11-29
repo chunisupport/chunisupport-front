@@ -13,8 +13,8 @@ import {
   type OnlineWeakChartFilter,
   resolveOnlineWeakChartScoreDifficulties,
   sortOnlineWeakChartEntries,
-  toggleOnlineWeakChartDifficulty,
 } from './onlineWeakChartInspector'
+import { toggleOverPowerTargetDifficulty } from './overPowerTargetDifficultyToggle'
 
 const record = (changes: Partial<PlayerRecordDTO>): PlayerRecordDTO =>
   ({
@@ -191,15 +191,15 @@ test('理論値OP対象と通常難易度は排他選択になる', () => {
   const selected = ['MASTER', 'ULTIMA'] as const
 
   // When: 理論値OP対象を選び、解除後にMASTERを選び直す。
-  const opTargetSelected = toggleOnlineWeakChartDifficulty(
+  const opTargetSelected = toggleOverPowerTargetDifficulty(
     selected,
     ONLINE_WEAK_CHART_OP_TARGET_FILTER
   )
-  const opTargetCleared = toggleOnlineWeakChartDifficulty(
+  const opTargetCleared = toggleOverPowerTargetDifficulty(
     opTargetSelected,
     ONLINE_WEAK_CHART_OP_TARGET_FILTER
   )
-  const masterSelected = toggleOnlineWeakChartDifficulty(opTargetSelected, 'MASTER')
+  const masterSelected = toggleOverPowerTargetDifficulty(opTargetSelected, 'MASTER')
 
   // Then: 理論値OP対象は単独選択となり、解除と通常難易度への切り替えができる。
   assert.deepEqual(opTargetSelected, [ONLINE_WEAK_CHART_OP_TARGET_FILTER])
@@ -508,7 +508,7 @@ test('通常難易度の選択解除は選んだ難易度だけを外すこと',
   const current = ['MASTER', 'EXPERT'] as const
 
   // When: MASTERの選択を外す。
-  const result = toggleOnlineWeakChartDifficulty(current, 'MASTER')
+  const result = toggleOverPowerTargetDifficulty(current, 'MASTER')
 
   // Then: EXPERTだけが残る。
   assert.deepEqual(result, ['EXPERT'])

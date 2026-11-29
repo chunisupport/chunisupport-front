@@ -9,7 +9,7 @@ import SongSearchInput from '../components/SongSearchInput'
 import SongsViewToggle from '../components/SongsViewToggle'
 import { createSongCardLayout } from '../createSongCardLayout'
 import { songListViewMode } from '../songListViewMode'
-import { useWorldsendSongsListQuery } from '../useWorldsendSongsListQuery'
+import { useWorldsendSongsListQuery } from '../useSongsListQuery'
 import WorldsendSongCardSortControls from '../WorldsendSongsCardList/components/WorldsendSongCardSortControls'
 import WorldsendSongsCardGrid from '../WorldsendSongsCardList/components/WorldsendSongsCardGrid'
 import { WORLDSEND_SONG_CARD_DEFAULT_SORT_OPTION_ID } from '../WorldsendSongsCardList/constants'
@@ -24,7 +24,7 @@ import { nextSortState, sortWorldsendSongs, type WorldsendSongSortKey } from './
  */
 const WorldsendSongsList = () => {
   const {
-    isWorldsendSongsLoading,
+    isLoading,
     loadError,
     genres,
     versionOptions,
@@ -44,7 +44,7 @@ const WorldsendSongsList = () => {
   const [cardSortDirection, setCardSortDirection] = createSignal<SortDirection>('asc')
   const cardLayout = createSongCardLayout()
 
-  const restoredScrollOffset = useAppMainScrollRestoration(() => !isWorldsendSongsLoading())
+  const restoredScrollOffset = useAppMainScrollRestoration(() => !isLoading())
   const isCardView = () => songListViewMode() === 'card'
 
   const tableSongs = createMemo(() =>
@@ -71,7 +71,7 @@ const WorldsendSongsList = () => {
   return (
     <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
       <Show when={!loadError()} fallback={<LoadError error={loadError()} />}>
-        <Show when={!isWorldsendSongsLoading()} fallback={<Loading />}>
+        <Show when={!isLoading()} fallback={<Loading />}>
           <div ref={cardLayout.setFrameElement} class="w-full overflow-x-hidden p-4">
             <div
               class="mx-auto space-y-4"

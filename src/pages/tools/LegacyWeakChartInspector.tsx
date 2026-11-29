@@ -47,13 +47,13 @@ import {
 import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger, formatScoreKilo } from '../../utils/numberFormat'
 import { clampNumericInput } from '../../utils/numberInput'
+import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
 import {
   filterWeakChartAggregationRecords,
   inspectWeakCharts,
   isWeakChartInspectionTarget,
   sortWeakChartOutliers,
-  toggleWeakChartAggregationDifficulty,
   WEAK_CHART_OP_TARGET_FILTER,
   type WeakChartAggregationDifficulty,
   type WeakChartAggregationRange,
@@ -709,7 +709,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
                             }
                             onChange={() => {
                               setEditAggDifficulties((prev) =>
-                                toggleWeakChartAggregationDifficulty(prev, option.value)
+                                toggleOverPowerTargetDifficulty(prev, option.value)
                               )
                             }}
                             class="relative flex items-center gap-2"
