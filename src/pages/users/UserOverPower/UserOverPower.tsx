@@ -1,4 +1,5 @@
 import { useLocation, useNavigate } from '@solidjs/router'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import ChartBarBig from 'lucide-solid/icons/chart-bar-big'
 import ImageDown from 'lucide-solid/icons/image-down'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
@@ -13,7 +14,7 @@ import {
   Show,
   Suspense,
 } from 'solid-js'
-import { fetchUserLockedSongs, updateMyLockedSongsBatch } from '../../../api/users'
+import { updateMyLockedSongsBatch } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { AppButton, getAppButtonClass } from '../../../components/common/AppButton'
 import { AppSelect } from '../../../components/common/AppSelect'
@@ -23,6 +24,7 @@ import { SingleImagePreviewDialog } from '../../../components/common/SingleImage
 import { LOCKED_SONG_CALCULATION_EXCLUSION_LABEL } from '../../../constants/lockedSongs'
 import { fetchGenres, fetchVersions } from '../../../queries/masterData'
 import { fetchNameFolders } from '../../../queries/nameFolders'
+import { userLockedSongsQueryOptions, userQueryKeys } from '../../../queries/users'
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
@@ -114,9 +116,9 @@ const UserOverPower: Component<Props> = (props) => {
   const canManageLockedSongs = createMemo(
     () => authSession.status === 'authenticated' && authSession.user?.username === props.username
   )
-  const [lockedSongs, { refetch: refetchLockedSongs }] = createResource(
-    () => props.username,
-    fetchUserLockedSongs
+  const queryClient = useQueryClient()
+  const lockedSongs = createQuery(() =>
+    userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
   const [lockedSongsDialogOpen, setLockedSongsDialogOpen] = createSignal(false)
   const [recordNavigationError, setRecordNavigationError] = createSignal('')
@@ -130,7 +132,7 @@ const UserOverPower: Component<Props> = (props) => {
   const allChartEntries = createMemo(() => {
     const songs = allSongs()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs()
+    const currentLockedSongs = lockedSongs.data
     if (!songs || !versions || !currentLockedSongs) return []
     return buildOverPowerChartEntries(
       songs.songs,
@@ -148,7 +150,7 @@ const UserOverPower: Component<Props> = (props) => {
     const songs = allSongs()
     const genreItems = genres()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs()
+    const currentLockedSongs = lockedSongs.data
     if (!songs || !genreItems || !versions || !currentLockedSongs) return undefined
     return buildOverPowerSummary(
       songs.songs,
@@ -220,7 +222,7 @@ const UserOverPower: Component<Props> = (props) => {
       : OVER_POWER_CONTROL_LABELS.chartCount
   )
   const lockedSongsButtonDisabled = createMemo(
-    () => !canManageLockedSongs() || !allSongs() || lockedSongs.loading
+    () => !canManageLockedSongs() || !allSongs() || lockedSongs.isPending || lockedSongs.isError
   )
   const nextSummaryViewMode = createMemo<OverPowerSummaryViewMode>(() =>
     summaryViewMode() === 'table' ? 'graph' : 'table'
@@ -337,7 +339,7 @@ const UserOverPower: Component<Props> = (props) => {
   const handleSaveLockedSongs = async (
     nextLockedSongs: PlayerLockedSongRequest[]
   ): Promise<void> => {
-    const currentLockedSongs = lockedSongs()?.items
+    const currentLockedSongs = lockedSongs.data?.items
     if (!currentLockedSongs) return
 
     const payload = buildLockedSongsBatchPayload(currentLockedSongs, nextLockedSongs)
@@ -345,9 +347,9 @@ const UserOverPower: Component<Props> = (props) => {
 
     const username = props.username
     await updateMyLockedSongsBatch(payload)
-    // プロフィール取得に失敗しても保存の差分を保持し、再試行できるようにする。
-    await props.onLockedSongsSaved(username)
-    await refetchLockedSongs()
+    await queryClient.invalidateQueries({ queryKey: userQueryKeys.lockedSongs(username) })
+    // 設定は保存済みのため、プロフィールカードの更新失敗を保存エラーとして扱わない。
+    await props.onLockedSongsSaved(username).catch(() => undefined)
   }
 
   return (
@@ -562,7 +564,7 @@ const UserOverPower: Component<Props> = (props) => {
                   </div>
                 </Show>
 
-                <Show when={canManageLockedSongs() && allSongs() && lockedSongs()}>
+                <Show when={canManageLockedSongs() && allSongs() && lockedSongs.data}>
                   <LockedSongsDialog
                     open={lockedSongsDialogOpen()}
                     songs={allSongs()?.songs ?? []}
@@ -570,7 +572,7 @@ const UserOverPower: Component<Props> = (props) => {
                     genres={genres() ?? []}
                     versions={versionData()?.versions ?? []}
                     nameFolders={nameFolders() ?? []}
-                    lockedSongs={lockedSongs()?.items ?? []}
+                    lockedSongs={lockedSongs.data?.items ?? []}
                     officialOverPower={props.player.official_overpower}
                     officialOverPowerPercent={props.player.official_overpower_percent}
                     onOpenChange={setLockedSongsDialogOpen}

@@ -17,8 +17,10 @@ import NavPlacementSettings from '../../components/common/NavPlacementSettings'
 import { LOGIN_PATH } from '../../constants/routes'
 import { createLinkedAuthAccounts } from '../../hooks/createLinkedAuthAccounts'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { courseQueryKeys } from '../../queries/courses'
 import { invalidateFriendRankings } from '../../queries/friendRankings'
-import { removeUserRecordQuery } from '../../queries/users'
+import { removeUserRecordQuery, userQueryKeys } from '../../queries/users'
+import { clearCachedUserApiResponses } from '../../repositories/userApiCacheRepository'
 import { authSession, setAuthenticatedUser } from '../../stores/authSession'
 import { findLinkedAuthAccount } from '../../usecases/auth/authProviders'
 import { canChangeGoogleAccount } from '../../usecases/auth/changeGoogleAccount'
@@ -71,15 +73,6 @@ const Settings = () => {
     return username ? invalidateFriendRankings(queryClient, username) : Promise.resolve()
   }
 
-  /**
-   * ログイン中ユーザーの全楽曲レコードキャッシュを進行中の取得ごと破棄する。
-   *
-   * @returns なし。
-   */
-  const removeCurrentUserRecord = (): void => {
-    const username = authSession.user?.username
-    if (username) removeUserRecordQuery(queryClient, username)
-  }
   const [summary, { refetch: refetchSummary, mutate: mutateSummary }] = createResource(
     () => authSession.user?.username,
     async (username): Promise<SettingsSummary> => {
@@ -109,13 +102,26 @@ const Settings = () => {
       )
     },
   })
+  /**
+   * インポート・削除後にプレイヤーデータのキャッシュを破棄し、画面を更新する。
+   *
+   * @returns プロフィールとランキングの再取得完了時に解決されるPromise。
+   */
+  const refreshAfterPlayerDataChange = async (): Promise<void> => {
+    const username = authSession.user?.username
+    await clearCachedUserApiResponses().catch(() => undefined)
+    if (username) {
+      removeUserRecordQuery(queryClient, username)
+      queryClient.removeQueries({ queryKey: courseQueryKeys.user(username) })
+      queryClient.removeQueries({ queryKey: userQueryKeys.rating(username), exact: true })
+    }
+    await Promise.allSettled([invalidateCurrentUserFriendRankings(), refetchSummary()])
+  }
+
   const playerDataDeletion = createPlayerDataDeletion({
     username: () => currentSummary()?.me.username,
     deletePlayerData,
-    onDeleted: () => {
-      removeCurrentUserRecord()
-      return Promise.allSettled([invalidateCurrentUserFriendRankings(), refetchSummary()])
-    },
+    onDeleted: refreshAfterPlayerDataChange,
   })
   const accountDeletion = createAccountDeletion({
     deleteAccount,
@@ -236,12 +242,7 @@ const Settings = () => {
                       </section>
                       <DataTransferSettingsSection
                         hasUserData={Boolean(loadedSummary().profile.player)}
-                        onImported={async () => {
-                          await Promise.allSettled([
-                            invalidateCurrentUserFriendRankings(),
-                            refetchSummary(),
-                          ])
-                        }}
+                        onImported={refreshAfterPlayerDataChange}
                       />
                     </div>
                   </Show>

@@ -1,5 +1,5 @@
 import { createMemo, createSignal, Show } from 'solid-js'
-import { Loading } from '../../../../components'
+import { LoadError, Loading } from '../../../../components'
 import { AppSelect } from '../../../../components/common/AppSelect'
 import type { RatingBandDTO, SongStatsResponseDTO } from '../../../../types/api'
 import SongStatsTable, {
@@ -28,6 +28,7 @@ type ReadonlyDifficultyProps = {
 type Props = {
   difficulties: DifficultyOption[]
   stats: SongStatsResponseDTO | undefined
+  statsError?: unknown
   isStatsLoading: boolean
   bestAverage?: number | null
   ratingBands?: RatingBandDTO[]
@@ -132,23 +133,25 @@ const SongStatsTabs = (props: Props) => {
       </div>
 
       <div class="mt-3">
-        <Show when={props.stats} fallback={<Loading />}>
-          {(statsData) => (
-            <div class="relative">
-              <Show when={props.isStatsLoading}>
-                <div class={STATS_LOADING_OVERLAY_CLASS}>
-                  <Loading />
-                </div>
-              </Show>
-              <SongStatsTable
-                stats={statsData().stats}
-                selectedView={selectedTableView()}
-                bestAverage={props.bestAverage}
-                ratingBands={props.ratingBands}
-                ownScore={props.ownScore}
-              />
-            </div>
-          )}
+        <Show when={!props.statsError} fallback={<LoadError error={props.statsError} />}>
+          <Show when={props.stats} fallback={<Loading />}>
+            {(statsData) => (
+              <div class="relative">
+                <Show when={props.isStatsLoading}>
+                  <div class={STATS_LOADING_OVERLAY_CLASS}>
+                    <Loading />
+                  </div>
+                </Show>
+                <SongStatsTable
+                  stats={statsData().stats}
+                  selectedView={selectedTableView()}
+                  bestAverage={props.bestAverage}
+                  ratingBands={props.ratingBands}
+                  ownScore={props.ownScore}
+                />
+              </div>
+            )}
+          </Show>
         </Show>
       </div>
     </div>

@@ -426,7 +426,7 @@ const UniFillMatrixPage: Component = () => {
   const [versions] = createResource(fetchVersions)
   const [lockedSongs] = createResource(
     () => (authSession.status === 'authenticated' ? authSession.user?.username : undefined),
-    fetchUserLockedSongs
+    (username) => fetchUserLockedSongs(username)
   )
   /**
    * 集計とセル遷移で共通の未解禁曲除外を返す。

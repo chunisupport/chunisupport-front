@@ -494,7 +494,10 @@ const RatingTheoreticalCheckerPage: Component = () => {
   )
   /** 未プレイ補完を除いた全通常譜面レコード */
   const playedRecords = createMemo(
-    () => record()?.standard.filter((playerRecord) => playerRecord.score > 0) ?? []
+    () =>
+      (record.error ? undefined : record())?.standard.filter(
+        (playerRecord) => playerRecord.score > 0
+      ) ?? []
   )
 
   const tool = getToolLink(RATING_THEORETICAL_CHECKER_PATH)
@@ -524,7 +527,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
             label={NEW_SONG_SSS_PLUS_COPY.targetRating}
             icon={<Gauge class="h-4 w-4" aria-hidden="true" />}
             primary
-            currentRating={rating()?.rating ?? null}
+            currentRating={(rating.error ? undefined : rating())?.rating ?? null}
             showOwnData={showOwnData()}
             error={rating.error ?? theoreticalRatings.bestError()}
             loading={isOwnDataLoading() || theoreticalRatings.isBestLoading()}
@@ -533,7 +536,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
           <RatingTheoreticalFigure
             class="border-r border-border sm:border-r-0 sm:border-b"
             label={NEW_SONG_SSS_PLUS_COPY.bestLabel}
-            currentRating={rating()?.best_average ?? null}
+            currentRating={(rating.error ? undefined : rating())?.best_average ?? null}
             showOwnData={showOwnData()}
             error={rating.error ?? theoreticalRatings.bestError()}
             loading={isOwnDataLoading() || theoreticalRatings.isBestLoading()}
@@ -541,7 +544,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
           />
           <RatingTheoreticalFigure
             label={NEW_SONG_SSS_PLUS_COPY.newLabel}
-            currentRating={rating()?.new_average ?? null}
+            currentRating={(rating.error ? undefined : rating())?.new_average ?? null}
             showOwnData={showOwnData()}
             error={rating.error ?? theoreticalRatings.newError()}
             loading={isOwnDataLoading() || theoreticalRatings.isNewLoading()}

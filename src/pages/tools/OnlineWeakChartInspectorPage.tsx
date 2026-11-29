@@ -512,49 +512,55 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
 
   onMount(() => ensureSongsLoaded())
 
-  const ratingBandOptions = createMemo(() =>
-    (ratingBandsResource() ?? [])
+  const ratingBandOptions = createMemo(() => {
+    const bands = ratingBandsResource.error ? undefined : ratingBandsResource()
+    return (bands ?? [])
       .filter((band) => band.label !== ALL_RATING_BAND_LABEL)
       .sort((left, right) => right.sort_order - left.sort_order)
       .map((band: RatingBandDTO) => ({ label: band.label, value: band.label }))
-  )
+  })
 
   const genreOptions = createMemo(() => {
-    const songs = songsResponse()?.songs
+    const songs = songsResponse.error ? undefined : songsResponse()?.songs
     if (!songs) return []
 
     return [...new Set(songs.map((song) => song.genre))].sort((left, right) =>
       left.localeCompare(right, 'ja')
     )
   })
-  const versionOptions = createMemo(() => versionsResource()?.versions ?? [])
+  const versionOptions = createMemo(
+    () => (versionsResource.error ? undefined : versionsResource()?.versions) ?? []
+  )
   const versionNames = createMemo(() => versionOptions().map((version) => version.name))
   const attributesBySongId = createMemo(() => {
-    const songs = songsResponse()?.songs
-    const versions = versionsResource()?.versions
+    const songs = songsResponse.error ? undefined : songsResponse()?.songs
+    const versions = versionsResource.error ? undefined : versionsResource()?.versions
     if (!songs || !versions) return undefined
 
     return buildChartStatsAttributesBySongId(songs, versions)
   })
   const targetDifficultyBySongId = createMemo(() =>
-    buildTheoreticalOverPowerTargetDifficultyBySongId(songsResponse()?.songs ?? [])
+    buildTheoreticalOverPowerTargetDifficultyBySongId(
+      (songsResponse.error ? undefined : songsResponse()?.songs) ?? []
+    )
   )
   const isOpTargetSelected = () =>
     filter().difficulties.includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
 
   createEffect(() => {
-    if (selectedBand() || !ratingBandsResource() || ownRating.loading) return
+    if (selectedBand() || ratingBandsResource.error || !ratingBandsResource() || ownRating.loading)
+      return
     const band = resolveInitialBestSlotRatingBand(
       ratingBandsResource() ?? [],
-      ownRating()?.best_average
+      (ownRating.error ? undefined : ownRating())?.best_average
     )
     if (band) setSelectedBand({ label: band.label, value: band.label })
   })
 
   const comparedEntries = createMemo(() =>
     compareRecordsWithRatingBand(
-      ownRecords()?.standard ?? [],
-      scoreSnapshots() ?? [],
+      (ownRecords.error ? undefined : ownRecords()?.standard) ?? [],
+      (scoreSnapshots.error ? undefined : scoreSnapshots()) ?? [],
       selectedBand()?.value ?? ''
     )
   )
@@ -673,7 +679,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
         }
         genreOptions={genreOptions()}
         versionNames={versionNames()}
-        nameFolders={nameFoldersResource() ?? []}
+        nameFolders={(nameFoldersResource.error ? undefined : nameFoldersResource()) ?? []}
         attributesReady={attributesBySongId() !== undefined}
         idPrefix="online-weak-chart"
       >

@@ -262,7 +262,7 @@ export const WeakChartSettingsDialog = (props: WeakChartSettingsDialogProps): JS
         selected={nameFolders()}
         onChange={setNameFolders}
         placeholder={COPY.filterUnselected}
-        disabled={!props.attributesReady}
+        disabled={!props.attributesReady || props.nameFolders.length === 0}
       />
       {props.children}
       <ChartConstRangeField idPrefix={props.idPrefix} {...constRangeDraft.fieldProps} />

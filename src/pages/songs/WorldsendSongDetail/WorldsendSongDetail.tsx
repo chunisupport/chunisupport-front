@@ -98,9 +98,9 @@ const WorldsendSongDetail = () => {
     },
     ({ username, displayId }) => fetchUserWorldsendSongRecordWithCache(username, displayId)
   )
-  const ownBestAverage = createMemo(() => ownRating()?.best_average)
+  const ownBestAverage = createMemo(() => (ownRating.error ? undefined : ownRating())?.best_average)
   /** 表示中の楽曲に対応するログインユーザーの WORLD'S END レコードを取得する */
-  const ownRecord = createMemo(() => ownRecords())
+  const ownRecord = createMemo(() => (ownRecords.error ? undefined : ownRecords()))
   /** WORLD'S END の自己スコアカード表示項目を構築する */
   const ownScoreItems = createMemo<OwnScoreItem[]>(() => [buildWorldsendOwnScoreItem(ownRecord())])
   /** 統計表との比較に使うログインユーザーのプレイ済みスコアを取得する */
@@ -156,27 +156,26 @@ const WorldsendSongDetail = () => {
           )}
           renderStats={(currentSong) => (
             <>
-              <Show when={authSession.status === 'authenticated'}>
+              <Show when={ownRecords.error} keyed>
+                {(err) => <LoadError error={err} />}
+              </Show>
+              <Show when={authSession.status === 'authenticated' && !ownRecords.error}>
                 <OwnScoreCard
                   displayId={currentSong.id}
                   items={ownScoreItems()}
                   loading={ownRecords.loading}
                 />
               </Show>
-              <Show when={stats.error} keyed>
-                {(err) => <LoadError error={err} />}
-              </Show>
-              <Show when={!stats.error}>
-                <SongStatsTabs
-                  difficulties={worldsendDifficulty}
-                  readonlyDifficulty={worldsendDifficulty[0].value}
-                  stats={stats()}
-                  isStatsLoading={stats.loading}
-                  bestAverage={ownBestAverage()}
-                  ratingBands={masterData()?.rating_bands}
-                  ownScore={ownScore()}
-                />
-              </Show>
+              <SongStatsTabs
+                difficulties={worldsendDifficulty}
+                readonlyDifficulty={worldsendDifficulty[0].value}
+                stats={stats.error ? undefined : stats()}
+                statsError={stats.error}
+                isStatsLoading={stats.loading}
+                bestAverage={ownBestAverage()}
+                ratingBands={masterData()?.rating_bands}
+                ownScore={ownScore()}
+              />
             </>
           )}
         />
