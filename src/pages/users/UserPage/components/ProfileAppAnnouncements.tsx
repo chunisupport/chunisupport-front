@@ -14,7 +14,7 @@ import { resolveAppAnnouncementAction } from '../../../../utils/appAnnouncement'
 /**
  * ログイン中の自分のプロフィールを表示しているときだけ、閉じていないお知らせを縦に並べる。
  * 取得に失敗した場合は何も表示せず、プロフィールの表示を妨げない。
- * 取得できた場合は、配信中一覧から消えたお知らせの閉じた記録を削除する。
+ * 取得できた場合は、配信中一覧から消えたお知らせの閉じた記録をユーザーごとに削除する。
  *
  * @param props - 表示中のプロフィールのユーザー名。
  * @returns プロフィールカード上部のお知らせ一覧。
@@ -26,13 +26,14 @@ export const ProfileAppAnnouncements = (props: { username: string }): JSX.Elemen
     appAnnouncementsQueryOptions(isOwnProfile() ? props.username : null)
   )
   createEffect(() => {
-    if (announcements.data) pruneDismissedAppAnnouncementsByActive(announcements.data)
+    if (announcements.data)
+      pruneDismissedAppAnnouncementsByActive(props.username, announcements.data)
   })
   const visibleAnnouncements = () =>
     (announcements.data ?? []).filter(
       (announcement) =>
         resolveAppAnnouncementAction(announcement) !== null &&
-        !isAppAnnouncementDismissed(announcement)
+        !isAppAnnouncementDismissed(props.username, announcement)
     )
 
   return (
@@ -42,7 +43,7 @@ export const ProfileAppAnnouncements = (props: { username: string }): JSX.Elemen
           {(announcement) => (
             <AppAnnouncementBanner
               announcement={announcement}
-              onDismiss={() => dismissAppAnnouncement(announcement)}
+              onDismiss={() => dismissAppAnnouncement(props.username, announcement)}
             />
           )}
         </For>

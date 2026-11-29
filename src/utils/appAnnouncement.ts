@@ -1,7 +1,16 @@
 import type { AppAnnouncementDTO } from '../types/api'
 
-/** 閉じたお知らせを保存する localStorage のキー */
+/** 閉じたお知らせを保存する localStorage のキーの接頭辞。末尾にユーザー名を付けて使う */
 export const DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY = 'chunisupport-dismissed-app-announcements'
+
+/**
+ * ユーザーごとの閉じた状態を保存する localStorage のキーを返す。
+ *
+ * @param username - 対象ユーザー名。
+ * @returns localStorage のキー。
+ */
+export const getDismissedAppAnnouncementsStorageKey = (username: string): string =>
+  `${DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY}:${username}`
 
 /** 閉じたお知らせの `id:revision` キーの一覧 */
 export type DismissedAppAnnouncements = string[]
@@ -109,14 +118,15 @@ export const pruneDismissedAppAnnouncements = (
 }
 
 /**
- * localStorage から閉じた状態を読む。
+ * localStorage から指定ユーザーの閉じた状態を読む。
  *
+ * @param username - 対象ユーザー名。
  * @returns 閉じた状態。破損・読み取り不能の場合は空。
  */
-export const readDismissedAppAnnouncements = (): DismissedAppAnnouncements => {
+export const readDismissedAppAnnouncements = (username: string): DismissedAppAnnouncements => {
   try {
     const value: unknown = JSON.parse(
-      window.localStorage.getItem(DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY) ?? '[]'
+      window.localStorage.getItem(getDismissedAppAnnouncementsStorageKey(username)) ?? '[]'
     )
     return Array.isArray(value) ? value.filter((key): key is string => typeof key === 'string') : []
   } catch {
@@ -125,14 +135,21 @@ export const readDismissedAppAnnouncements = (): DismissedAppAnnouncements => {
 }
 
 /**
- * 閉じた状態を localStorage へ保存する。
+ * 指定ユーザーの閉じた状態を localStorage へ保存する。
  *
+ * @param username - 対象ユーザー名。
  * @param dismissed - 保存する閉じた状態。
  * @returns なし。
  */
-export const saveDismissedAppAnnouncements = (dismissed: DismissedAppAnnouncements): void => {
+export const saveDismissedAppAnnouncements = (
+  username: string,
+  dismissed: DismissedAppAnnouncements
+): void => {
   try {
-    window.localStorage.setItem(DISMISSED_APP_ANNOUNCEMENTS_STORAGE_KEY, JSON.stringify(dismissed))
+    window.localStorage.setItem(
+      getDismissedAppAnnouncementsStorageKey(username),
+      JSON.stringify(dismissed)
+    )
   } catch {
     // 保存できない環境でも、現在の表示からは閉じられるようにする。
   }
