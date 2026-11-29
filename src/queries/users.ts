@@ -141,10 +141,11 @@ export const userRecordQueryOptions = (username: string | null) =>
   })
 
 /**
- * ユーザーの全楽曲レコードを共通QueryClient経由で取得する。
+ * ログイン本人の全楽曲レコードを共通QueryClient経由で取得する。
  * 画面間で5分間キャッシュを共有し、一括破棄の対象にもなる。
+ * 他人のレコードは公開設定の変更を即時反映するため、キャッシュせず `fetchUserRecord` で取得すること。
  *
- * @param username - 対象ユーザー名。
+ * @param username - ログイン本人のユーザー名。
  * @returns 全楽曲レコード。
  */
 export const fetchUserRecordQuery = (username: string): Promise<UserRecordDTO> =>

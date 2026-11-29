@@ -277,7 +277,8 @@ export const UserProfileView: Component<Props> = (props) => {
    * @param page - 判定するタブ。
    * @returns 開いたことがあれば true。
    */
-  const hasVisited = (page: ProfilePageQuery): boolean => visitedPages().has(page)
+  const hasVisited = (page: ProfilePageQuery): boolean =>
+    page === props.selectedPage || visitedPages().has(page)
 
   const buildProfileNavigationTarget = (page: ProfilePageQuery) => {
     const normalizedPath = buildUserProfilePagePath(props.username, page)
