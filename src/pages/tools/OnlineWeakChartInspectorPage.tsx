@@ -1,4 +1,5 @@
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import { Chart, LinearScale, PointElement, ScatterController, Tooltip } from 'chart.js'
 import Globe from 'lucide-solid/icons/globe'
 import Minus from 'lucide-solid/icons/minus'
@@ -43,13 +44,13 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
 import { fetchRatingBands } from '../../queries/ratingBands'
+import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
 import type { RatingBandDTO } from '../../types/api'
 import type { ChartScoresResponse } from '../../types/chartScores'
 import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import {
   CHART_SCATTER_TOOLTIP_CLASS,
@@ -499,7 +500,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const username = () => authSession.user?.username ?? null
   const [ownRating] = createResource(username, fetchUserRatingWithCache)
-  const [ownRecords] = createResource(username, fetchUserRecordWithCache)
+  const ownRecords = createQuery(() => userRecordQueryOptions(username() ?? null))
   const [selectedBand, setSelectedBand] = createSignal<RatingBandOption | null>(null)
   const [filter, setFilter] = createSignal<OnlineWeakChartFilter>({
     ...ONLINE_WEAK_CHART_FILTER_DEFAULT,
@@ -559,7 +560,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
 
   const comparedEntries = createMemo(() =>
     compareRecordsWithRatingBand(
-      (ownRecords.error ? undefined : ownRecords()?.standard) ?? [],
+      (ownRecords.error ? undefined : ownRecords.data?.standard) ?? [],
       (scoreSnapshots.error ? undefined : scoreSnapshots()) ?? [],
       selectedBand()?.value ?? ''
     )
@@ -578,7 +579,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   const isLoading = () =>
     ratingBandsResource.loading ||
     ownRating.loading ||
-    ownRecords.loading ||
+    ownRecords.isLoading ||
     scoreSnapshots.loading ||
     (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
     (hasAttributeFilter() && versionsResource.loading)

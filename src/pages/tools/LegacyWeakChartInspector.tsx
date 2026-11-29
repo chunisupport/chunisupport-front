@@ -34,9 +34,9 @@ import {
   createChartConstRangeDraft,
 } from '../../hooks/createChartConstRangeDraft'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../../types/api'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { fetchTheoreticalTargetDifficultyBySongId } from '../../usecases/overpower/fetchTheoreticalTargetDifficulties'
 import { formatChartConst, truncateChartConst } from '../../utils/chartConstFormat'
 import { normalizeChartConstRange } from '../../utils/chartLevel'
@@ -418,7 +418,7 @@ type WeakChartInspectorData = {
 const fetchWeakChartInspectorData = async (): Promise<WeakChartInspectorData> => {
   const me = await fetchMe()
   const [records, targetDifficultyBySongId] = await Promise.all([
-    fetchUserRecordWithCache(me.username),
+    fetchUserRecordQuery(me.username),
     fetchTheoreticalTargetDifficultyBySongId(),
   ])
 

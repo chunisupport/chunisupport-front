@@ -1,5 +1,6 @@
 import { Button } from '@kobalte/core/button'
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowDown from 'lucide-solid/icons/arrow-down'
 import ArrowUpDown from 'lucide-solid/icons/arrow-up-down'
 import CircleAlert from 'lucide-solid/icons/circle-alert'
@@ -32,9 +33,9 @@ import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestora
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { fetchGenres, fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
+import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import {
   buildOverPowerChartEntries,
   selectOverPowerChartEntries,
@@ -280,7 +281,7 @@ const LockedSongDiscoveryPage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
   const { songsResponse, ensureSongsLoaded } = useSongsData()
-  const [record] = createResource(username, fetchUserRecordWithCache)
+  const record = createQuery(() => userRecordQueryOptions(username() ?? null))
   const [genres] = createResource(fetchGenres)
   const [versions] = createResource(fetchVersions)
   const [nameFolders] = createResource(fetchNameFolders)
@@ -306,7 +307,7 @@ const LockedSongDiscoveryPage: Component = () => {
   useDocumentTitle(tool.title)
   useAppMainScrollRestoration(
     () =>
-      !record.loading &&
+      !record.isLoading &&
       !songsResponse.loading &&
       !genres.loading &&
       !versions.loading &&
@@ -318,19 +319,19 @@ const LockedSongDiscoveryPage: Component = () => {
   )
   const loading = createMemo(
     () =>
-      record.loading ||
+      record.isLoading ||
       songsResponse.loading ||
       genres.loading ||
       versions.loading ||
       nameFolders.loading
   )
   const recordsComplete = createMemo(() =>
-    hasCompleteLockedSongDiscoveryRecords(songsResponse()?.songs ?? [], record()?.standard ?? [])
+    hasCompleteLockedSongDiscoveryRecords(songsResponse()?.songs ?? [], record.data?.standard ?? [])
   )
   /** 未プレイを含む全通常譜面のOP集計エントリ。 */
   const chartEntries = createMemo(() => {
     const songs = songsResponse()?.songs
-    const currentRecord = record()?.standard
+    const currentRecord = record.data?.standard
     const versionItems = versions()?.versions
     if (!songs || !currentRecord || !versionItems) return []
     return buildOverPowerChartEntries(songs, currentRecord, versionItems)
@@ -339,7 +340,7 @@ const LockedSongDiscoveryPage: Component = () => {
   const opTargetEntries = createMemo(() => selectOverPowerChartEntries(chartEntries(), 'OP_TARGET'))
   const summary = createMemo(() => {
     const songs = songsResponse()?.songs
-    const currentRecord = record()?.standard
+    const currentRecord = record.data?.standard
     const versionItems = versions()?.versions
     const genreItems = genres()
     const nameFolderItems = nameFolders()
@@ -695,7 +696,7 @@ const LockedSongDiscoveryPage: Component = () => {
               username={currentUsername}
               candidates={dialogCandidates()}
               songs={songsResponse()?.songs ?? []}
-              records={record()?.standard ?? []}
+              records={record.data?.standard ?? []}
               recordsComplete={recordsComplete()}
               versions={versions()?.versions ?? []}
               onClose={() => setCandidateDialogOpen(false)}

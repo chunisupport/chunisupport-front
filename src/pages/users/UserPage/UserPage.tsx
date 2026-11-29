@@ -12,8 +12,7 @@ import {
 import { fetchUserProfileSummary, fetchUserRecord } from '../../../api/users'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import { fetchQueryWithRestartOnRemoval } from '../../../queries/fetchQueryWithRestartOnRemoval'
-import { userRecordQueryOptions } from '../../../queries/users'
+import { fetchUserRecordQuery } from '../../../queries/users'
 import type {
   PlayerDTO,
   UserCourseRecordsDTO,
@@ -100,7 +99,7 @@ const fetchUserPageLoadState = async (username: string): Promise<UserPageLoadSta
 const fetchUserRecordLoadState = async (username: string): Promise<UserPageRecordLoadState> => ({
   username,
   record: (await isAuthenticatedOwnUser(username))
-    ? await fetchQueryWithRestartOnRemoval(userRecordQueryOptions(username))
+    ? await fetchUserRecordQuery(username)
     : await fetchUserRecord(username),
 })
 
