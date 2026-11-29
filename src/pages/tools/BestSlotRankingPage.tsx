@@ -1,5 +1,5 @@
 import { A } from '@solidjs/router'
-import { useInfiniteQuery } from '@tanstack/solid-query'
+import { createQuery, useInfiniteQuery } from '@tanstack/solid-query'
 import Trophy from 'lucide-solid/icons/trophy'
 import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
@@ -14,9 +14,9 @@ import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { bestSlotRankingInfiniteQueryOptions } from '../../queries/bestSlotRankings'
 import { fetchRatingBands } from '../../queries/ratingBands'
+import { userRecordQueryOptions } from '../../queries/users'
 import type { BestSlotRankingEntryDTO, PlayerRecordDTO, RatingBandDTO } from '../../types/api'
 import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { getConstDisplay } from '../../utils/constDisplay'
 import { formatDecimalParts, formatTruncatedFixed, truncateDecimal } from '../../utils/numberFormat'
 import { getRankingPositionClass } from '../../utils/rankingPosition'
@@ -181,7 +181,7 @@ const BestSlotRankingPage = () => {
   const [ratingBandsResource] = createResource(fetchRatingBands)
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
   const [ownRating] = createResource(ownUsername, fetchUserRatingWithCache)
-  const [ownRecords] = createResource(ownUsername, fetchUserRecordWithCache)
+  const ownRecords = createQuery(() => userRecordQueryOptions(ownUsername() ?? null))
   /** 自分との差の列を表示するか */
   const showScoreDifference = (): boolean => ownUsername() !== undefined
   const [selectedRatingBand, setSelectedRatingBand] = createSignal<RatingBandOption | null>(null)
@@ -218,7 +218,7 @@ const BestSlotRankingPage = () => {
     () => ranking.data?.pages.flatMap((page) => page.ranking) ?? []
   )
   const ownRecordsByChart = createMemo(() => {
-    const records = ownRecords.error ? undefined : ownRecords()
+    const records = ownRecords.error ? undefined : ownRecords.data
     return new Map<string, PlayerRecordDTO>(
       (records?.standard ?? [])
         .filter((record) => record.is_played)

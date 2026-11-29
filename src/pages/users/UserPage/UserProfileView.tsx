@@ -2,7 +2,7 @@ import { A, useLocation, useNavigate } from '@solidjs/router'
 import History from 'lucide-solid/icons/history'
 import ImageOff from 'lucide-solid/icons/image-off'
 import type { Accessor, Component, Resource } from 'solid-js'
-import { createMemo, createSignal, For, lazy, Show, Suspense } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, lazy, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppIconButton, getAppIconButtonClass } from '../../../components/common/AppButton'
 import { AppTabContent, SegmentedTabs, UnderlineTabs } from '../../../components/common/AppTabs'
@@ -263,6 +263,22 @@ export const UserProfileView: Component<Props> = (props) => {
   })
 
   const forceMountedTabContentClass = 'hidden data-selected:block'
+  const [visitedPages, setVisitedPages] = createSignal<ReadonlySet<ProfilePageQuery>>(
+    new Set([props.selectedPage])
+  )
+  /** 一度開いたタブだけを描画し、以後は非表示でも状態を保持する */
+  createEffect(() => {
+    const page = props.selectedPage
+    setVisitedPages((prev) => (prev.has(page) ? prev : new Set(prev).add(page)))
+  })
+  /**
+   * 指定タブを一度でも開いたかを返す。
+   *
+   * @param page - 判定するタブ。
+   * @returns 開いたことがあれば true。
+   */
+  const hasVisited = (page: ProfilePageQuery): boolean =>
+    page === props.selectedPage || visitedPages().has(page)
 
   const buildProfileNavigationTarget = (page: ProfilePageQuery) => {
     const normalizedPath = buildUserProfilePagePath(props.username, page)
@@ -461,7 +477,7 @@ export const UserProfileView: Component<Props> = (props) => {
           >
             <AppTabContent value="standard" forceMount class={forceMountedTabContentClass}>
               <Suspense fallback={<Loading />}>
-                <Show when={recordProfile()} fallback={<Loading />}>
+                <Show when={hasVisited('record_normal') && recordProfile()} fallback={<Loading />}>
                   {(profile) => (
                     <UserRecord
                       username={profile().username}
@@ -475,7 +491,7 @@ export const UserProfileView: Component<Props> = (props) => {
             </AppTabContent>
             <AppTabContent value="worldsend" forceMount class={forceMountedTabContentClass}>
               <Suspense fallback={<Loading />}>
-                <Show when={recordProfile()} fallback={<Loading />}>
+                <Show when={hasVisited('record_we') && recordProfile()} fallback={<Loading />}>
                   {(profile) => (
                     <WorldsendRecord
                       username={profile().username}
@@ -511,7 +527,7 @@ export const UserProfileView: Component<Props> = (props) => {
 
         <AppTabContent value="overpower" forceMount class={forceMountedTabContentClass}>
           <Suspense fallback={<Loading />}>
-            <Show when={recordProfile()} fallback={<Loading />}>
+            <Show when={hasVisited('overpower') && recordProfile()} fallback={<Loading />}>
               {(profile) => (
                 <UserOverPower
                   record={profile().record}

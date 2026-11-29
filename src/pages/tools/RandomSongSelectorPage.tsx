@@ -54,10 +54,10 @@ import {
   type GoalFilterOptions,
 } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { sortSongsByReleaseDescAndIdxDesc, useSongsData } from '../../stores/songsData'
 import type { GoalDTO, PlayerDataDifficulty, PlayerRecordDTO } from '../../types/api'
 import type { PlayerDataStatus } from '../../usecases/auth/resolvePlayerDataStatus'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { isAuthApiError } from '../../utils/apiError'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import { createFullChartConstRange } from '../../utils/chartLevel'
@@ -463,7 +463,7 @@ const fetchMyRandomSongRecordData = async (username: string): Promise<MyRandomSo
   try {
     const [rating, records] = await Promise.all([
       fetchUserRating(username),
-      fetchUserRecordWithCache(username),
+      fetchUserRecordQuery(username),
     ])
 
     return {

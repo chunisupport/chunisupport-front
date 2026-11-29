@@ -41,7 +41,7 @@ import {
 } from '../../../usecases/overpower/aggregation'
 import { OVER_POWER_THEORETICAL_TARGET } from '../../../usecases/overpower/constants'
 import { buildLockedSongsBatchPayload } from '../../../usecases/overpower/lockedSongsBatch'
-import { buildOverPowerSummary } from '../../../usecases/overpower/overpowerSummary'
+import { buildOverPowerSummaryFromEntries } from '../../../usecases/overpower/overpowerSummary'
 import { buildOverPowerRecordFilter } from '../../../usecases/overpower/recordNavigation'
 import type {
   OverPowerAggregationTarget,
@@ -160,16 +160,8 @@ const UserOverPower: Component<Props> = (props) => {
     const songs = allSongs()
     const genreItems = genres()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs.data
-    if (!songs || !genreItems || !versions || !currentLockedSongs) return undefined
-    return buildOverPowerSummary(
-      songs.songs,
-      props.record.standard,
-      versions.versions,
-      excludeLockedSongs() ? currentLockedSongs.items : [],
-      genreItems,
-      aggregationTarget()
-    )
+    if (!songs || !genreItems || !versions || !lockedSongs.data) return undefined
+    return buildOverPowerSummaryFromEntries(filteredChartEntries(), versions.versions, genreItems)
   })
 
   const highLevelRows = createMemo(() => summary()?.levels.filter((row) => !row.isLowLevel) ?? [])

@@ -7,7 +7,7 @@ import type {
   SongDTO,
   VersionDTO,
 } from '../../../types/api'
-import type { OverPowerLockedSong } from '../../../usecases/overpower/types'
+import type { OverPowerChartEntry, OverPowerLockedSong } from '../../../usecases/overpower/types'
 import {
   isGoalNameFolderMatched,
   normalizeGoalAttributeIds,
@@ -59,6 +59,8 @@ export interface GoalOverPowerProgressContext {
   masterData: MasterDataDTO
   /** 未解禁楽曲設定 */
   lockedSongs: OverPowerLockedSong[]
+  /** 作成済みの全譜面エントリ。複数目標で使い回す場合に渡す */
+  entries?: OverPowerChartEntry[]
 }
 
 const EMPTY_MASTER_DATA: MasterDataDTO = {
@@ -368,6 +370,7 @@ export const calculateGoalProgress = (
         masterData: overPowerContext?.masterData ?? EMPTY_MASTER_DATA,
         attributes: goal.attributes,
         lockedSongs: overPowerContext?.lockedSongs ?? [],
+        entries: overPowerContext?.entries,
       })
       target = resolveGoalDynamicTarget(
         goal.achievement_params && typeof goal.achievement_params === 'object'
@@ -390,6 +393,7 @@ export const calculateGoalProgress = (
         masterData: overPowerContext?.masterData ?? EMPTY_MASTER_DATA,
         attributes: goal.attributes,
         lockedSongs: overPowerContext?.lockedSongs ?? [],
+        entries: overPowerContext?.entries,
       })
       current = totals.max > 0 ? (totals.current / totals.max) * 100 : 0
       hasUnknownMaxOp = totals.hasUnknownMaxOp

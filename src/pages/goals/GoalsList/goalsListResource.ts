@@ -8,6 +8,7 @@ import {
 import { createGoal, deleteGoal, fetchGoals, reorderGoals, updateGoal } from '../../../api/goals'
 import { fetchMe, fetchUserLockedSongs, fetchUserProfileSummary } from '../../../api/users'
 import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
+import { fetchUserRecordQuery } from '../../../queries/users'
 import type {
   GoalCreateRequest,
   GoalDTO,
@@ -19,7 +20,6 @@ import type {
   VersionDTO,
 } from '../../../types/api'
 import { fetchAllSongsWithCache } from '../../../usecases/cache/fetchAllSongsWithCache'
-import { fetchUserRecordWithCache } from '../../../usecases/cache/fetchUserRecordWithCache'
 import type { OverPowerLockedSong } from '../../../usecases/overpower/types'
 import { buildGoalCopyRequest } from './goalCopy'
 
@@ -67,7 +67,7 @@ export const fetchGoalsListData = async (onUnauthorized: () => void): Promise<Go
     fetchAllSongsWithCache(),
     fetchMasterData(),
     fetchVersions(),
-    profile.player ? fetchUserRecordWithCache(me.username).then((record) => record.standard) : [],
+    profile.player ? fetchUserRecordQuery(me.username).then((record) => record.standard) : [],
     profile.player ? fetchUserLockedSongs(me.username) : { items: [] },
   ])
 

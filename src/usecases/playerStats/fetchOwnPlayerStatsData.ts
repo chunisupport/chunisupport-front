@@ -1,6 +1,6 @@
 import { fetchMe } from '../../api/users'
+import { fetchUserRecordQuery } from '../../queries/users'
 import type { PlayerRecordDTO } from '../../types/api'
-import { fetchUserRecordWithCache } from '../cache/fetchUserRecordWithCache'
 import {
   fetchPlayerStatsChartMetadata,
   type PlayerStatsChartMetadata,
@@ -19,7 +19,7 @@ export type OwnPlayerStatsData = PlayerStatsChartMetadata & {
 export const fetchOwnPlayerStatsData = async (): Promise<OwnPlayerStatsData> => {
   const user = await fetchMe()
   const [record, chartMetadata] = await Promise.all([
-    fetchUserRecordWithCache(user.username),
+    fetchUserRecordQuery(user.username),
     fetchPlayerStatsChartMetadata(),
   ])
   return { ...chartMetadata, records: record.standard }
