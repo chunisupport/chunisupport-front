@@ -1,13 +1,6 @@
 import { createQuery } from '@tanstack/solid-query'
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  onMount,
-} from 'solid-js'
-import { fetchChartScores } from '../api/chartScores'
+import { type Accessor, createEffect, createMemo, createSignal, onMount } from 'solid-js'
+import { chartScoresListQueryOptions } from '../queries/chartScores'
 import { masterDataQueryOptions, versionsQueryOptions } from '../queries/masterData'
 import { ratingBandsQueryOptions } from '../queries/ratingBands'
 import { userRatingQueryOptions, userRecordQueryOptions } from '../queries/users'
@@ -43,14 +36,12 @@ export const createWeakChartInspectorData = (options: {
   const username = () => authSession.user?.username ?? null
   const rating = createQuery(() => userRatingQueryOptions(username()))
   const records = createQuery(() => userRecordQueryOptions(username()))
-  // 統計JSONは難易度ごとの queryOptions がないため createResource のまま。
   // 譜面定数・ジャンルなどの変更で再取得しないよう、難易度だけを比べる。
   const difficulties = createMemo(() => [...options.difficulties()], undefined, {
     equals: (previous, next) => previous.join() === next.join(),
   })
-  const [snapshots] = createResource(
-    () => resolveOnlineWeakChartScoreDifficulties(difficulties()),
-    (selected) => Promise.all(selected.map(fetchChartScores))
+  const snapshots = createQuery(() =>
+    chartScoresListQueryOptions(resolveOnlineWeakChartScoreDifficulties(difficulties()))
   )
   const [selectedBand, setSelectedBand] = createSignal<WeakChartRatingBandOption | null>(null)
 
@@ -96,7 +87,7 @@ export const createWeakChartInspectorData = (options: {
     bands.isLoading ||
     rating.isLoading ||
     records.isLoading ||
-    snapshots.loading ||
+    snapshots.isLoading ||
     (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
     (options.hasAttributeFilter() && versions.isLoading)
   const loadError = () =>
@@ -110,7 +101,7 @@ export const createWeakChartInspectorData = (options: {
   return {
     difficulties,
     ownRecords: () => (records.error ? undefined : records.data?.standard) ?? [],
-    snapshots: () => (snapshots.error ? undefined : snapshots()) ?? [],
+    snapshots: () => (snapshots.error ? undefined : snapshots.data) ?? [],
     selectedBand,
     setSelectedBand,
     bandOptions,
