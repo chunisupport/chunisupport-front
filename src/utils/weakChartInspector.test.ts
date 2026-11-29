@@ -260,34 +260,75 @@ test('上側は0.6倍で得意かもしれない譜面を拾うこと', () => {
   assert.equal(result.outliers[0].direction, 'HIGH')
 })
 
+/** 外れ値の有無で集計対象を確かめるための、スコアが近い4件の基準レコード */
+const BASE_SCORES = [1000000, 1001000, 1002000, 1003000]
+
+/**
+ * 基準レコードと判定対象のレコードを並べ、判定対象だけが外れ値になるか調べる。
+ *
+ * @param target - 判定対象のレコード。
+ * @param chartConst - 基準レコードの譜面定数。
+ * @param overrides - 基準レコードに上書きする項目。
+ * @returns 外れ値として抽出されたレコードのID一覧。
+ */
+const inspectWithBase = (
+  target: PlayerRecordDTO,
+  chartConst = 14.0,
+  overrides: Partial<PlayerRecordDTO> = {}
+): string[] =>
+  inspectWeakCharts([
+    ...BASE_SCORES.map((score) => createRecord(score, chartConst, true, null, overrides)),
+    target,
+  ]).outliers.map(({ record }) => record.id)
+
 test('未プレイ譜面を外れ値の計算から除外すること', () => {
-  // Given
-  const records = [
-    createRecord(0, 14.0, false),
-    createRecord(1000000, 14.0),
-    createRecord(1005000, 14.0),
-  ]
+  // Given: 含めれば外れ値になるスコア0の未プレイ譜面
+  const unplayed = createRecord(0, 14.0, false)
 
-  // When
-  const result = inspectWeakCharts(records)
-
-  // Then
-  assert.equal(result.outliers.length, 0)
+  // When & Then
+  assert.deepEqual(inspectWithBase(unplayed), [])
 })
 
-test('FAILED譜面も外れ値の計算に含めること', () => {
+test('FAILED譜面とS未満の譜面も外れ値の計算に含めること', () => {
   // Given
-  const records = [
-    createRecord(800000, 14.0, true, 'FAILED'),
-    createRecord(1000000, 14.0),
-    createRecord(1005000, 14.0),
-  ]
+  const failed = createRecord(975000, 14.0, true, 'FAILED')
+  const belowS = createRecord(900000)
 
-  // When
-  const result = inspectWeakCharts(records)
+  // When & Then
+  assert.deepEqual(inspectWithBase(failed), [failed.id])
+  assert.deepEqual(inspectWithBase(belowS), [belowS.id])
+})
 
-  // Then
-  assert.equal(result.outliers.length, 0)
+test('理論値を超えるスコアは外れ値の計算から除外すること', () => {
+  // Given: 含めれば得意側の外れ値になるスコア
+  const overMax = createRecord(1010001)
+
+  // When & Then
+  assert.deepEqual(inspectWithBase(overMax), [])
+})
+
+test('譜面定数は小数点以下1桁で切り捨てて同じ分布として集計すること', () => {
+  // Given: 13.7 の基準レコードと、13.79 の低スコア譜面
+  const target = createRecord(975000, 13.79)
+
+  // When & Then: 同じ分布に入るため外れ値になる
+  assert.deepEqual(inspectWithBase(target, 13.7), [target.id])
+})
+
+test('譜面定数が異なる譜面は別の分布として集計すること', () => {
+  // Given: 14.0 の基準レコードと、12.0 の低スコア譜面
+  const target = createRecord(975000, 12.0)
+
+  // When & Then: 1件だけの分布になるため外れ値にならない
+  assert.deepEqual(inspectWithBase(target), [])
+})
+
+test('レベル10未満やMASTER以外の譜面も外れ値の計算に含めること', () => {
+  // Given: 9.5 の EXPERT 基準レコードと、ULTIMA の低スコア譜面
+  const target = createRecord(975000, 9.5, true, null, { difficulty: 'ULTIMA' })
+
+  // When & Then
+  assert.deepEqual(inspectWithBase(target, 9.5, { difficulty: 'EXPERT' }), [target.id])
 })
 
 test('苦手譜面一覧を指定列と方向でソートできること', () => {
