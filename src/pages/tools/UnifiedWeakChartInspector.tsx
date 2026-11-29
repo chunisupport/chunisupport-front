@@ -53,6 +53,7 @@ import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger } from '../../utils/numberFormat'
 import {
   filterOnlineWeakChartEntries,
+  hasWeakChartSongAttributeFilter,
   isWeakChartDifficultySelected,
   ONLINE_WEAK_CHART_OP_TARGET_FILTER,
   resolveOnlineWeakChartScoreDifficulties,
@@ -530,27 +531,25 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
       .map((item) => ({ label: item.label, value: item.label }))
   })
   const genreOptions = createMemo(() =>
-    [
-      ...new Set(
-        ((songsResponse.error ? undefined : songsResponse()?.songs) ?? []).map((song) => song.genre)
-      ),
-    ].sort((left, right) => left.localeCompare(right, 'ja'))
+    [...new Set((songsResponse()?.songs ?? []).map((song) => song.genre))].sort((left, right) =>
+      left.localeCompare(right, 'ja')
+    )
   )
   const versionNames = createMemo(() =>
     ((versions.error ? undefined : versions()?.versions) ?? []).map((item) => item.name)
   )
   const attributesBySongId = createMemo(() => {
-    const songs = songsResponse.error ? undefined : songsResponse()?.songs
+    const songs = songsResponse()?.songs
     const versionList = versions.error ? undefined : versions()?.versions
     if (!songs || !versionList) return undefined
     return buildChartStatsAttributesBySongId(songs, versionList)
   })
   const targetDifficultyBySongId = createMemo(() =>
-    buildTheoreticalOverPowerTargetDifficultyBySongId(
-      (songsResponse.error ? undefined : songsResponse()?.songs) ?? []
-    )
+    buildTheoreticalOverPowerTargetDifficultyBySongId(songsResponse()?.songs ?? [])
   )
   const isOpTargetSelected = () => difficulties().includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
+  const hasAttributeFilter = () => hasWeakChartSongAttributeFilter(settings())
+  const needsSongs = () => isOpTargetSelected() || hasAttributeFilter()
   createEffect(() => {
     if (band() || bands.error || !bands() || rating.loading) return
     const initial = resolveInitialBestSlotRatingBand(
@@ -599,13 +598,15 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
     rating.loading ||
     records.loading ||
     snapshots.loading ||
-    (isOpTargetSelected() && isSongsLoading())
+    (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
+    (hasAttributeFilter() && versions.loading)
   const error = () =>
     bands.error ??
     rating.error ??
     records.error ??
     snapshots.error ??
-    (isOpTargetSelected() ? songsResponse.error : undefined)
+    (needsSongs() && !songsResponse()?.songs ? songsResponse.error : undefined) ??
+    (hasAttributeFilter() ? versions.error : undefined)
   // 楽曲属性の取得完了で一覧が先頭へ戻るため、復元は属性が揃うまで待つ。
   const restoredScrollOffset = useAppMainScrollRestoration(
     () => !loading() && attributesBySongId() !== undefined

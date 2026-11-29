@@ -63,6 +63,7 @@ import {
   filterOnlineWeakChartEntries,
   filterOnlineWeakChartTableEntries,
   formatOnlineWeakChartTooltipDetail,
+  hasWeakChartSongAttributeFilter,
   ONLINE_WEAK_CHART_OP_TARGET_FILTER,
   type OnlineWeakChartDifficulty,
   type OnlineWeakChartEntry,
@@ -521,7 +522,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   })
 
   const genreOptions = createMemo(() => {
-    const songs = songsResponse.error ? undefined : songsResponse()?.songs
+    const songs = songsResponse()?.songs
     if (!songs) return []
 
     return [...new Set(songs.map((song) => song.genre))].sort((left, right) =>
@@ -533,20 +534,19 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   )
   const versionNames = createMemo(() => versionOptions().map((version) => version.name))
   const attributesBySongId = createMemo(() => {
-    const songs = songsResponse.error ? undefined : songsResponse()?.songs
+    const songs = songsResponse()?.songs
     const versions = versionsResource.error ? undefined : versionsResource()?.versions
     if (!songs || !versions) return undefined
 
     return buildChartStatsAttributesBySongId(songs, versions)
   })
   const targetDifficultyBySongId = createMemo(() =>
-    buildTheoreticalOverPowerTargetDifficultyBySongId(
-      (songsResponse.error ? undefined : songsResponse()?.songs) ?? []
-    )
+    buildTheoreticalOverPowerTargetDifficultyBySongId(songsResponse()?.songs ?? [])
   )
   const isOpTargetSelected = () =>
     filter().difficulties.includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
-
+  const hasAttributeFilter = () => hasWeakChartSongAttributeFilter(filter())
+  const needsSongs = () => isOpTargetSelected() || hasAttributeFilter()
   createEffect(() => {
     if (selectedBand() || ratingBandsResource.error || !ratingBandsResource() || ownRating.loading)
       return
@@ -580,13 +580,15 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
     ownRating.loading ||
     ownRecords.loading ||
     scoreSnapshots.loading ||
-    (isOpTargetSelected() && isSongsLoading())
+    (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
+    (hasAttributeFilter() && versionsResource.loading)
   const loadError = () =>
     ratingBandsResource.error ??
     ownRating.error ??
     ownRecords.error ??
     scoreSnapshots.error ??
-    (isOpTargetSelected() ? songsResponse.error : undefined)
+    (needsSongs() && !songsResponse()?.songs ? songsResponse.error : undefined) ??
+    (hasAttributeFilter() ? versionsResource.error : undefined)
 
   /**
    * 適用中の表示スコア範囲を編集欄へ反映して設定を開く。共通の条件はダイアログが読み込む。

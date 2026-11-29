@@ -29,7 +29,12 @@ import { saveStandardRecordFilterSetting } from '../../../repositories/viewSetti
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
-import type { PlayerDTO, PlayerLockedSongRequest, UserRecordDTO } from '../../../types/api'
+import type {
+  PlayerDTO,
+  PlayerLockedSongRequest,
+  PlayerLockedSongResponseItem,
+  UserRecordDTO,
+} from '../../../types/api'
 import {
   buildOverPowerChartEntries,
   selectOverPowerChartEntries,
@@ -120,7 +125,12 @@ const UserOverPower: Component<Props> = (props) => {
   const lockedSongs = createQuery(() =>
     userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
-  const [lockedSongsDialogOpen, setLockedSongsDialogOpen] = createSignal(false)
+  const [lockedSongsEdit, setLockedSongsEdit] = createSignal<{
+    username: string
+    base: PlayerLockedSongResponseItem[]
+  }>()
+  const isLockedSongsDialogOpen = () =>
+    canManageLockedSongs() && lockedSongsEdit()?.username === props.username
   const [recordNavigationError, setRecordNavigationError] = createSignal('')
   const navigate = useNavigate()
   const location = useLocation()
@@ -331,6 +341,22 @@ const UserOverPower: Component<Props> = (props) => {
   }
 
   /**
+   * ダイアログの開閉を反映する。編集中の再取得で、他の画面の変更を保存差分に含めない。
+   *
+   * @param open - ダイアログを開く場合は true。
+   * @returns なし。
+   */
+  const handleLockedSongsDialogOpenChange = (open: boolean): void => {
+    if (!open) {
+      setLockedSongsEdit(undefined)
+      return
+    }
+    const data = lockedSongs.data
+    if (!data || !canManageLockedSongs()) return
+    setLockedSongsEdit({ username: props.username, base: data.items.map((item) => ({ ...item })) })
+  }
+
+  /**
    * 未解禁楽曲設定の差分を保存し、設定とプロフィールカードを更新する。
    *
    * @param nextLockedSongs - 次に保存する未解禁楽曲設定一覧。
@@ -339,13 +365,13 @@ const UserOverPower: Component<Props> = (props) => {
   const handleSaveLockedSongs = async (
     nextLockedSongs: PlayerLockedSongRequest[]
   ): Promise<void> => {
-    const currentLockedSongs = lockedSongs.data?.items
-    if (!currentLockedSongs) return
+    const edit = lockedSongsEdit()
+    if (!edit || edit.username !== props.username || !canManageLockedSongs()) return
 
-    const payload = buildLockedSongsBatchPayload(currentLockedSongs, nextLockedSongs)
+    const payload = buildLockedSongsBatchPayload(edit.base, nextLockedSongs)
     if (!payload.add && !payload.delete) return
 
-    const username = props.username
+    const { username } = edit
     await updateMyLockedSongsBatch(payload)
     await queryClient.invalidateQueries({ queryKey: userQueryKeys.lockedSongs(username) })
     // 設定は保存済みのため、プロフィールカードの更新失敗を保存エラーとして扱わない。
@@ -356,7 +382,12 @@ const UserOverPower: Component<Props> = (props) => {
     <Suspense fallback={<Loading />}>
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!allSongs.error && !genres.error && !versionData.error && !lockedSongs.error}
+          when={
+            !allSongs.error &&
+            !genres.error &&
+            !versionData.error &&
+            (!lockedSongs.error || (isLockedSongsDialogOpen() && lockedSongs.data))
+          }
           fallback={
             <LoadError
               error={allSongs.error ?? genres.error ?? versionData.error ?? lockedSongs.error}
@@ -449,7 +480,7 @@ const UserOverPower: Component<Props> = (props) => {
                       aria-label={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
                       title={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
                       disabled={lockedSongsButtonDisabled()}
-                      onClick={() => setLockedSongsDialogOpen(true)}
+                      onClick={() => handleLockedSongsDialogOpenChange(true)}
                       rightIcon={<LockKeyhole class="h-5 w-5" aria-hidden="true" />}
                     >
                       <span>{OVER_POWER_CONTROL_LABELS.lockedSongs}</span>
@@ -566,16 +597,16 @@ const UserOverPower: Component<Props> = (props) => {
 
                 <Show when={canManageLockedSongs() && allSongs() && lockedSongs.data}>
                   <LockedSongsDialog
-                    open={lockedSongsDialogOpen()}
+                    open={isLockedSongsDialogOpen()}
                     songs={allSongs()?.songs ?? []}
                     records={props.record.standard}
                     genres={genres() ?? []}
                     versions={versionData()?.versions ?? []}
                     nameFolders={nameFolders() ?? []}
-                    lockedSongs={lockedSongs.data?.items ?? []}
+                    lockedSongs={lockedSongsEdit()?.base ?? []}
                     officialOverPower={props.player.official_overpower}
                     officialOverPowerPercent={props.player.official_overpower_percent}
-                    onOpenChange={setLockedSongsDialogOpen}
+                    onOpenChange={handleLockedSongsDialogOpenChange}
                     onSaveLockedSongs={handleSaveLockedSongs}
                   />
                 </Show>
