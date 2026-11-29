@@ -67,6 +67,7 @@ import {
   toNullableAllDisplaySelection,
   toNullableAllFilterSelection,
 } from '../../utils/filterSelection'
+import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
 import {
   filterRandomSongCandidatesByGoal,
   isRandomSongGoalFilterAvailable,
@@ -97,7 +98,6 @@ import {
   type RandomSongLevelWeightOption,
   resolveRandomSongLevelWeightEnabledState,
   restoreRandomSongResults,
-  toggleRandomSongDifficultyFilter,
 } from '../../utils/randomSongSelector'
 import { normalizeScoreRangeInput } from '../../utils/rangeInput'
 import { getScoreRank } from '../../utils/scoreRank'
@@ -1067,7 +1067,7 @@ const RandomSongSelectorPage = (): JSX.Element => {
    * @returns なし。
    */
   const handleDifficultyFilterToggle = (difficulty: RandomSongDifficultyFilter): void => {
-    setSelectedDifficulties((current) => toggleRandomSongDifficultyFilter(current, difficulty))
+    setSelectedDifficulties((current) => toggleOverPowerTargetDifficulty(current, difficulty))
   }
 
   /**

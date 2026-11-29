@@ -1,0 +1,124 @@
+import {
+  type Accessor,
+  createEffect,
+  createMemo,
+  createResource,
+  createSignal,
+  onMount,
+} from 'solid-js'
+import { fetchChartScores } from '../api/chartScores'
+import { fetchVersions } from '../queries/masterData'
+import { fetchNameFolders } from '../queries/nameFolders'
+import { fetchRatingBands } from '../queries/ratingBands'
+import { authSession } from '../stores/authSession'
+import { useSongsData } from '../stores/songsData'
+import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
+import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
+import { buildChartStatsAttributesBySongId } from '../utils/chartStats'
+import {
+  ONLINE_WEAK_CHART_OP_TARGET_FILTER,
+  type OnlineWeakChartDifficulty,
+  resolveOnlineWeakChartScoreDifficulties,
+} from '../utils/onlineWeakChartInspector'
+import { ALL_RATING_BAND_LABEL, resolveInitialBestSlotRatingBand } from '../utils/ratingBand'
+import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../utils/theoreticalOverPowerTarget'
+
+/** レート帯の選択肢 */
+export type WeakChartRatingBandOption = { label: string; value: string }
+
+/**
+ * 苦手譜面インスペクター（Online版・新版）が共通で使うデータを取得し、選択肢や属性Mapを作る。
+ * 比較するレート帯は、未選択なら本人のベスト枠平均から初期値を決める。
+ *
+ * @param options - 選択中の難易度と、楽曲属性での絞り込みがあるか。
+ * @returns 取得済みデータ、選択肢、比較レート帯、読み込み状態とエラー。
+ */
+export const createWeakChartInspectorData = (options: {
+  difficulties: Accessor<readonly OnlineWeakChartDifficulty[]>
+  hasAttributeFilter: Accessor<boolean>
+}) => {
+  const [bands] = createResource(fetchRatingBands)
+  const [versions] = createResource(fetchVersions)
+  const [nameFolders] = createResource(fetchNameFolders)
+  const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
+  const username = () => authSession.user?.username ?? null
+  const [rating] = createResource(username, fetchUserRatingWithCache)
+  const [records] = createResource(username, fetchUserRecordWithCache)
+  // 譜面定数・ジャンルなどの変更で統計を再取得しないよう、難易度だけを比べる。
+  const difficulties = createMemo(() => [...options.difficulties()], undefined, {
+    equals: (previous, next) => previous.join() === next.join(),
+  })
+  const [snapshots] = createResource(
+    () => resolveOnlineWeakChartScoreDifficulties(difficulties()),
+    (selected) => Promise.all(selected.map(fetchChartScores))
+  )
+  const [selectedBand, setSelectedBand] = createSignal<WeakChartRatingBandOption | null>(null)
+
+  onMount(() => ensureSongsLoaded())
+
+  const bandOptions = createMemo(() =>
+    ((bands.error ? undefined : bands()) ?? [])
+      .filter((band) => band.label !== ALL_RATING_BAND_LABEL)
+      .sort((left, right) => right.sort_order - left.sort_order)
+      .map((band) => ({ label: band.label, value: band.label }))
+  )
+  const genreOptions = createMemo(() =>
+    [...new Set((songsResponse()?.songs ?? []).map((song) => song.genre))].sort((left, right) =>
+      left.localeCompare(right, 'ja')
+    )
+  )
+  const versionList = () => (versions.error ? undefined : versions()?.versions)
+  const versionNames = createMemo(() => (versionList() ?? []).map((version) => version.name))
+  const nameFolderOptions = () => (nameFolders.error ? undefined : nameFolders()) ?? []
+  const attributesBySongId = createMemo(() => {
+    const songs = songsResponse()?.songs
+    const currentVersions = versionList()
+    if (!songs || !currentVersions) return undefined
+    return buildChartStatsAttributesBySongId(songs, currentVersions)
+  })
+  const targetDifficultyBySongId = createMemo(() =>
+    buildTheoreticalOverPowerTargetDifficultyBySongId(songsResponse()?.songs ?? [])
+  )
+  const needsSongs = () =>
+    difficulties().includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER) || options.hasAttributeFilter()
+
+  createEffect(() => {
+    if (selectedBand() || bands.error || !bands() || rating.loading) return
+    const band = resolveInitialBestSlotRatingBand(
+      bands() ?? [],
+      (rating.error ? undefined : rating())?.best_average
+    )
+    if (band) setSelectedBand({ label: band.label, value: band.label })
+  })
+
+  const isLoading = () =>
+    bands.loading ||
+    rating.loading ||
+    records.loading ||
+    snapshots.loading ||
+    (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
+    (options.hasAttributeFilter() && versions.loading)
+  const loadError = () =>
+    bands.error ??
+    rating.error ??
+    records.error ??
+    snapshots.error ??
+    (needsSongs() && !songsResponse()?.songs ? songsResponse.error : undefined) ??
+    (options.hasAttributeFilter() ? versions.error : undefined)
+
+  return {
+    difficulties,
+    ownRecords: () => (records.error ? undefined : records()?.standard) ?? [],
+    snapshots: () => (snapshots.error ? undefined : snapshots()) ?? [],
+    selectedBand,
+    setSelectedBand,
+    bandOptions,
+    genreOptions,
+    versionNames,
+    nameFolderOptions,
+    attributesBySongId,
+    targetDifficultyBySongId,
+    isLoading,
+    loadError,
+  }
+}

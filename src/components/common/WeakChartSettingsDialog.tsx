@@ -11,9 +11,9 @@ import { clampNumericInput } from '../../utils/numberInput'
 import {
   ONLINE_WEAK_CHART_OP_TARGET_FILTER,
   type OnlineWeakChartDifficulty,
-  toggleOnlineWeakChartDifficulty,
   type WeakChartSettings,
 } from '../../utils/onlineWeakChartInspector'
+import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
 import { getShortVersionName } from '../../utils/versionConverter'
 import { AppButton, AppIconButton } from './AppButton'
 import { AppDialog } from './AppDialog'
@@ -224,7 +224,7 @@ export const WeakChartSettingsDialog = (props: WeakChartSettingsDialogProps): JS
                 }
                 onChange={() =>
                   setDifficulties((current) =>
-                    toggleOnlineWeakChartDifficulty(current, option.value)
+                    toggleOverPowerTargetDifficulty(current, option.value)
                   )
                 }
                 label={option.label}
