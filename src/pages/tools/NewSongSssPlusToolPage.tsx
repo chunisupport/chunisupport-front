@@ -1,5 +1,6 @@
 import { Collapsible } from '@kobalte/core/collapsible'
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import Gauge from 'lucide-solid/icons/gauge'
 import TrendingUp from 'lucide-solid/icons/trending-up'
 import TriangleAlert from 'lucide-solid/icons/triangle-alert'
@@ -18,7 +19,7 @@ import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useRatingTheoretical } from '../../hooks/useNewSongTheoreticalRating'
-import { fetchUserRecordQuery } from '../../queries/users'
+import { userRecordQueryOptions } from '../../queries/users'
 import type { PlayerRecordDTO } from '../../types/api'
 import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
@@ -474,7 +475,7 @@ const RatingTheoreticalCharts: Component<RatingTheoreticalChartsProps> = (props)
 const RatingTheoreticalCheckerPage: Component = () => {
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
   const [rating] = createResource(ownUsername, fetchUserRatingWithCache)
-  const [record] = createResource(ownUsername, fetchUserRecordQuery)
+  const record = createQuery(() => userRecordQueryOptions(ownUsername() ?? null))
   /** 自分のレーティング・スコアを表示するか */
   const showOwnData = (): boolean => ownUsername() !== undefined
   /** 自分のデータの判定・取得中か */
@@ -487,7 +488,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
   useAppMainScrollRestoration(
     () =>
       !isOwnDataLoading() &&
-      !record.loading &&
+      !record.isLoading &&
       (selectedFrame() === 'best'
         ? !theoreticalRatings.isBestLoading()
         : !theoreticalRatings.isNewLoading())
@@ -495,7 +496,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
   /** 未プレイ補完を除いた全通常譜面レコード */
   const playedRecords = createMemo(
     () =>
-      (record.error ? undefined : record())?.standard.filter(
+      (record.error ? undefined : record.data)?.standard.filter(
         (playerRecord) => playerRecord.score > 0
       ) ?? []
   )
@@ -578,7 +579,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
             detailsLabel={NEW_SONG_SSS_PLUS_COPY.bestDetailsLabel}
             error={record.error ?? theoreticalRatings.bestError()}
             loading={
-              playerDataStatus.loading || record.loading || theoreticalRatings.isBestLoading()
+              playerDataStatus.loading || record.isLoading || theoreticalRatings.isBestLoading()
             }
             records={playedRecords()}
             showOwnData={showOwnData()}
@@ -590,7 +591,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
             detailsLabel={NEW_SONG_SSS_PLUS_COPY.newDetailsLabel}
             error={record.error ?? theoreticalRatings.newError()}
             loading={
-              playerDataStatus.loading || record.loading || theoreticalRatings.isNewLoading()
+              playerDataStatus.loading || record.isLoading || theoreticalRatings.isNewLoading()
             }
             records={playedRecords()}
             showOwnData={showOwnData()}

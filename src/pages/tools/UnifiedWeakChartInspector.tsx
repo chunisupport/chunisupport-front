@@ -1,4 +1,5 @@
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import { Chart, LinearScale, type Plugin, PointElement, ScatterController, Tooltip } from 'chart.js'
 import SearchX from 'lucide-solid/icons/search-x'
 import Settings from 'lucide-solid/icons/settings'
@@ -38,7 +39,7 @@ import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestora
 import { fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
 import { fetchRatingBands } from '../../queries/ratingBands'
-import { fetchUserRecordQuery } from '../../queries/users'
+import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
@@ -507,7 +508,7 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
   const [nameFolders] = createResource(fetchNameFolders)
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const [rating] = createResource(username, fetchUserRatingWithCache)
-  const [records] = createResource(username, fetchUserRecordQuery)
+  const records = createQuery(() => userRecordQueryOptions(username() ?? null))
   const [settings, setSettings] = createSignal<WeakChartSettings>(WEAK_CHART_SETTINGS_DEFAULT)
   const [settingsOpen, setSettingsOpen] = createSignal(false)
   // 譜面定数・ジャンルなどの変更で統計の再取得と判定の再計算が走らないよう、難易度だけを比べる。
@@ -561,7 +562,7 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
   // 難易度は判定の集計範囲として、判定の前に絞り込む。
   const entries = createMemo(() =>
     inspectUnifiedWeakCharts(
-      ((records.error ? undefined : records()?.standard) ?? []).filter((record) =>
+      ((records.error ? undefined : records.data?.standard) ?? []).filter((record) =>
         isWeakChartDifficultySelected(record, difficulties(), targetDifficultyBySongId())
       ),
       (snapshots.error ? undefined : snapshots()) ?? [],
@@ -596,7 +597,7 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
   const loading = () =>
     bands.loading ||
     rating.loading ||
-    records.loading ||
+    records.isLoading ||
     snapshots.loading ||
     (needsSongs() && !songsResponse()?.songs && isSongsLoading()) ||
     (hasAttributeFilter() && versions.loading)
