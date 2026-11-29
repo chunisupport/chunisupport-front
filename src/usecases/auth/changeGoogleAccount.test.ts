@@ -31,8 +31,9 @@ const createDeps = (overrides: Partial<GoogleAccountChangeDeps> = {}) => {
       calls.push('signInWithCredential')
       return {} as UserCredential
     },
-    signOut: async () => {
-      calls.push('signOut')
+    // 変更先の一時 Auth 以外をサインアウトした場合は記録を分け、メインのセッション破棄を検出する。
+    signOut: async (target) => {
+      calls.push(target === accountChangeAuth ? 'signOut' : 'signOut:unexpected-auth')
     },
     credentialFromResult: () => CREDENTIAL,
     getAccountChangeAuth: () => accountChangeAuth,
@@ -141,6 +142,21 @@ test('APIでの差し替えが失敗した場合はセッションを切り替�
   await assert.rejects(
     changeGoogleAccount({ email: 'new@example.com', credential: CREDENTIAL }, deps),
     { code: 'firebase_uid_already_linked' }
+  )
+  assert.deepEqual(calls, [])
+})
+
+test('変更先アカウントのサインイン状態がない場合は再認証を求めること', async () => {
+  // Given: 変更先の一時 Auth にユーザーがいない
+  const { changeGoogleAccount } = await loadModule()
+  const { deps, calls } = createDeps({
+    getAccountChangeAuth: () => ({ currentUser: null }) as unknown as Auth,
+  })
+
+  // When & Then
+  await assert.rejects(
+    changeGoogleAccount({ email: 'new@example.com', credential: CREDENTIAL }, deps),
+    { code: 'recent_sign_in_required' }
   )
   assert.deepEqual(calls, [])
 })
