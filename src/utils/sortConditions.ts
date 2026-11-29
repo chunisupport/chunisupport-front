@@ -1,5 +1,28 @@
 import type { SortDirection } from './sortingQuery'
 
+/**
+ * 数値の未設定値（null / undefined）をソート方向に関係なく末尾へ置いて比較する。
+ *
+ * @param left - 左側の比較値。
+ * @param right - 右側の比較値。
+ * @param direction - 昇順なら1、降順なら-1のソート方向係数。
+ * @returns 未設定値を末尾固定にした比較結果。
+ */
+export const compareNullableNumber = (
+  left: number | null | undefined,
+  right: number | null | undefined,
+  direction: number
+): number => {
+  const leftMissing = left === null || left === undefined
+  const rightMissing = right === null || right === undefined
+
+  if (leftMissing && rightMissing) return 0
+  if (leftMissing) return 1
+  if (rightMissing) return -1
+
+  return (left - right) * direction
+}
+
 /** 複数条件ソートで使う1行分のソート条件 */
 export type SortCondition<TSortKey extends string> = {
   key: TSortKey

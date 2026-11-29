@@ -1,3 +1,4 @@
+/** API エラーとして status/code を参照できる最小限の構造 */
 type ApiErrorLike = {
   code?: string
   status?: number
@@ -19,7 +20,7 @@ const AUTH_ERROR_CODES = ['unauthorized', 'invalid_token', 'token_expired', 'mis
  * @param error - 判定対象のエラー値。
  * @returns API エラーの status/code を持つ可能性がある値。
  */
-const toApiErrorLike = (error: unknown): ApiErrorLike | null =>
+export const toApiErrorLike = (error: unknown): ApiErrorLike | null =>
   typeof error === 'object' && error !== null ? (error as ApiErrorLike) : null
 
 /**

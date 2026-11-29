@@ -2,7 +2,7 @@ import { createMemo, createSignal, ErrorBoundary, Show } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { useAppMainScrollRestoration } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import type { SortDirection } from '../../../utils/sortingQuery'
+import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
 import SongFilterPanel from '../components/SongFilterPanel'
 import SongListViewModeToggle from '../components/SongListViewModeToggle'
 import SongSearchInput from '../components/SongSearchInput'
@@ -15,7 +15,7 @@ import WorldsendSongsCardGrid from '../WorldsendSongsCardList/components/Worldse
 import { WORLDSEND_SONG_CARD_DEFAULT_SORT_OPTION_ID } from '../WorldsendSongsCardList/constants'
 import { findWorldsendSongCardSortOption } from '../WorldsendSongsCardList/utils/worldsendSongCardSort'
 import WorldsendSongsTable from './components/WorldsendSongsTable'
-import { nextSortState, sortWorldsendSongs, type WorldsendSongSortKey } from './utils/sorting'
+import { sortWorldsendSongs, type WorldsendSongSortKey } from './utils/sorting'
 
 /**
  * WORLD'S END 楽曲の一覧画面を表示する。
