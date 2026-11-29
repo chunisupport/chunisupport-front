@@ -18,9 +18,9 @@ import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useRatingTheoretical } from '../../hooks/useNewSongTheoreticalRating'
+import { fetchUserRecordQuery } from '../../queries/users'
 import type { PlayerRecordDTO } from '../../types/api'
 import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import type {
   RatingTheoretical,
@@ -474,7 +474,7 @@ const RatingTheoreticalCharts: Component<RatingTheoreticalChartsProps> = (props)
 const RatingTheoreticalCheckerPage: Component = () => {
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
   const [rating] = createResource(ownUsername, fetchUserRatingWithCache)
-  const [record] = createResource(ownUsername, fetchUserRecordWithCache)
+  const [record] = createResource(ownUsername, fetchUserRecordQuery)
   /** 自分のレーティング・スコアを表示するか */
   const showOwnData = (): boolean => ownUsername() !== undefined
   /** 自分のデータの判定・取得中か */

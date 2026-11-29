@@ -31,9 +31,9 @@ import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { fetchGenres, fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { useSongsData } from '../../stores/songsData'
 import type { PlayerLockedSongRequest } from '../../types/api'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { buildOverPowerCalculatorData } from '../../usecases/overpower/calculator'
 import {
   buildLockedSongsBatchPayload,
@@ -218,7 +218,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
     ownUsername,
     async (username) => {
       const [record, versions, lockedSongs, genres, nameFolders, profile] = await Promise.all([
-        fetchUserRecordWithCache(username),
+        fetchUserRecordQuery(username),
         fetchVersions(),
         fetchUserLockedSongs(username),
         fetchGenres(),

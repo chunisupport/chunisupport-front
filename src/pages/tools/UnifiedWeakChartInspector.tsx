@@ -38,11 +38,11 @@ import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestora
 import { fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
 import { fetchRatingBands } from '../../queries/ratingBands'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
 import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import {
   CHART_SCATTER_TOOLTIP_CLASS,
@@ -507,7 +507,7 @@ const UnifiedWeakChartInspector = (): JSX.Element => {
   const [nameFolders] = createResource(fetchNameFolders)
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const [rating] = createResource(username, fetchUserRatingWithCache)
-  const [records] = createResource(username, fetchUserRecordWithCache)
+  const [records] = createResource(username, fetchUserRecordQuery)
   const [settings, setSettings] = createSignal<WeakChartSettings>(WEAK_CHART_SETTINGS_DEFAULT)
   const [settingsOpen, setSettingsOpen] = createSignal(false)
   // 譜面定数・ジャンルなどの変更で統計の再取得と判定の再計算が走らないよう、難易度だけを比べる。

@@ -43,13 +43,13 @@ import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
 import { fetchRatingBands } from '../../queries/ratingBands'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
 import type { RatingBandDTO } from '../../types/api'
 import type { ChartScoresResponse } from '../../types/chartScores'
 import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import {
   CHART_SCATTER_TOOLTIP_CLASS,
@@ -499,7 +499,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const username = () => authSession.user?.username ?? null
   const [ownRating] = createResource(username, fetchUserRatingWithCache)
-  const [ownRecords] = createResource(username, fetchUserRecordWithCache)
+  const [ownRecords] = createResource(username, fetchUserRecordQuery)
   const [selectedBand, setSelectedBand] = createSignal<RatingBandOption | null>(null)
   const [filter, setFilter] = createSignal<OnlineWeakChartFilter>({
     ...ONLINE_WEAK_CHART_FILTER_DEFAULT,

@@ -6,6 +6,7 @@ import { appQueryClient } from '../lib/queryClient'
 import type { UserRecordDTO } from '../types/api'
 import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
 import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
+import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval'
 
 /** 全楽曲レコードを画面間で再利用する期間。 */
 const USER_RECORD_STALE_TIME_MS = 5 * 60 * 1_000
@@ -138,6 +139,16 @@ export const userRecordQueryOptions = (username: string | null) =>
     networkMode: 'always',
     retry: false,
   })
+
+/**
+ * ユーザーの全楽曲レコードを共通QueryClient経由で取得する。
+ * 画面間で5分間キャッシュを共有し、一括破棄の対象にもなる。
+ *
+ * @param username - 対象ユーザー名。
+ * @returns 全楽曲レコード。
+ */
+export const fetchUserRecordQuery = (username: string): Promise<UserRecordDTO> =>
+  fetchQueryWithRestartOnRemoval(userRecordQueryOptions(username))
 
 /**
  * ユーザーの全楽曲レコードqueryを進行中の取得ごと破棄する。

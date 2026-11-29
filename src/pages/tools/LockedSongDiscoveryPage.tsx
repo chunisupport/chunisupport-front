@@ -32,9 +32,9 @@ import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestora
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { fetchGenres, fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import {
   buildOverPowerChartEntries,
   selectOverPowerChartEntries,
@@ -281,7 +281,7 @@ const LockedSongDiscoveryPage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
   const { songsResponse, ensureSongsLoaded } = useSongsData()
-  const [record] = createResource(username, fetchUserRecordWithCache)
+  const [record] = createResource(username, fetchUserRecordQuery)
   const [genres] = createResource(fetchGenres)
   const [versions] = createResource(fetchVersions)
   const [nameFolders] = createResource(fetchNameFolders)

@@ -9,8 +9,8 @@ import { ALL_SONG_BEST_FRAME_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { buildAllSongBestFrame } from '../../utils/allSongBestFrame'
 import { formatNullablePlayerRating } from '../../utils/ratingFormat'
 import { ALL_SONG_BEST_FRAME_COPY } from './allSongBestFrame.constants'
@@ -61,7 +61,7 @@ const AverageMetric: Component<AverageMetricProps> = (props) => (
 const AllSongBestFramePage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
-  const [record] = createResource(username, fetchUserRecordWithCache)
+  const [record] = createResource(username, fetchUserRecordQuery)
   const frame = createMemo(() => buildAllSongBestFrame(record()?.standard ?? []))
   const hasUnknownChartConstants = createMemo(
     () => frame().primaryHasUnknownChartConstants || frame().totalHasUnknownChartConstants
