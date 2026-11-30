@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { PlayerRecordDTO } from '../types/api'
+import { toggleOverPowerTargetDifficulty } from './overPowerTargetDifficultyToggle'
 import {
   filterWeakChartAggregationRecords,
   inspectWeakCharts,
   sortWeakChartOutliers,
-  toggleWeakChartAggregationDifficulty,
   WEAK_CHART_OP_TARGET_FILTER,
 } from './weakChartInspector'
 
@@ -191,15 +191,12 @@ test('理論値OP対象と通常難易度は排他選択になる', () => {
   const selected = ['MASTER', 'ULTIMA'] as const
 
   // When: 理論値OP対象を選び、解除後にMASTERを選び直す。
-  const opTargetSelected = toggleWeakChartAggregationDifficulty(
-    selected,
-    WEAK_CHART_OP_TARGET_FILTER
-  )
-  const opTargetCleared = toggleWeakChartAggregationDifficulty(
+  const opTargetSelected = toggleOverPowerTargetDifficulty(selected, WEAK_CHART_OP_TARGET_FILTER)
+  const opTargetCleared = toggleOverPowerTargetDifficulty(
     opTargetSelected,
     WEAK_CHART_OP_TARGET_FILTER
   )
-  const masterSelected = toggleWeakChartAggregationDifficulty(opTargetSelected, 'MASTER')
+  const masterSelected = toggleOverPowerTargetDifficulty(opTargetSelected, 'MASTER')
 
   // Then: 理論値OP対象は単独選択となり、解除と通常難易度への切り替えができる。
   assert.deepEqual(opTargetSelected, [WEAK_CHART_OP_TARGET_FILTER])
@@ -263,135 +260,75 @@ test('上側は0.6倍で得意かもしれない譜面を拾うこと', () => {
   assert.equal(result.outliers[0].direction, 'HIGH')
 })
 
-test('未プレイ譜面を分布と外れ値の計算から除外すること', () => {
-  // Given
-  const records = [
-    createRecord(0, 14.0, false),
-    createRecord(1000000, 14.0),
-    createRecord(1005000, 14.0),
-  ]
+/** 外れ値の有無で集計対象を確かめるための、スコアが近い4件の基準レコード */
+const BASE_SCORES = [1000000, 1001000, 1002000, 1003000]
 
-  // When
-  const result = inspectWeakCharts(records)
+/**
+ * 基準レコードと判定対象のレコードを並べ、判定対象だけが外れ値になるか調べる。
+ *
+ * @param target - 判定対象のレコード。
+ * @param chartConst - 基準レコードの譜面定数。
+ * @param overrides - 基準レコードに上書きする項目。
+ * @returns 外れ値として抽出されたレコードのID一覧。
+ */
+const inspectWithBase = (
+  target: PlayerRecordDTO,
+  chartConst = 14.0,
+  overrides: Partial<PlayerRecordDTO> = {}
+): string[] =>
+  inspectWeakCharts([
+    ...BASE_SCORES.map((score) => createRecord(score, chartConst, true, null, overrides)),
+    target,
+  ]).outliers.map(({ record }) => record.id)
 
-  // Then
-  assert.equal(result.distributions[0].count, 2)
-  assert.equal(result.distributions[0].lowerWhisker, 1000000)
-  assert.equal(result.outliers.length, 0)
+test('未プレイ譜面を外れ値の計算から除外すること', () => {
+  // Given: 含めれば外れ値になるスコア0の未プレイ譜面
+  const unplayed = createRecord(0, 14.0, false)
+
+  // When & Then
+  assert.deepEqual(inspectWithBase(unplayed), [])
 })
 
-test('FAILED譜面も分布と外れ値の計算に含めること', () => {
+test('FAILED譜面とS未満の譜面も外れ値の計算に含めること', () => {
   // Given
-  const records = [
-    createRecord(800000, 14.0, true, 'FAILED'),
-    createRecord(1000000, 14.0),
-    createRecord(1005000, 14.0),
-  ]
+  const failed = createRecord(975000, 14.0, true, 'FAILED')
+  const belowS = createRecord(900000)
 
-  // When
-  const result = inspectWeakCharts(records)
-
-  // Then
-  assert.equal(result.distributions[0].count, 3)
-  assert.equal(result.distributions[0].lowerWhisker, 800000)
-  assert.equal(result.outliers.length, 0)
+  // When & Then
+  assert.deepEqual(inspectWithBase(failed), [failed.id])
+  assert.deepEqual(inspectWithBase(belowS), [belowS.id])
 })
 
-test('S未満を集計に含め、理論値超過だけを除外すること', () => {
-  // Given
-  const records = [
-    createRecord(900000),
-    createRecord(975000),
-    createRecord(1010000),
-    createRecord(1010001),
-  ]
+test('理論値を超えるスコアは外れ値の計算から除外すること', () => {
+  // Given: 含めれば得意側の外れ値になるスコア
+  const overMax = createRecord(1010001)
 
-  // When
-  const result = inspectWeakCharts(records)
-
-  // Then
-  assert.equal(result.distributions[0].count, 3)
-  assert.equal(result.distributions[0].lowerWhisker, 900000)
-  assert.equal(result.distributions[0].upperWhisker, 1010000)
+  // When & Then
+  assert.deepEqual(inspectWithBase(overMax), [])
 })
 
-test('レベル10未満の譜面も分布と外れ値の計算に含めること', () => {
-  // Given
-  const records = [
-    createRecord(990000, 9.9),
-    createRecord(1000000, 10.0),
-    createRecord(1005000, 10.0),
-  ]
+test('譜面定数は小数点以下1桁で切り捨てて同じ分布として集計すること', () => {
+  // Given: 13.7 の基準レコードと、13.79 の低スコア譜面
+  const target = createRecord(975000, 13.79)
 
-  // When
-  const result = inspectWeakCharts(records)
-
-  // Then
-  assert.equal(result.distributions.length, 2)
-  assert.equal(result.distributions[0].chartConst, 9.9)
-  assert.equal(result.distributions[0].count, 1)
-  assert.equal(result.distributions[1].chartConst, 10.0)
-  assert.equal(result.distributions[1].count, 2)
+  // When & Then: 同じ分布に入るため外れ値になる
+  assert.deepEqual(inspectWithBase(target, 13.7), [target.id])
 })
 
-test('MASTER以外の難易度も分布と外れ値の計算に含めること', () => {
-  // Given
-  const expertRecord = { ...createRecord(990000), difficulty: 'EXPERT' as const }
-  const masterRecord = createRecord(1000000)
-  const ultimaRecord = { ...createRecord(1005000), difficulty: 'ULTIMA' as const }
+test('譜面定数が異なる譜面は別の分布として集計すること', () => {
+  // Given: 14.0 の基準レコードと、12.0 の低スコア譜面
+  const target = createRecord(975000, 12.0)
 
-  // When
-  const result = inspectWeakCharts([expertRecord, masterRecord, ultimaRecord])
-
-  // Then
-  assert.equal(result.distributions[0].count, 3)
+  // When & Then: 1件だけの分布になるため外れ値にならない
+  assert.deepEqual(inspectWithBase(target), [])
 })
 
-test('譜面定数ごとに独立した分布を昇順で生成すること', () => {
-  // Given
-  const records = [
-    createRecord(1000000, 14.5),
-    createRecord(990000, 13.0),
-    createRecord(1002000, 14.5),
-  ]
+test('レベル10未満やMASTER以外の譜面も外れ値の計算に含めること', () => {
+  // Given: 9.5 の EXPERT 基準レコードと、ULTIMA の低スコア譜面
+  const target = createRecord(975000, 9.5, true, null, { difficulty: 'ULTIMA' })
 
-  // When
-  const result = inspectWeakCharts(records)
-
-  // Then: 入力と逆の定数順で、それぞれのスコアだけを集計する。
-  assert.deepEqual(result.distributions, [
-    {
-      chartConst: 13.0,
-      count: 1,
-      lowerWhisker: 990000,
-      firstQuartile: 990000,
-      median: 990000,
-      thirdQuartile: 990000,
-      upperWhisker: 990000,
-    },
-    {
-      chartConst: 14.5,
-      count: 2,
-      lowerWhisker: 1000000,
-      firstQuartile: 1000500,
-      median: 1001000,
-      thirdQuartile: 1001500,
-      upperWhisker: 1002000,
-    },
-  ])
-})
-
-test('譜面定数の集計キーは小数点以下1桁で切り捨てること', () => {
-  // Given
-  const records = [createRecord(1000000, 13.79), createRecord(1005000, 13.7)]
-
-  // When
-  const result = inspectWeakCharts(records)
-
-  // Then
-  assert.equal(result.distributions.length, 1)
-  assert.equal(result.distributions[0].chartConst, 13.7)
-  assert.equal(result.distributions[0].count, 2)
+  // When & Then
+  assert.deepEqual(inspectWithBase(target, 9.5, { difficulty: 'EXPERT' }), [target.id])
 })
 
 test('苦手譜面一覧を指定列と方向でソートできること', () => {
@@ -423,30 +360,10 @@ test('選択中の通常難易度を1件だけ解除できること', () => {
   const selected = ['MASTER', 'ULTIMA'] as const
 
   // When: MASTERを解除する。
-  const result = toggleWeakChartAggregationDifficulty(selected, 'MASTER')
+  const result = toggleOverPowerTargetDifficulty(selected, 'MASTER')
 
   // Then: MASTERだけが外れてULTIMAが残る。
   assert.deepEqual(result, ['ULTIMA'])
-})
-
-test('外れ値はひげの範囲に含めないこと', () => {
-  // Given: 下側と上側に外れ値を1件ずつ含む分布。
-  const lowerRecords = [975000, 1000000, 1001000, 1002000, 1003000].map((score) =>
-    createRecord(score)
-  )
-  const upperRecords = [1000000, 1001000, 1002000, 1003000, 1010000].map((score) =>
-    createRecord(score)
-  )
-
-  // When: 苦手譜面を分析する。
-  const lowerResult = inspectWeakCharts(lowerRecords)
-  const upperResult = inspectWeakCharts(upperRecords)
-
-  // Then: ひげは外れ値を除いた範囲になる。
-  assert.equal(lowerResult.distributions[0].lowerWhisker, 1000000)
-  assert.equal(lowerResult.distributions[0].upperWhisker, 1003000)
-  assert.equal(upperResult.distributions[0].lowerWhisker, 1000000)
-  assert.equal(upperResult.distributions[0].upperWhisker, 1003000)
 })
 
 test('下側フェンスと一致するスコアを苦手譜面にしないこと', () => {

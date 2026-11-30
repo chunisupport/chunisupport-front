@@ -50,6 +50,15 @@ export interface WeakChartSettings {
   nameFolders: readonly string[] | null
 }
 
+/**
+ * 楽曲属性の絞り込みが有効かを判定する。
+ *
+ * @param filter - 適用中の表示条件。
+ * @returns ジャンル・バージョン・楽曲名順のいずれかが指定されている場合は true。
+ */
+export const hasWeakChartSongAttributeFilter = (filter: WeakChartSettings): boolean =>
+  filter.genres !== null || filter.versions !== null || filter.nameFolders !== null
+
 /** Online の表示条件 */
 export interface OnlineWeakChartFilter extends WeakChartSettings {
   /** 散布図の縦軸に表示するスコア差の絶対値範囲。比較表と平均値の集計範囲は制限しない。 */
@@ -72,31 +81,6 @@ export type OnlineWeakChartSortKey =
   | 'score'
   | 'averageScore'
   | 'difference'
-
-/**
- * 理論値OVER POWER対象と通常難易度が同時に選ばれない次の選択状態を作る。
- *
- * @param current - 現在選択中の難易度。
- * @param toggled - 切り替える難易度。
- * @returns 切り替え後の難易度。
- */
-export const toggleOnlineWeakChartDifficulty = (
-  current: readonly OnlineWeakChartDifficulty[],
-  toggled: OnlineWeakChartDifficulty
-): OnlineWeakChartDifficulty[] => {
-  if (toggled === ONLINE_WEAK_CHART_OP_TARGET_FILTER) {
-    return current.includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
-      ? []
-      : [ONLINE_WEAK_CHART_OP_TARGET_FILTER]
-  }
-
-  const withoutOpTarget = current.filter(
-    (difficulty) => difficulty !== ONLINE_WEAK_CHART_OP_TARGET_FILTER
-  )
-  return withoutOpTarget.includes(toggled)
-    ? withoutOpTarget.filter((difficulty) => difficulty !== toggled)
-    : [...withoutOpTarget, toggled]
-}
 
 /**
  * 平均スコア統計の取得に使う通常難易度を選択値から解決する。
@@ -159,10 +143,7 @@ export const filterOnlineWeakChartEntries = <TEntry extends { record: PlayerReco
       record.const <= filter.constMax
   )
 
-  if (
-    !attributesBySongId ||
-    (filter.genres === null && filter.versions === null && filter.nameFolders === null)
-  ) {
+  if (!attributesBySongId || !hasWeakChartSongAttributeFilter(filter)) {
     return filteredEntries
   }
 

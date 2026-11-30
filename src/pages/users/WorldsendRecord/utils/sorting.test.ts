@@ -7,7 +7,6 @@ import {
   DEFAULT_WORLDSEND_RECORD_SORT_CONDITIONS,
   normalizeWorldsendRecordSortConditions,
   parseWorldsendSortParams,
-  sortWorldsendRecords,
   sortWorldsendRecordsByConditions,
 } from './sorting'
 
@@ -141,11 +140,15 @@ test("WORLD'S ENDのスコアソートは昇順でも未プレイを末尾に寄
   ]
 
   assert.deepEqual(
-    sortWorldsendRecords(records, 'score', 'asc').map((record) => record.id),
+    sortWorldsendRecordsByConditions(records, [{ key: 'score', direction: 'asc' }]).map(
+      (record) => record.id
+    ),
     ['played-zero', 'played-high', 'unplayed']
   )
   assert.deepEqual(
-    sortWorldsendRecords(records, 'score', 'desc').map((record) => record.id),
+    sortWorldsendRecordsByConditions(records, [{ key: 'score', direction: 'desc' }]).map(
+      (record) => record.id
+    ),
     ['played-high', 'played-zero', 'unplayed']
   )
 })
@@ -206,12 +209,16 @@ test("WORLD'S ENDのFCHソートはなし、GOLD、PLATINUM、未プレイの順
   ]
 
   assert.deepEqual(
-    sortWorldsendRecords(records, 'fullChain', 'asc').map((record) => record.id),
+    sortWorldsendRecordsByConditions(records, [{ key: 'fullChain', direction: 'asc' }]).map(
+      (record) => record.id
+    ),
     ['none', 'gold', 'platinum', 'unplayed']
   )
 
   assert.deepEqual(
-    sortWorldsendRecords(records, 'fullChain', 'desc').map((record) => record.id),
+    sortWorldsendRecordsByConditions(records, [{ key: 'fullChain', direction: 'desc' }]).map(
+      (record) => record.id
+    ),
     ['platinum', 'gold', 'none', 'unplayed']
   )
 })
@@ -226,36 +233,17 @@ test("WORLD'S ENDのランプソートはランプなし、FC、AJ、AJC、未�
   ]
 
   assert.deepEqual(
-    sortWorldsendRecords(records, 'lamp', 'asc').map((record) => record.id),
+    sortWorldsendRecordsByConditions(records, [{ key: 'lamp', direction: 'asc' }]).map(
+      (record) => record.id
+    ),
     ['none', 'fc', 'aj', 'ajc', 'unplayed']
   )
 
   assert.deepEqual(
-    sortWorldsendRecords(records, 'lamp', 'desc').map((record) => record.id),
+    sortWorldsendRecordsByConditions(records, [{ key: 'lamp', direction: 'desc' }]).map(
+      (record) => record.id
+    ),
     ['ajc', 'aj', 'fc', 'none', 'unplayed']
-  )
-})
-
-test("WORLD'S ENDの単一J数ソートは数値順に並べ、J数なし行の入力順を維持する", () => {
-  // Given: J数あり・欠落・未プレイの行。
-  const records = [
-    createRecord({ id: 'aj-j2', combo_lamp: 'ALL JUSTICE', justice_count: 2, score: 1008000 }),
-    createRecord({ id: 'aj-null', combo_lamp: 'ALL JUSTICE', justice_count: null, score: 1009000 }),
-    createRecord({ id: 'none-low', combo_lamp: null, score: 1007000 }),
-    createRecord({ id: 'fc-high', combo_lamp: 'FULL COMBO', score: 1009500 }),
-    createRecord({ id: 'aj-j0', combo_lamp: 'ALL JUSTICE', justice_count: 0, score: 1010000 }),
-    createRecord({ id: 'unplayed', is_played: false, combo_lamp: null, score: 0 }),
-  ]
-
-  // When / Then: 単一条件で並べると、J数なしの4件は入力順のまま末尾へ残る。
-  assert.deepEqual(
-    sortWorldsendRecords(records, 'justiceCount', 'asc').map((record) => record.id),
-    ['aj-j0', 'aj-j2', 'aj-null', 'none-low', 'fc-high', 'unplayed']
-  )
-
-  assert.deepEqual(
-    sortWorldsendRecords(records, 'justiceCount', 'desc').map((record) => record.id),
-    ['aj-j2', 'aj-j0', 'aj-null', 'none-low', 'fc-high', 'unplayed']
   )
 })
 
@@ -300,7 +288,9 @@ test("WORLD'S ENDの更新日降順は日時なしのプレイ済みを末尾に
   ]
 
   // When: 更新日降順でソートする。
-  const result = sortWorldsendRecords(records, 'updatedAt', 'desc').map((record) => record.id)
+  const result = sortWorldsendRecordsByConditions(records, [
+    { key: 'updatedAt', direction: 'desc' },
+  ]).map((record) => record.id)
 
   // Then: 日時なしは方向に関わらず末尾に残る。
   assert.deepEqual(result, ['valid', 'missing'])
@@ -314,22 +304,10 @@ test("WORLD'S ENDの更新日降順は日時あり同士を新しい順に並べ
   ]
 
   // When: 更新日降順でソートする。
-  const result = sortWorldsendRecords(records, 'updatedAt', 'desc').map((record) => record.id)
+  const result = sortWorldsendRecordsByConditions(records, [
+    { key: 'updatedAt', direction: 'desc' },
+  ]).map((record) => record.id)
 
   // Then: 新しい順に並ぶ。
   assert.deepEqual(result, ['newer', 'older'])
-})
-
-test("WORLD'S ENDの単一ソートは方向未指定なら入力順を維持する", () => {
-  // Given: スコア順と異なる入力順のレコード。
-  const records = [
-    createRecord({ id: 'low', score: 1005000 }),
-    createRecord({ id: 'high', score: 1010000 }),
-  ]
-
-  // When: 方向を指定せずにスコアでソートする。
-  const result = sortWorldsendRecords(records, 'score', null).map((record) => record.id)
-
-  // Then: 入力順を維持する。
-  assert.deepEqual(result, ['low', 'high'])
 })

@@ -28,8 +28,8 @@ import {
 } from './courseCacheRepository.ts'
 import {
   clearCachedSongData,
-  readCachedSongs,
-  readCachedWorldsendSongs,
+  readCachedSongsSnapshot,
+  readCachedWorldsendSongsSnapshot,
   replaceCachedSongs,
   replaceCachedWorldsendSongs,
 } from './songCacheRepository.ts'
@@ -145,6 +145,26 @@ const clearStores = async (): Promise<void> => {
     db.viewSettings.clear(),
     db.friendRequestNotificationStates.clear(),
   ])
+}
+
+/**
+ * 変更世代が一致する通常楽曲キャッシュを読み込む。
+ * @param songsRevision - 期待する変更世代。
+ * @returns 一致する場合は楽曲一覧、それ以外は null。
+ */
+const readCachedSongs = async (songsRevision: number) => {
+  const cached = await readCachedSongsSnapshot()
+  return cached?.revision === songsRevision ? cached.songs : null
+}
+
+/**
+ * 変更世代が一致する WORLD'S END 楽曲キャッシュを読み込む。
+ * @param songsRevision - 期待する変更世代。
+ * @returns 一致する場合は楽曲一覧、それ以外は null。
+ */
+const readCachedWorldsendSongs = async (songsRevision: number) => {
+  const cached = await readCachedWorldsendSongsSnapshot()
+  return cached?.revision === songsRevision ? cached.songs : null
 }
 
 afterEach(async () => {
@@ -543,8 +563,9 @@ test("WORLD'S END未プレイはキャッシュなしと区別して保存され
   assert.equal(missing, undefined)
 })
 
-test('ユーザーAPIキャッシュの全削除はレーティング・曲別レコード・全件メタデータを削除すること', async () => {
+test('ユーザーAPIキャッシュの全削除はレコード関連データを削除し、画面設定を保持すること', async () => {
   // Given
+  await saveStandardRecordColumnsSetting(['title', 'score'])
   await saveCachedUserRating('alice', 'user-1', 1, 10, rating)
   await saveCachedUserRecord('alice', 'user-1', 1, 10, record)
   await saveCachedWorldsendSongRecord(
@@ -568,6 +589,7 @@ test('ユーザーAPIキャッシュの全削除はレーティング・曲別�
   assert.equal(await db.userCourseRecords.count(), 0)
   assert.equal(await db.cacheMetadata.get('userRecord'), undefined)
   assert.equal(await db.cacheMetadata.get('userCourseRecords'), undefined)
+  assert.deepEqual(await readStandardRecordColumnsSetting(), ['title', 'score'])
 })
 
 test('集計値がない旧形式のレーティングキャッシュは読み込まれないこと', async () => {

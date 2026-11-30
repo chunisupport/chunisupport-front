@@ -54,10 +54,11 @@ import {
   type GoalFilterOptions,
 } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { sortSongsByReleaseDescAndIdxDesc, useSongsData } from '../../stores/songsData'
 import type { GoalDTO, PlayerDataDifficulty, PlayerRecordDTO } from '../../types/api'
 import type { PlayerDataStatus } from '../../usecases/auth/resolvePlayerDataStatus'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
+import { isAuthApiError } from '../../utils/apiError'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import { createFullChartConstRange } from '../../utils/chartLevel'
 import {
@@ -66,6 +67,7 @@ import {
   toNullableAllDisplaySelection,
   toNullableAllFilterSelection,
 } from '../../utils/filterSelection'
+import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
 import {
   filterRandomSongCandidatesByGoal,
   isRandomSongGoalFilterAvailable,
@@ -96,7 +98,6 @@ import {
   type RandomSongLevelWeightOption,
   resolveRandomSongLevelWeightEnabledState,
   restoreRandomSongResults,
-  toggleRandomSongDifficultyFilter,
 } from '../../utils/randomSongSelector'
 import { normalizeScoreRangeInput } from '../../utils/rangeInput'
 import { getScoreRank } from '../../utils/scoreRank'
@@ -228,12 +229,6 @@ type MyRandomSongGoalData =
       status: 'error'
     }
 
-const UNAUTHENTICATED_ERROR_CODES = new Set([
-  'missing_token',
-  'unauthorized',
-  'invalid_token',
-  'token_expired',
-])
 const WEIGHT_PERCENT_FORMATTER = new Intl.NumberFormat('ja-JP', {
   maximumFractionDigits: 1,
 })
@@ -440,21 +435,6 @@ const RandomSongCheckbox: Component<{
 )
 
 /**
- * APIエラーが未認証によるものか判定する。
- *
- * @param error - 取得処理で発生したエラー。
- * @returns 未認証エラーの場合は true。
- */
-const isUnauthenticatedRandomSongError = (error: unknown): boolean => {
-  if (typeof error !== 'object' || error === null) return false
-
-  const apiError = error as { status?: number; code?: string }
-  if (apiError.status === 401) return true
-
-  return typeof apiError.code === 'string' && UNAUTHENTICATED_ERROR_CODES.has(apiError.code)
-}
-
-/**
  * ログイン中ユーザーの保存済み目標と条件解決用の選択肢を取得する。
  *
  * @returns 取得できた目標情報、または取得できなかった理由。
@@ -469,9 +449,7 @@ const fetchMyRandomSongGoalData = async (): Promise<MyRandomSongGoalData> => {
       options,
     }
   } catch (error) {
-    return isUnauthenticatedRandomSongError(error)
-      ? { status: 'unauthenticated' }
-      : { status: 'error' }
+    return isAuthApiError(error) ? { status: 'unauthenticated' } : { status: 'error' }
   }
 }
 
@@ -485,7 +463,7 @@ const fetchMyRandomSongRecordData = async (username: string): Promise<MyRandomSo
   try {
     const [rating, records] = await Promise.all([
       fetchUserRating(username),
-      fetchUserRecordWithCache(username),
+      fetchUserRecordQuery(username),
     ])
 
     return {
@@ -494,9 +472,7 @@ const fetchMyRandomSongRecordData = async (username: string): Promise<MyRandomSo
       bestRecords: rating.best,
     }
   } catch (error) {
-    return isUnauthenticatedRandomSongError(error)
-      ? { status: 'unauthenticated' }
-      : { status: 'error' }
+    return isAuthApiError(error) ? { status: 'unauthenticated' } : { status: 'error' }
   }
 }
 
@@ -517,9 +493,7 @@ const fetchMyRandomSongFavoriteData = async (
       favoriteSongIds: new Set(favoriteSongs.items.map((item) => item.id)),
     }
   } catch (error) {
-    return isUnauthenticatedRandomSongError(error)
-      ? { status: 'unauthenticated' }
-      : { status: 'error' }
+    return isAuthApiError(error) ? { status: 'unauthenticated' } : { status: 'error' }
   }
 }
 
@@ -1093,7 +1067,7 @@ const RandomSongSelectorPage = (): JSX.Element => {
    * @returns なし。
    */
   const handleDifficultyFilterToggle = (difficulty: RandomSongDifficultyFilter): void => {
-    setSelectedDifficulties((current) => toggleRandomSongDifficultyFilter(current, difficulty))
+    setSelectedDifficulties((current) => toggleOverPowerTargetDifficulty(current, difficulty))
   }
 
   /**

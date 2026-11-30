@@ -1,7 +1,8 @@
+import { createQuery } from '@tanstack/solid-query'
 import ListOrdered from 'lucide-solid/icons/list-ordered'
 import TriangleAlert from 'lucide-solid/icons/triangle-alert'
 import type { Component } from 'solid-js'
-import { createMemo, createResource, For, Show } from 'solid-js'
+import { createMemo, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { UserRecordCard } from '../../components/common/record/UserRecordCard'
 import { ALL_SONG_BEST_SLOT_COUNT } from '../../constants/rating'
@@ -9,8 +10,8 @@ import { ALL_SONG_BEST_FRAME_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { buildAllSongBestFrame } from '../../utils/allSongBestFrame'
 import { formatNullablePlayerRating } from '../../utils/ratingFormat'
 import { ALL_SONG_BEST_FRAME_COPY } from './allSongBestFrame.constants'
@@ -61,12 +62,12 @@ const AverageMetric: Component<AverageMetricProps> = (props) => (
 const AllSongBestFramePage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
-  const [record] = createResource(username, fetchUserRecordWithCache)
-  const frame = createMemo(() => buildAllSongBestFrame(record()?.standard ?? []))
+  const record = createQuery(() => userRecordQueryOptions(username() ?? null))
+  const frame = createMemo(() => buildAllSongBestFrame(record.data?.standard ?? []))
   const hasUnknownChartConstants = createMemo(
     () => frame().primaryHasUnknownChartConstants || frame().totalHasUnknownChartConstants
   )
-  useAppMainScrollRestoration(() => !record.loading)
+  useAppMainScrollRestoration(() => !record.isLoading)
   const tool = getToolLink(ALL_SONG_BEST_FRAME_PATH)
   useDocumentTitle(tool.title)
 
@@ -84,7 +85,7 @@ const AllSongBestFramePage: Component = () => {
 
       <Show when={!record.error} fallback={<LoadError error={record.error} />}>
         <Show
-          when={!record.loading}
+          when={!record.isLoading}
           fallback={
             <div class="h-40">
               <Loading ariaLabel={ALL_SONG_BEST_FRAME_COPY.loadingLabel} />

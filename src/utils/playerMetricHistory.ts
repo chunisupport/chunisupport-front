@@ -1,5 +1,6 @@
 import { JST_TIME_ZONE } from '../constants/dateTime'
 import type { PlayerMetricHistoryEntryDTO } from '../types/api'
+import { toApiErrorLike } from './apiError'
 import { formatJstDateTimeMinute } from './jstDateTime'
 
 /** 公式指標履歴の並び順 */
@@ -47,20 +48,6 @@ const playerMetricHistoryAxisDateFormatter = new Intl.DateTimeFormat('ja-JP', {
  */
 const roundPlayerMetricHistoryAxisValue = (value: number): number =>
   Number(value.toFixed(PLAYER_METRIC_HISTORY_AXIS_RANGE_DECIMAL_PLACES))
-
-/** APIエラーコードを参照できる最小限の構造 */
-type ApiErrorLike = {
-  code?: string
-}
-
-/**
- * unknownの値からAPIエラーコードを参照できる構造を取り出す。
- *
- * @param error - 判定対象のエラー。
- * @returns APIエラーとして参照できる値。オブジェクトでなければnull。
- */
-const toApiErrorLike = (error: unknown): ApiErrorLike | null =>
-  typeof error === 'object' && error !== null ? (error as ApiErrorLike) : null
 
 /**
  * 公式指標履歴を取得日時で並べ替える。

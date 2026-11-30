@@ -1342,9 +1342,19 @@ export type CourseTrackDTO = { track_no: number } & (
   | { selection_type: 'RANDOM_POOL'; charts: CourseChartRefDTO[] }
 )
 
+/**
+ * 公開コース詳細のトラック。
+ * 削除済み楽曲の譜面は charts から除かれ、公開できる譜面がない枠では charts が省略される。
+ */
+export type CourseDetailTrackDTO = { track_no: number; candidates: CourseTrackCandidateDTO[] } & (
+  | { selection_type: 'FIXED'; charts?: CourseChartRefDTO[] }
+  | { selection_type: 'RANDOM_FILTER'; filter: CourseTrackFilterDTO }
+  | { selection_type: 'RANDOM_POOL'; charts?: CourseChartRefDTO[] }
+)
+
 /** 現在の候補を含む公開コース詳細。構成未登録の場合は空配列。 */
-export interface CourseDetailDTO extends CourseDTO {
-  tracks: (CourseTrackDTO & { candidates: CourseTrackCandidateDTO[] })[]
+export interface CourseDetailDTO extends Omit<CourseDTO, 'tracks'> {
+  tracks: CourseDetailTrackDTO[]
 }
 
 /** 編集者向けコースマスタ。削除済みを含み、更新日時を返す */

@@ -55,6 +55,8 @@ export interface GoalOverPowerCalculationInput {
   attributes: GoalAttributes
   /** 未解禁楽曲設定。未指定なら除外しない */
   lockedSongs?: OverPowerLockedSong[]
+  /** 作成済みの全譜面エントリ。複数目標で使い回す場合に渡す。未指定なら records などから作る */
+  entries?: OverPowerChartEntry[]
 }
 
 /**
@@ -210,12 +212,9 @@ const selectGoalOverPowerChartEntries = (
 export const calculateGoalOverPowerTotals = (
   input: GoalOverPowerCalculationInput
 ): GoalOverPowerTotals => {
-  const entries = buildOverPowerChartEntries(
-    input.songs,
-    input.records,
-    input.versions,
-    input.lockedSongs ?? []
-  )
+  const entries =
+    input.entries ??
+    buildOverPowerChartEntries(input.songs, input.records, input.versions, input.lockedSongs ?? [])
   const selected = selectGoalOverPowerChartEntries(
     entries,
     input.attributes,

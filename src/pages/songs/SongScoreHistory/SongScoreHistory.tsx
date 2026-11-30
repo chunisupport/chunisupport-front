@@ -52,15 +52,21 @@ const SongScoreHistory = () => {
     )
   )
 
+  /** 楽曲Resourceの失敗時は例外を再度読まず、404またはエラー表示へ進める。 */
+  const currentSong = () => (song.error ? undefined : song())
+  /** スコア履歴Resourceの失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
+  const currentHistory = () => (history.error ? undefined : history())
   const isValidChart = createMemo(() => {
-    const currentSong = song()
+    const songData = currentSong()
     const selectedDifficulty = difficulty()
-    return Boolean(currentSong && selectedDifficulty && currentSong.charts[selectedDifficulty])
+    return Boolean(songData && selectedDifficulty && songData.charts[selectedDifficulty])
   })
   /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
   const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(song.error))
 
-  useDocumentTitle(() => joinDocumentTitleParts(song()?.title ?? '楽曲', CHART_DETAIL_PAGE_TITLE))
+  useDocumentTitle(() =>
+    joinDocumentTitleParts(currentSong()?.title ?? '楽曲', CHART_DETAIL_PAGE_TITLE)
+  )
 
   /**
    * 楽曲詳細から入った履歴では詳細URLを積まず、元の詳細履歴へ戻す。
@@ -89,11 +95,11 @@ const SongScoreHistory = () => {
         <Show when={!song.loading} fallback={<Loading />}>
           <Show when={isValidChart()} fallback={<NotFoundPage />}>
             <ChartDetailPage
-              title={song()?.title ?? '-'}
-              artist={song()?.artist || '-'}
+              title={currentSong()?.title ?? '-'}
+              artist={currentSong()?.artist || '-'}
               badge={<DifficultyBadge difficulty={difficulty() ?? 'MASTER'} />}
               onBack={handleSongDetailReturn}
-              historyEntries={history()?.entries ?? []}
+              historyEntries={currentHistory()?.entries ?? []}
               isHistoryLoading={history.loading}
               historyError={history.error}
               friendRankingEntries={friendRanking.data?.ranking ?? []}

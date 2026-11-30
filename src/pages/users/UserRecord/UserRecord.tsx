@@ -1,4 +1,5 @@
 import { useSearchParams } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import type { Component } from 'solid-js'
 import {
   createEffect,
@@ -10,16 +11,12 @@ import {
   Show,
   Suspense,
 } from 'solid-js'
-import {
-  addMyFavoriteSong,
-  deleteMyFavoriteSong,
-  fetchUserFavoriteSongs,
-  fetchUserLockedSongs,
-} from '../../../api/users'
+import { addMyFavoriteSong, deleteMyFavoriteSong, fetchUserFavoriteSongs } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { createRecordViewState } from '../../../hooks/createRecordViewState'
 import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
 import { fetchNameFolders } from '../../../queries/nameFolders'
+import { userLockedSongsQueryOptions } from '../../../queries/users'
 import {
   readStandardRecordColumnsSetting,
   readStandardRecordFilterSetting,
@@ -130,7 +127,6 @@ const UserRecord: Component<Props> = (props) => {
   const [columnSettingsOpen, setColumnSettingsOpen] = createSignal(false)
   const [favoriteSongsOpen, setFavoriteSongsOpen] = createSignal(false)
   const [favoriteSongsUnavailable, setFavoriteSongsUnavailable] = createSignal(false)
-  const [lockedSongsUnavailable, setLockedSongsUnavailable] = createSignal(false)
   const canManageFavoriteSongs = createMemo(
     () => authSession.status === 'authenticated' && authSession.user?.username === props.username
   )
@@ -147,18 +143,8 @@ const UserRecord: Component<Props> = (props) => {
       }
     }
   )
-  const [lockedSongs] = createResource(
-    () => props.username,
-    async (username) => {
-      try {
-        const response = await fetchUserLockedSongs(username)
-        setLockedSongsUnavailable(false)
-        return response
-      } catch {
-        setLockedSongsUnavailable(true)
-        return { items: [] }
-      }
-    }
+  const lockedSongs = createQuery(() =>
+    userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -213,7 +199,7 @@ const UserRecord: Component<Props> = (props) => {
   const lockedSongKeys = createMemo<ReadonlySet<string>>(
     () =>
       new Set(
-        lockedSongs()?.items.map((item) => createLockedSongKey(item.id, item.is_ultima)) ?? []
+        lockedSongs.data?.items.map((item) => createLockedSongKey(item.id, item.is_ultima)) ?? []
       )
   )
 
@@ -244,7 +230,7 @@ const UserRecord: Component<Props> = (props) => {
   })
 
   createEffect(() => {
-    if (!lockedSongsUnavailable() || !filters().excludeLockedSongs) return
+    if (!lockedSongs.isError || !filters().excludeLockedSongs) return
     setFilters((current) => ({ ...current, excludeLockedSongs: false }))
   })
 
@@ -302,7 +288,7 @@ const UserRecord: Component<Props> = (props) => {
               versionData() &&
               ready() &&
               (!filters().favoriteSongsOnly || (!favoriteSongs.loading && favoriteSongs())) &&
-              (!filters().excludeLockedSongs || (!lockedSongs.loading && lockedSongs()))
+              (!filters().excludeLockedSongs || Boolean(lockedSongs.data))
             }
             fallback={<Loading />}
           >
@@ -362,7 +348,7 @@ const UserRecord: Component<Props> = (props) => {
                 favoriteSongsDisabled={
                   !canManageFavoriteSongs() || favoriteSongs.loading || favoriteSongsUnavailable()
                 }
-                lockedSongsDisabled={lockedSongs.loading || lockedSongsUnavailable()}
+                lockedSongsDisabled={lockedSongs.isPending || lockedSongs.isError}
               />
 
               <SortDialog

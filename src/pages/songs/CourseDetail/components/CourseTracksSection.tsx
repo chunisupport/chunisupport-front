@@ -48,6 +48,7 @@ import {
   type CourseCandidateSortKey,
   filterAndSortCourseCandidates,
   listCourseCandidateDifficulties,
+  listUnavailableCourseCharts,
   pickRandomCourseCandidate,
   resolveCoursePicks,
 } from '../../../../utils/courseTrackCandidates'
@@ -561,12 +562,9 @@ const CourseTrackCard = (props: {
   const [dialogOpen, setDialogOpen] = createSignal(false)
   /** @returns この枠の候補譜面。未登録の枠は空。 */
   const candidates = () => props.track?.candidates ?? []
-  const unavailable = createMemo(() => {
-    const track = props.track
-    if (!track || track.selection_type === 'RANDOM_FILTER') return []
-    const candidateKeys = new Set(track.candidates.map(courseChartKey))
-    return track.charts.filter((chart) => !candidateKeys.has(courseChartKey(chart)))
-  })
+  const unavailable = createMemo(() =>
+    props.track ? listUnavailableCourseCharts(props.track) : []
+  )
 
   /** @returns 固定枠で先頭候補が取得できている場合の譜面。 */
   const fixedChart = () =>

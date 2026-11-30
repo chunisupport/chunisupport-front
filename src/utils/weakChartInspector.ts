@@ -31,17 +31,6 @@ export type WeakChartAggregationRange = {
   constMax: number
 }
 
-/** 箱ひげ図を構成する譜面定数単位の統計値 */
-export type ChartScoreDistribution = {
-  chartConst: number
-  count: number
-  lowerWhisker: number
-  firstQuartile: number
-  median: number
-  thirdQuartile: number
-  upperWhisker: number
-}
-
 /** 外れ値と判定された譜面レコード */
 export type WeakChartOutlier = {
   record: PlayerRecordDTO
@@ -54,7 +43,6 @@ export type WeakChartSortKey = 'title' | 'difficulty' | 'const' | 'score'
 
 /** 苦手譜面分析の算出結果 */
 export type WeakChartInspection = {
-  distributions: ChartScoreDistribution[]
   outliers: WeakChartOutlier[]
 }
 
@@ -66,27 +54,6 @@ export type WeakChartInspection = {
  */
 export const isWeakChartInspectionTarget = (record: PlayerRecordDTO): boolean =>
   record.is_played && record.score <= SCORE_THEORETICAL_MAX
-
-/**
- * 理論値OVER POWER対象と通常難易度が同時に選ばれない次の選択状態を作る。
- *
- * @param current - 現在選択中の集計対象難易度。
- * @param toggled - 切り替える集計対象難易度。
- * @returns 切り替え後の集計対象難易度。
- */
-export const toggleWeakChartAggregationDifficulty = (
-  current: readonly WeakChartAggregationDifficulty[],
-  toggled: WeakChartAggregationDifficulty
-): WeakChartAggregationDifficulty[] => {
-  if (toggled === WEAK_CHART_OP_TARGET_FILTER) {
-    return current.includes(WEAK_CHART_OP_TARGET_FILTER) ? [] : [WEAK_CHART_OP_TARGET_FILTER]
-  }
-
-  const withoutOpTarget = current.filter((difficulty) => difficulty !== WEAK_CHART_OP_TARGET_FILTER)
-  return withoutOpTarget.includes(toggled)
-    ? withoutOpTarget.filter((difficulty) => difficulty !== toggled)
-    : [...withoutOpTarget, toggled]
-}
 
 /**
  * レコードを選択難易度と集計範囲で絞り込む。
@@ -132,7 +99,7 @@ export const filterWeakChartAggregationRecords = (
  * スコア上限の頭打ちで得意側が出にくく苦手側が出やすい偏りを補正する。
  *
  * @param records - 通常譜面のユーザーレコード。
- * @returns 箱ひげ図の統計値と外れ値一覧。
+ * @returns 外れ値一覧。
  */
 export const inspectWeakCharts = (records: PlayerRecordDTO[]): WeakChartInspection => {
   const playedRecords = records.filter(isWeakChartInspectionTarget)
@@ -145,28 +112,15 @@ export const inspectWeakCharts = (records: PlayerRecordDTO[]): WeakChartInspecti
     groupedRecords.set(chartConst, group)
   }
 
-  const distributions: ChartScoreDistribution[] = []
   const outliers: WeakChartOutlier[] = []
 
-  for (const [chartConst, group] of [...groupedRecords].sort(([left], [right]) => left - right)) {
+  for (const group of groupedRecords.values()) {
     const scores = group.map((record) => record.score).sort((left, right) => left - right)
     const firstQuartile = quantile(scores, 0.25)
-    const median = quantile(scores, 0.5)
     const thirdQuartile = quantile(scores, 0.75)
     const interquartileRange = thirdQuartile - firstQuartile
     const lowerFence = firstQuartile - interquartileRange * WEAK_CHART_LOWER_FENCE_MULTIPLIER
     const upperFence = thirdQuartile + interquartileRange * WEAK_CHART_UPPER_FENCE_MULTIPLIER
-    const inlierScores = scores.filter((score) => score >= lowerFence && score <= upperFence)
-
-    distributions.push({
-      chartConst,
-      count: scores.length,
-      lowerWhisker: inlierScores[0],
-      firstQuartile,
-      median,
-      thirdQuartile,
-      upperWhisker: inlierScores[inlierScores.length - 1] ?? scores[scores.length - 1] ?? 0,
-    })
 
     for (const record of group) {
       if (record.score < lowerFence) {
@@ -184,7 +138,7 @@ export const inspectWeakCharts = (records: PlayerRecordDTO[]): WeakChartInspecti
       compareSongsByReading(left.record, right.record)
   )
 
-  return { distributions, outliers }
+  return { outliers }
 }
 
 /**

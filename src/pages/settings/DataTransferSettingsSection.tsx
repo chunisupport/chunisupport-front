@@ -14,7 +14,6 @@ import { Loading } from '../../components'
 import { AppButton, getAppButtonClass } from '../../components/common/AppButton'
 import { AppDisclosureTrigger } from '../../components/common/AppDisclosureTrigger'
 import type { DataTransferCountsResponse } from '../../types/api'
-import { clearClientCache } from '../../usecases/cache/clearClientCache'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { downloadBlobFile } from '../../utils/fileDownload'
 import {
@@ -29,7 +28,7 @@ import { SETTINGS_ROW_LIST_CLASS } from './settingsStyles'
 type DataTransferSettingsSectionProps = {
   /** 現在のアカウントがプレイヤーデータを保持しているか */
   hasUserData: boolean
-  /** インポート後に設定画面のユーザー情報を再取得する処理 */
+  /** インポート後にプレイヤーデータのキャッシュを破棄し、表示を更新する処理。 */
   onImported: () => Promise<void>
 }
 
@@ -170,9 +169,8 @@ export const DataTransferSettingsSection: Component<DataTransferSettingsSectionP
     setImporting(true)
     try {
       await importUserDataTransfer(file)
-      await clearClientCache().catch(() => undefined)
-      setImportSuccess(DATA_TRANSFER_COPY.importSuccess)
       await props.onImported().catch(() => undefined)
+      setImportSuccess(DATA_TRANSFER_COPY.importSuccess)
     } catch (error) {
       setImportError(toUserFriendlyErrorMessage(error, DATA_TRANSFER_COPY.importFailure))
     } finally {

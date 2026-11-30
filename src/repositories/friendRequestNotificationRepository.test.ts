@@ -5,13 +5,12 @@ import { db } from '../lib/db/cacheDB.ts'
 import { CLIENT_CACHE_SCHEMA_VERSION } from '../lib/db/cacheSchema.ts'
 import {
   clearFriendRequestNotificationState,
-  clearFriendRequestNotificationStates,
   readFriendRequestNotificationState,
   saveFriendRequestNotificationState,
 } from './friendRequestNotificationRepository.ts'
 
 afterEach(async () => {
-  await clearFriendRequestNotificationStates()
+  await db.friendRequestNotificationStates.clear()
 })
 
 test('フレンド申請通知状態はユーザー単位で保存して読み込めること', async () => {

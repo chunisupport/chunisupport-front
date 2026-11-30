@@ -4,10 +4,9 @@ import {
   createMasterItemOrderMap,
 } from '../../../../utils/masterData'
 import { compareSongsByReading } from '../../../../utils/songTitleSorting'
-import {
-  nextSortState as nextSharedSortState,
-  type SortDirection,
-} from '../../../../utils/sortingQuery'
+import { compareNullableNumber } from '../../../../utils/sortConditions'
+import type { SortDirection } from '../../../../utils/sortingQuery'
+import { releaseTimestamp } from '../../SongsList/utils/sorting'
 
 /** WORLD'S END 楽曲一覧のソートキー */
 export type WorldsendSongSortKey =
@@ -21,21 +20,6 @@ export type WorldsendSongSortKey =
   | 'notes'
 
 const jaCollator = new Intl.Collator('ja')
-
-const compareNullableNumber = (
-  left: number | null | undefined,
-  right: number | null | undefined,
-  direction: number
-): number => {
-  const leftMissing = left === null || left === undefined
-  const rightMissing = right === null || right === undefined
-
-  if (leftMissing && rightMissing) return 0
-  if (leftMissing) return 1
-  if (rightMissing) return -1
-
-  return (left - right) * direction
-}
 
 const compareNullableString = (
   left: string | null | undefined,
@@ -51,28 +35,6 @@ const compareNullableString = (
 
   return jaCollator.compare(left, right) * direction
 }
-
-const releaseTimestamp = (release: string | null): number | null => {
-  const parsed = Date.parse(release ?? '')
-  return Number.isFinite(parsed) ? parsed : null
-}
-
-/**
- * WORLD'S END 楽曲一覧のソート状態を次の状態へ進める。
- *
- * @param currentSortKey - 現在のソートキー。
- * @param currentSortDirection - 現在のソート方向。
- * @param nextKey - 選択されたソートキー。
- * @returns 次のソートキーと方向。同じキーを3回選ぶと解除される。
- */
-export const nextSortState = (
-  currentSortKey: WorldsendSongSortKey | null,
-  currentSortDirection: SortDirection | null,
-  nextKey: WorldsendSongSortKey
-): {
-  sortKey: WorldsendSongSortKey | null
-  sortDirection: SortDirection | null
-} => nextSharedSortState(currentSortKey, currentSortDirection, nextKey)
 
 /**
  * WORLD'S END 楽曲を指定キーで安定ソートする。

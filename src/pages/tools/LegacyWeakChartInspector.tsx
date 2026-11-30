@@ -34,9 +34,9 @@ import {
   createChartConstRangeDraft,
 } from '../../hooks/createChartConstRangeDraft'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
+import { fetchUserRecordQuery } from '../../queries/users'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../../types/api'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { fetchTheoreticalTargetDifficultyBySongId } from '../../usecases/overpower/fetchTheoreticalTargetDifficulties'
 import { formatChartConst, truncateChartConst } from '../../utils/chartConstFormat'
 import { normalizeChartConstRange } from '../../utils/chartLevel'
@@ -47,13 +47,13 @@ import {
 import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger, formatScoreKilo } from '../../utils/numberFormat'
 import { clampNumericInput } from '../../utils/numberInput'
+import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
 import {
   filterWeakChartAggregationRecords,
   inspectWeakCharts,
   isWeakChartInspectionTarget,
   sortWeakChartOutliers,
-  toggleWeakChartAggregationDifficulty,
   WEAK_CHART_OP_TARGET_FILTER,
   type WeakChartAggregationDifficulty,
   type WeakChartAggregationRange,
@@ -418,7 +418,7 @@ type WeakChartInspectorData = {
 const fetchWeakChartInspectorData = async (): Promise<WeakChartInspectorData> => {
   const me = await fetchMe()
   const [records, targetDifficultyBySongId] = await Promise.all([
-    fetchUserRecordWithCache(me.username),
+    fetchUserRecordQuery(me.username),
     fetchTheoreticalTargetDifficultyBySongId(),
   ])
 
@@ -709,7 +709,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
                             }
                             onChange={() => {
                               setEditAggDifficulties((prev) =>
-                                toggleWeakChartAggregationDifficulty(prev, option.value)
+                                toggleOverPowerTargetDifficulty(prev, option.value)
                               )
                             }}
                             class="relative flex items-center gap-2"

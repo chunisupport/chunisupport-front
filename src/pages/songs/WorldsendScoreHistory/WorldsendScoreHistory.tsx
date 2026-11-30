@@ -39,8 +39,12 @@ const WorldsendScoreHistory = () => {
   const friendRanking = useQuery(() =>
     worldsendFriendRankingQueryOptions(authSession.user?.username ?? null, params.displayid)
   )
+  /** 楽曲Resourceの失敗時は例外を再度読まず、404またはエラー表示へ進める。 */
+  const currentSong = () => (song.error ? undefined : song())
+  /** スコア履歴Resourceの失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
+  const currentHistory = () => (history.error ? undefined : history())
   useDocumentTitle(() =>
-    joinDocumentTitleParts(song()?.title ?? WORLDSEND_SCORE_LABEL, CHART_DETAIL_PAGE_TITLE)
+    joinDocumentTitleParts(currentSong()?.title ?? WORLDSEND_SCORE_LABEL, CHART_DETAIL_PAGE_TITLE)
   )
   /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
   const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(song.error))
@@ -70,11 +74,11 @@ const WorldsendScoreHistory = () => {
     >
       <Show when={!song.loading} fallback={<Loading />}>
         <ChartDetailPage
-          title={song()?.title ?? '-'}
-          artist={song()?.artist || '-'}
+          title={currentSong()?.title ?? '-'}
+          artist={currentSong()?.artist || '-'}
           badge={<WorldsendBadge />}
           onBack={handleSongDetailReturn}
-          historyEntries={history()?.entries ?? []}
+          historyEntries={currentHistory()?.entries ?? []}
           isHistoryLoading={history.loading}
           historyError={history.error}
           friendRankingEntries={friendRanking.data?.ranking ?? []}

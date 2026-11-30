@@ -5,17 +5,7 @@ import Minus from 'lucide-solid/icons/minus'
 import Plus from 'lucide-solid/icons/plus'
 import Settings from 'lucide-solid/icons/settings'
 import type { JSX } from 'solid-js'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  onCleanup,
-  onMount,
-  Show,
-} from 'solid-js'
-import { fetchChartScores } from '../../api/chartScores'
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { AppIconButton } from '../../components/common/AppButton'
 import { AppSelect } from '../../components/common/AppSelect'
@@ -39,23 +29,17 @@ import {
 import { SCORE_THEORETICAL_MAX } from '../../constants/chart'
 import { buildSongDetailPath, ONLINE_WEAK_CHART_INSPECTOR_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import {
+  createWeakChartInspectorData,
+  type WeakChartRatingBandOption,
+} from '../../hooks/createWeakChartInspectorData'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
-import { fetchRatingBands } from '../../queries/ratingBands'
-import { authSession } from '../../stores/authSession'
-import { useSongsData } from '../../stores/songsData'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
-import type { RatingBandDTO } from '../../types/api'
-import type { ChartScoresResponse } from '../../types/chartScores'
-import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import {
   CHART_SCATTER_TOOLTIP_CLASS,
   updateChartScatterTooltip,
 } from '../../utils/chartScatterTooltip'
-import { buildChartStatsAttributesBySongId } from '../../utils/chartStats'
 import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger } from '../../utils/numberFormat'
 import {
@@ -63,19 +47,15 @@ import {
   filterOnlineWeakChartEntries,
   filterOnlineWeakChartTableEntries,
   formatOnlineWeakChartTooltipDetail,
-  ONLINE_WEAK_CHART_OP_TARGET_FILTER,
-  type OnlineWeakChartDifficulty,
+  hasWeakChartSongAttributeFilter,
   type OnlineWeakChartEntry,
   type OnlineWeakChartFilter,
   type OnlineWeakChartSortKey,
-  resolveOnlineWeakChartScoreDifficulties,
   sortOnlineWeakChartEntries,
   type WeakChartSettings,
 } from '../../utils/onlineWeakChartInspector'
-import { ALL_RATING_BAND_LABEL, resolveInitialBestSlotRatingBand } from '../../utils/ratingBand'
 import { formatScoreDifference, getScoreDifferenceClass } from '../../utils/scoreDifference'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
-import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../../utils/theoreticalOverPowerTarget'
 import {
   ONLINE_WEAK_CHART_COPY,
   ONLINE_WEAK_CHART_DISPLAY_SCORE_RANGE_MIN,
@@ -86,21 +66,9 @@ import {
 
 Chart.register(ScatterController, LinearScale, PointElement, Tooltip)
 
-type RatingBandOption = { label: string; value: string }
 type ComparisonPoint = { x: number; y: number; entry: OnlineWeakChartEntry }
 /** 比較表の平均との比較条件を表示する選択肢 */
 type OnlineWeakChartTableFilterOption = (typeof ONLINE_WEAK_CHART_TABLE_FILTER_OPTIONS)[number]
-
-/**
- * 選択した難易度の公開スコア統計を取得する。
- *
- * @param difficulties - 通常難易度または理論値OVER POWER対象の選択値。
- * @returns 難易度別の統計JSON。
- */
-const fetchSelectedChartScores = (
-  difficulties: OnlineWeakChartDifficulty[]
-): Promise<ChartScoresResponse[]> =>
-  Promise.all(resolveOnlineWeakChartScoreDifficulties(difficulties).map(fetchChartScores))
 
 /**
  * 比較する譜面をグラフ上で識別できる散布図座標へ変換する。
@@ -492,71 +460,31 @@ const OnlineWeakChartTable = (props: OnlineWeakChartTableProps): JSX.Element => 
 const OnlineWeakChartInspectorPage = (): JSX.Element => {
   const tool = getToolLink(ONLINE_WEAK_CHART_INSPECTOR_PATH)
   useDocumentTitle(tool.title)
-  const [ratingBandsResource] = createResource(fetchRatingBands)
-  const [versionsResource] = createResource(fetchVersions)
-  const [nameFoldersResource] = createResource(fetchNameFolders)
-  const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
-  const username = () => authSession.user?.username ?? null
-  const [ownRating] = createResource(username, fetchUserRatingWithCache)
-  const [ownRecords] = createResource(username, fetchUserRecordWithCache)
-  const [selectedBand, setSelectedBand] = createSignal<RatingBandOption | null>(null)
   const [filter, setFilter] = createSignal<OnlineWeakChartFilter>({
     ...ONLINE_WEAK_CHART_FILTER_DEFAULT,
   })
   const [settingsOpen, setSettingsOpen] = createSignal(false)
   const [editDisplayScoreRange, setEditDisplayScoreRange] = createSignal('')
-  const [scoreSnapshots] = createResource(
-    () => [...filter().difficulties],
-    fetchSelectedChartScores
-  )
-
-  onMount(() => ensureSongsLoaded())
-
-  const ratingBandOptions = createMemo(() =>
-    (ratingBandsResource() ?? [])
-      .filter((band) => band.label !== ALL_RATING_BAND_LABEL)
-      .sort((left, right) => right.sort_order - left.sort_order)
-      .map((band: RatingBandDTO) => ({ label: band.label, value: band.label }))
-  )
-
-  const genreOptions = createMemo(() => {
-    const songs = songsResponse()?.songs
-    if (!songs) return []
-
-    return [...new Set(songs.map((song) => song.genre))].sort((left, right) =>
-      left.localeCompare(right, 'ja')
-    )
-  })
-  const versionOptions = createMemo(() => versionsResource()?.versions ?? [])
-  const versionNames = createMemo(() => versionOptions().map((version) => version.name))
-  const attributesBySongId = createMemo(() => {
-    const songs = songsResponse()?.songs
-    const versions = versionsResource()?.versions
-    if (!songs || !versions) return undefined
-
-    return buildChartStatsAttributesBySongId(songs, versions)
-  })
-  const targetDifficultyBySongId = createMemo(() =>
-    buildTheoreticalOverPowerTargetDifficultyBySongId(songsResponse()?.songs ?? [])
-  )
-  const isOpTargetSelected = () =>
-    filter().difficulties.includes(ONLINE_WEAK_CHART_OP_TARGET_FILTER)
-
-  createEffect(() => {
-    if (selectedBand() || !ratingBandsResource() || ownRating.loading) return
-    const band = resolveInitialBestSlotRatingBand(
-      ratingBandsResource() ?? [],
-      ownRating()?.best_average
-    )
-    if (band) setSelectedBand({ label: band.label, value: band.label })
+  const {
+    ownRecords,
+    snapshots,
+    selectedBand,
+    setSelectedBand,
+    bandOptions: ratingBandOptions,
+    genreOptions,
+    versionNames,
+    nameFolderOptions,
+    attributesBySongId,
+    targetDifficultyBySongId,
+    isLoading,
+    loadError,
+  } = createWeakChartInspectorData({
+    difficulties: () => filter().difficulties,
+    hasAttributeFilter: () => hasWeakChartSongAttributeFilter(filter()),
   })
 
   const comparedEntries = createMemo(() =>
-    compareRecordsWithRatingBand(
-      ownRecords()?.standard ?? [],
-      scoreSnapshots() ?? [],
-      selectedBand()?.value ?? ''
-    )
+    compareRecordsWithRatingBand(ownRecords(), snapshots(), selectedBand()?.value ?? '')
   )
   const entries = createMemo(() =>
     filterOnlineWeakChartEntries(
@@ -569,18 +497,6 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
   const tableResetKey = createMemo(
     () => `${selectedBand()?.value ?? ''}|${JSON.stringify(filter())}`
   )
-  const isLoading = () =>
-    ratingBandsResource.loading ||
-    ownRating.loading ||
-    ownRecords.loading ||
-    scoreSnapshots.loading ||
-    (isOpTargetSelected() && isSongsLoading())
-  const loadError = () =>
-    ratingBandsResource.error ??
-    ownRating.error ??
-    ownRecords.error ??
-    scoreSnapshots.error ??
-    (isOpTargetSelected() ? songsResponse.error : undefined)
 
   /**
    * 適用中の表示スコア範囲を編集欄へ反映して設定を開く。共通の条件はダイアログが読み込む。
@@ -644,7 +560,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
 
       <div class="flex flex-wrap items-end gap-4 rounded-lg border border-border bg-surface p-4">
         <Show when={selectedBand()}>
-          <AppSelect<RatingBandOption>
+          <AppSelect<WeakChartRatingBandOption>
             options={ratingBandOptions()}
             optionValue="value"
             optionTextValue="label"
@@ -673,7 +589,7 @@ const OnlineWeakChartInspectorPage = (): JSX.Element => {
         }
         genreOptions={genreOptions()}
         versionNames={versionNames()}
-        nameFolders={nameFoldersResource() ?? []}
+        nameFolders={nameFolderOptions()}
         attributesReady={attributesBySongId() !== undefined}
         idPrefix="online-weak-chart"
       >

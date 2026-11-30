@@ -1,11 +1,12 @@
 import { type QueryClient, queryOptions } from '@tanstack/solid-query'
 import { fetchRecentPlayerDataUpdates } from '../api/register-data'
 import { fetchUserComment } from '../api/userComment'
-import { requestUserUpdatedAt } from '../api/users'
+import { fetchUserLockedSongs, requestUserUpdatedAt } from '../api/users'
 import { appQueryClient } from '../lib/queryClient'
 import type { UserRecordDTO } from '../types/api'
 import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
 import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
+import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval'
 
 /** 全楽曲レコードを画面間で再利用する期間。 */
 const USER_RECORD_STALE_TIME_MS = 5 * 60 * 1_000
@@ -36,9 +37,32 @@ export const userQueryKeys = {
    * @returns ユーザー別の全楽曲レコードキー。
    */
   record: (username: string) => ['users', username, 'record'] as const,
+  /**
+   * 対象ユーザーの未解禁楽曲queryをまとめるキーを生成する。
+   * @param username - 未解禁設定の所有者。
+   * @returns 未解禁楽曲キーの共通部分。
+   */
+  lockedSongs: (username: string) => ['users', username, 'locked-songs'] as const,
   /** 本人のスコア更新履歴。 */
   recentUpdates: (username?: string) => ['users', username ?? '', 'recent-score-updates'] as const,
 }
+
+/**
+ * 同じプロフィール内のタブで未解禁楽曲の取得結果を共有する。
+ * 非公開プロフィールの閲覧権限が異なるため、閲覧者ごとに分ける。
+ *
+ * @param username - 未解禁設定の所有者。
+ * @param viewer - 閲覧者のユーザー名。未ログイン時は null。
+ * @returns 対象ユーザーの未解禁楽曲query options。
+ */
+export const userLockedSongsQueryOptions = (username: string, viewer: string | null) =>
+  queryOptions({
+    queryKey: [...userQueryKeys.lockedSongs(username), viewer] as const,
+    queryFn: ({ signal }) => fetchUserLockedSongs(username, signal),
+    gcTime: 0,
+    networkMode: 'always',
+    retry: false,
+  })
 
 /** 閲覧中の本人だけが使う更新履歴を取得し、画面を離れたら保持しない。 */
 export const recentScoreUpdatesQueryOptions = (username?: string) =>
@@ -115,6 +139,17 @@ export const userRecordQueryOptions = (username: string | null) =>
     networkMode: 'always',
     retry: false,
   })
+
+/**
+ * ログイン本人の全楽曲レコードを共通QueryClient経由で取得する。
+ * 画面間で5分間キャッシュを共有し、一括破棄の対象にもなる。
+ * 他人のレコードは公開設定の変更を即時反映するため、キャッシュせず `fetchUserRecord` で取得すること。
+ *
+ * @param username - ログイン本人のユーザー名。
+ * @returns 全楽曲レコード。
+ */
+export const fetchUserRecordQuery = (username: string): Promise<UserRecordDTO> =>
+  fetchQueryWithRestartOnRemoval(userRecordQueryOptions(username))
 
 /**
  * ユーザーの全楽曲レコードqueryを進行中の取得ごと破棄する。

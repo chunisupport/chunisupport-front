@@ -5,6 +5,7 @@ import {
   type CourseCandidateFilter,
   filterAndSortCourseCandidates,
   listCourseCandidateDifficulties,
+  listUnavailableCourseCharts,
   pickRandomCourseCandidate,
   resolveCoursePicks,
 } from './courseTrackCandidates'
@@ -186,4 +187,27 @@ test('保存した譜面キーを現在の候補へ戻し、固定枠と候補�
   // Then: ランダム枠の正しいキーだけが、作り直された候補のオブジェクトで返る
   assert.deepEqual([...result.keys()], [2])
   assert.equal(result.get(2), refetched[3])
+})
+
+test('候補にない登録譜面を返し、APIが charts を省略した枠は空にすること', () => {
+  // Given: 削除済み楽曲を含む枠と、公開できる譜面がなく charts が省略された枠
+  const tracks = [
+    {
+      track_no: 1,
+      selection_type: 'RANDOM_POOL',
+      charts: [
+        { id: 'a', difficulty: 'MASTER' },
+        { id: 'deleted', difficulty: 'MASTER' },
+      ],
+      candidates,
+    },
+    { track_no: 2, selection_type: 'FIXED', candidates: [] },
+    { track_no: 3, selection_type: 'RANDOM_FILTER', filter: {}, candidates },
+  ] satisfies CourseDetailDTO['tracks']
+
+  // When
+  const result = tracks.map(listUnavailableCourseCharts)
+
+  // Then
+  assert.deepEqual(result, [[{ id: 'deleted', difficulty: 'MASTER' }], [], []])
 })

@@ -4,10 +4,8 @@ import {
   createMasterItemOrderMap,
 } from '../../../../utils/masterData'
 import { compareSongsByReading } from '../../../../utils/songTitleSorting'
-import {
-  nextSortState as nextSharedSortState,
-  type SortDirection,
-} from '../../../../utils/sortingQuery'
+import { compareNullableNumber } from '../../../../utils/sortConditions'
+import type { SortDirection } from '../../../../utils/sortingQuery'
 import type { SongChartDisplayMode } from '../constants'
 
 export type SongSortKey =
@@ -32,34 +30,16 @@ const CHART_SORT_KEY_MAP = {
   ultima: 'ULTIMA',
 } as const satisfies Partial<Record<SongSortKey, keyof SongDTO['charts']>>
 
-const compareNullableNumber = (
-  left: number | null | undefined,
-  right: number | null | undefined,
-  direction: number
-): number => {
-  const leftMissing = left === null || left === undefined
-  const rightMissing = right === null || right === undefined
-
-  if (leftMissing && rightMissing) return 0
-  if (leftMissing) return 1
-  if (rightMissing) return -1
-
-  return (left - right) * direction
-}
-
-const releaseTimestamp = (release: string | null): number | null => {
+/**
+ * 楽曲のリリース日を比較用のタイムスタンプへ変換する。
+ *
+ * @param release - 楽曲のリリース日。
+ * @returns エポックミリ秒。未設定や解釈できない日付は null。
+ */
+export const releaseTimestamp = (release: string | null): number | null => {
   const parsed = Date.parse(release ?? '')
   return Number.isFinite(parsed) ? parsed : null
 }
-
-export const nextSortState = (
-  currentSortKey: SongSortKey | null,
-  currentSortDirection: SortDirection | null,
-  nextKey: SongSortKey
-): {
-  sortKey: SongSortKey | null
-  sortDirection: SortDirection | null
-} => nextSharedSortState(currentSortKey, currentSortDirection, nextKey)
 
 /**
  * 選択列と表示モードに従って楽曲を安定ソートする。

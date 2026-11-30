@@ -167,6 +167,7 @@ export default function SongFilterPanel(props: Props) {
         />
         <NameFolderFilterMultiSelect
           nameFolders={props.nameFolders}
+          disabled={props.nameFolders.length === 0}
           selected={draft().nameFolders}
           onChange={(value) => update('nameFolders', value)}
           placeholder={LABELS.unselected}

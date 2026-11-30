@@ -4,7 +4,7 @@ import { LoadError, Loading } from '../../../components'
 import { AppIconButton } from '../../../components/common/AppButton'
 import { useAppMainScrollRestoration } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import type { SortDirection } from '../../../utils/sortingQuery'
+import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
 import SongFilterPanel from '../components/SongFilterPanel'
 import SongListViewModeToggle from '../components/SongListViewModeToggle'
 import SongSearchInput from '../components/SongSearchInput'
@@ -18,7 +18,7 @@ import { songListViewMode } from '../songListViewMode'
 import { useSongsListQuery } from '../useSongsListQuery'
 import SongsTable from './components/SongsTable'
 import { SONG_CHART_DISPLAY_LABELS, type SongChartDisplayMode } from './constants'
-import { nextSortState, type SongSortKey, sortSongs } from './utils/sorting'
+import { type SongSortKey, sortSongs } from './utils/sorting'
 
 /**
  * 通常楽曲の一覧画面を表示する。
@@ -27,7 +27,7 @@ import { nextSortState, type SongSortKey, sortSongs } from './utils/sorting'
  */
 const SongsList = () => {
   const {
-    isSongsLoading,
+    isLoading,
     loadError,
     genres,
     versionOptions,
@@ -46,7 +46,7 @@ const SongsList = () => {
   const [cardSortDirection, setCardSortDirection] = createSignal<SortDirection>('asc')
   const cardLayout = createSongCardLayout()
 
-  const restoredScrollOffset = useAppMainScrollRestoration(() => !isSongsLoading())
+  const restoredScrollOffset = useAppMainScrollRestoration(() => !isLoading())
   const isCardView = () => songListViewMode() === 'card'
 
   const tableSongs = createMemo(() =>
@@ -74,7 +74,7 @@ const SongsList = () => {
   return (
     <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
       <Show when={!loadError()} fallback={<LoadError error={loadError()} />}>
-        <Show when={!isSongsLoading()} fallback={<Loading />}>
+        <Show when={!isLoading()} fallback={<Loading />}>
           <div ref={cardLayout.setFrameElement} class="w-full overflow-x-hidden p-4">
             <div
               class="mx-auto space-y-4"

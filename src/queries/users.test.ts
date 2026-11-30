@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import { onlineManager } from '@tanstack/solid-query'
+import { onlineManager, QueryObserver } from '@tanstack/solid-query'
 import { appQueryClient } from '../lib/queryClient'
 import { clearAuthenticatedUser, resetAuthSession } from '../stores/authSession'
 import { installFetchRecorder, loadTestModule } from '../test/setupTestEnvironment'
@@ -13,6 +13,34 @@ afterEach(() => appQueryClient.clear())
  * @returns ユーザーqueryモジュール。
  */
 const loadUsersApi = () => loadTestModule(() => import('./users.ts'))
+
+test('同じプロフィールの未解禁楽曲を共有し、保存後の無効化で両タブの結果を更新する', async (t) => {
+  // Given: 通常レコードとOVER POWERが同じプロフィールを購読している。
+  let items: { id: string; title: string; is_ultima: boolean }[] = []
+  const calls = installFetchRecorder((input) => {
+    assert.equal(String(input), 'http://localhost:3000/internal/users/alice/locked-songs')
+    return Response.json({ items })
+  })
+  const { userLockedSongsQueryOptions, userQueryKeys } = await loadUsersApi()
+  const options = userLockedSongsQueryOptions('alice', 'alice')
+  const records = new QueryObserver(appQueryClient, options)
+  const overPower = new QueryObserver(appQueryClient, options)
+  t.after(records.subscribe(() => undefined))
+  t.after(overPower.subscribe(() => undefined))
+  await appQueryClient.fetchQuery(options)
+  assert.equal(calls.length, 1)
+
+  // When: 未解禁設定の保存後と同じキーを無効化する。
+  items = [{ id: 'song-1', title: 'Song', is_ultima: false }]
+  await appQueryClient.invalidateQueries({ queryKey: userQueryKeys.lockedSongs('alice') })
+
+  // Then: 両方が再取得結果を参照し、別の閲覧者とはキャッシュを共有しない。
+  assert.equal(calls.length, 2)
+  assert.deepEqual(records.getCurrentResult().data, { items })
+  assert.deepEqual(overPower.getCurrentResult().data, { items })
+  const otherViewer = userLockedSongsQueryOptions('alice', 'bob')
+  assert.equal(appQueryClient.getQueryData(otherViewer.queryKey), undefined)
+})
 
 test('fetchUserUpdatedAtは同じユーザーへの同時呼び出しを1リクエストにまとめること', async () => {
   // Given
