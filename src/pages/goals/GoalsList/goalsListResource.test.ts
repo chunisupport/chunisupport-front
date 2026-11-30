@@ -157,9 +157,12 @@ test('プロフィールの応答処理中にアカウントが変わると本�
   const { fetchGoalsListData } = await loadGoalsListResource()
 
   // When: プロフィールの本文を読む途中でアカウントが変わる。
-  await assert.rejects(fetchGoalsListData(() => assert.fail('認証切れではない')), {
-    name: 'AbortError',
-  })
+  await assert.rejects(
+    fetchGoalsListData(() => assert.fail('認証切れではない')),
+    {
+      name: 'AbortError',
+    }
+  )
 
   // Then: 旧アカウントの目標一覧用のリクエストは発行しない。
   assert.equal(calls.length, 2)
