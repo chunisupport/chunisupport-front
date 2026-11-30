@@ -154,11 +154,11 @@ export const requestChangedSongMasters = (
 }
 
 /**
- * 一時保存済みスコアを確定し、結果表示に必要な副作用を開始する。
+ * 一時保存済みスコアを確定し、キャッシュ破棄と最新更新画面の表示準備（楽曲マスタの先読み）を開始する。
  *
  * @param input - アップロードトークン。
  * @param dependencies - API呼び出しと周辺データ取得を行う依存関数群。
- * @returns 補助キャッシュの更新完了を待たずに返す、正規化済み登録結果。
+ * @returns 補助キャッシュの更新完了を待たずに返す、正規化済み登録結果。正規化は楽曲マスタ先読みの判定にも使う。
  */
 export const commitRegisterScore = async (
   input: RegisterScoreCommitInput,
