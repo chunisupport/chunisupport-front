@@ -1,5 +1,9 @@
 import { createQuery } from '@tanstack/solid-query'
 import { createMemo, createSignal, onMount } from 'solid-js'
+import {
+  LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE,
+  LATEST_SCORE_UPDATE_TITLE,
+} from '../../constants/playerLatestUpdate'
 import { courseMasterQueryOptions } from '../../queries/courses'
 import { useSongsData } from '../../stores/songsData'
 import type { NormalizedPlayerDataUpdateResult } from '../../usecases/registerScoreCommit'
@@ -44,12 +48,8 @@ import { resolveReportMasterState } from './reportMasterState'
 
 /** スコア登録結果画面へ渡す登録結果と表示値の解決関数 */
 type RegisterScoreResultViewProps = {
-  /** ページ見出し */
-  pageTitle: string
   /** 表示用に正規化した登録結果 */
   result: NormalizedPlayerDataUpdateResult
-  /** 更新された楽曲がない場合の文言 */
-  changedSongsEmptyMessage?: string
 }
 
 /**
@@ -57,7 +57,7 @@ type RegisterScoreResultViewProps = {
  *
  * 表示設定の状態を生成し、表示設定・縮小表示枠・画像化する原寸レポートを組み立てる。
  *
- * @param props - ページ見出し、登録結果、空状態文言。
+ * @param props - 登録結果。
  * @returns 登録結果パネル。
  */
 export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => {
@@ -127,7 +127,7 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
       <header
         class={`mx-auto flex w-full ${REGISTER_SCORE_STACK_MAX_WIDTH_CLASS} flex-col gap-4 @min-[59rem]:max-w-none @min-[59rem]:flex-row @min-[59rem]:items-center @min-[59rem]:justify-between`}
       >
-        <h1 class="text-2xl font-semibold">{props.pageTitle}</h1>
+        <h1 class="text-2xl font-semibold">{LATEST_SCORE_UPDATE_TITLE}</h1>
         <RegisterScoreImagePreviewDialog
           captureImages={captureReportImages}
           masterState={masterState()}
@@ -178,7 +178,7 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
               emptyMessage={
                 changeList.hideLampOnlyChanges()
                   ? REGISTER_SCORE_COPY.filteredChangedSongsEmpty
-                  : props.changedSongsEmptyMessage
+                  : LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE
               }
               excludedFromImage={changeList.songSectionExcludedFromImage()}
               isChangeExcludedFromImage={changeList.isExcludedFromImage}
