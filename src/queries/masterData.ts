@@ -160,11 +160,13 @@ export const invalidateVersionCaches = (): void => {
 export type GoalFilterOptions = Pick<MasterDataDTO, 'difficulties' | 'genres'>
 
 /**
- * 目標フィルターに必要な難易度とジャンルだけを取得する。
- *
- * @returns 目標属性IDの解決に使う選択肢。
+ * 目標属性に使う難易度・ジャンルを共有マスタから選び出す。
+ * @param enabled - 選択肢を取得するかどうか。
+ * @returns 目標属性IDの解決に使う選択肢のquery options。
  */
-export const fetchGoalFilterOptions = async (): Promise<GoalFilterOptions> => {
-  const { difficulties, genres } = await fetchMasterData()
-  return { difficulties, genres }
-}
+export const goalFilterOptionsQueryOptions = (enabled: boolean) =>
+  queryOptions({
+    ...masterDataQueryOptions(),
+    enabled,
+    select: ({ difficulties, genres }): GoalFilterOptions => ({ difficulties, genres }),
+  })

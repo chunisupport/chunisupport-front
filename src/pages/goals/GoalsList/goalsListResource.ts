@@ -5,10 +5,12 @@ import {
   reorderGoalGroups,
   updateGoalGroup,
 } from '../../../api/goalGroups'
-import { createGoal, deleteGoal, fetchGoals, reorderGoals, updateGoal } from '../../../api/goals'
+import { createGoal, deleteGoal, reorderGoals, updateGoal } from '../../../api/goals'
 import { fetchMe, fetchUserLockedSongs, fetchUserProfileSummary } from '../../../api/users'
+import { fetchOwnGoalsQuery, invalidateOwnGoalsQuery } from '../../../queries/goals'
 import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
 import { fetchUserRecordQuery } from '../../../queries/users'
+import { getAuthenticatedUser } from '../../../stores/authSession'
 import type {
   GoalCreateRequest,
   GoalDTO,
@@ -62,7 +64,7 @@ export const fetchGoalsListData = async (onUnauthorized: () => void): Promise<Go
     records,
     lockedSongsResponse,
   ] = await Promise.all([
-    fetchGoals(),
+    fetchOwnGoalsQuery(me.username),
     fetchGoalGroups(),
     fetchAllSongsWithCache(),
     fetchMasterData(),
@@ -85,6 +87,18 @@ export const fetchGoalsListData = async (onUnauthorized: () => void): Promise<Go
 }
 
 /**
+ * 更新の対象ユーザーを保存前に記録し、成功後に共有目標一覧を無効化する。
+ * @param save - 目標一覧を変更するAPI処理。
+ * @returns APIの処理結果。
+ */
+const saveWithGoalsInvalidation = async <T>(save: () => Promise<T>): Promise<T> => {
+  const username = getAuthenticatedUser()?.username
+  const result = await save()
+  if (username) await invalidateOwnGoalsQuery(username)
+  return result
+}
+
+/**
  * 目標の作成または更新を実行する。
  *
  * @param editingGoal - 編集中の目標。未指定なら新規作成する。
@@ -95,11 +109,9 @@ export const saveGoalRequest = async (
   editingGoal: GoalDTO | undefined,
   payload: GoalCreateRequest | GoalUpdateRequest
 ): Promise<void> => {
-  if (editingGoal) {
-    await updateGoal(editingGoal.id, payload)
-    return
-  }
-  await createGoal(payload)
+  await saveWithGoalsInvalidation(() =>
+    editingGoal ? updateGoal(editingGoal.id, payload) : createGoal(payload)
+  )
 }
 
 /**
@@ -109,7 +121,7 @@ export const saveGoalRequest = async (
  * @returns 作成された目標。
  */
 export const copyGoalRequest = async (goal: GoalDTO): Promise<GoalDTO> =>
-  createGoal(buildGoalCopyRequest(goal))
+  saveWithGoalsInvalidation(() => createGoal(buildGoalCopyRequest(goal)))
 
 /**
  * 指定した目標を削除する。
@@ -118,7 +130,7 @@ export const copyGoalRequest = async (goal: GoalDTO): Promise<GoalDTO> =>
  * @returns 削除APIの完了後に解決される Promise。
  */
 export const deleteGoalRequest = async (goal: GoalDTO): Promise<void> => {
-  await deleteGoal(goal.id)
+  await saveWithGoalsInvalidation(() => deleteGoal(goal.id))
 }
 
 /**
@@ -132,9 +144,11 @@ export const reorderGoalsRequest = async (
   groupId: number | null,
   goals: readonly GoalDTO[]
 ): Promise<void> => {
-  await reorderGoals(
-    groupId,
-    goals.map(({ id }) => id)
+  await saveWithGoalsInvalidation(() =>
+    reorderGoals(
+      groupId,
+      goals.map(({ id }) => id)
+    )
   )
 }
 
@@ -166,7 +180,7 @@ export const updateGoalGroupRequest = async (
  * @returns 削除完了後に解決されるPromise。
  */
 export const deleteGoalGroupRequest = async (group: GoalGroupDTO): Promise<void> =>
-  deleteGoalGroup(group.id)
+  saveWithGoalsInvalidation(() => deleteGoalGroup(group.id))
 
 /**
  * 目標グループの表示順を保存する。

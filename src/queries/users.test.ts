@@ -226,3 +226,30 @@ test('fetchUserUpdatedAtはオフライン時も一時停止せず、通信失�
   // When & Then: 再接続を待たずに通信失敗としてrejectされる。
   await assert.rejects(() => fetchUserUpdatedAt('alice'), /network error/)
 })
+
+test('本人のお気に入りを画面間で共有し、閲覧者を分離して変更後に再取得する', async () => {
+  // Given: 楽曲詳細画面で本人のお気に入りを取得済み。
+  let items = [{ id: 'first-song' }]
+  const requests = installFetchRecorder(() => Response.json({ items }))
+  const {
+    fetchOwnFavoriteSongsQuery,
+    invalidateOwnFavoriteSongsQuery,
+    userFavoriteSongsQueryOptions,
+  } = await loadUsersApi()
+  await fetchOwnFavoriteSongsQuery('alice')
+
+  // When: 同じ本人でランダム選曲を開き、別画面でお気に入りを変更する。
+  const selectorOptions = userFavoriteSongsQueryOptions('alice', 'alice')
+  assert.deepEqual(await appQueryClient.fetchQuery(selectorOptions), { items })
+  assert.equal(requests.length, 1)
+  assert.equal(
+    appQueryClient.getQueryData(userFavoriteSongsQueryOptions('alice', 'bob').queryKey),
+    undefined
+  )
+  items = [{ id: 'second-song' }]
+  await invalidateOwnFavoriteSongsQuery('alice')
+
+  // Then: 共有キャッシュが更新され、新しいお気に入りが選曲画面にも反映される。
+  assert.deepEqual(await appQueryClient.fetchQuery(selectorOptions), { items })
+  assert.equal(requests.length, 2)
+})

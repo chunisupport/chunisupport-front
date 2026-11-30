@@ -1,7 +1,7 @@
 import { type QueryClient, queryOptions } from '@tanstack/solid-query'
 import { fetchRecentPlayerDataUpdates } from '../api/register-data'
 import { fetchUserComment } from '../api/userComment'
-import { fetchUserLockedSongs, requestUserUpdatedAt } from '../api/users'
+import { fetchUserFavoriteSongs, fetchUserLockedSongs, requestUserUpdatedAt } from '../api/users'
 import { appQueryClient } from '../lib/queryClient'
 import type { UserRecordDTO } from '../types/api'
 import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
@@ -11,8 +11,17 @@ import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval
 /** 全楽曲レコードを画面間で再利用する期間。 */
 const USER_RECORD_STALE_TIME_MS = 5 * 60 * 1_000
 
+/** 本人のお気に入りを画面間で再利用する期間。 */
+const FAVORITE_SONGS_STALE_TIME_MS = 60 * 1_000
+
 /** ユーザーqueryのkey factory。 */
 export const userQueryKeys = {
+  /**
+   * 閲覧者の権限ごとにお気に入りの取得結果を分離する。
+   * @param viewer - 閲覧者。未ログイン時は null。
+   * @returns 閲覧者のお気に入りqueryをまとめるキー。
+   */
+  favoriteSongsByViewer: (viewer: string | null) => ['user-favorite-songs', viewer] as const,
   /**
    * ユーザー別の更新日時キーを生成する。
    * @param username - 対象ユーザー名。
@@ -63,6 +72,57 @@ export const userLockedSongsQueryOptions = (username: string, viewer: string | n
     networkMode: 'always',
     retry: false,
   })
+
+/**
+ * ユーザーのお気に入り楽曲を取得するquery optionsを生成する。
+ * @param username - お気に入りの所有者。取得不要なら null。
+ * @param viewer - 閲覧者。未ログイン時は null。
+ * @returns 本人の一覧を画面間で再利用するquery options。
+ */
+export const userFavoriteSongsQueryOptions = (username: string | null, viewer: string | null) => {
+  const isOwn = username !== null && username === viewer
+  return queryOptions({
+    queryKey: [...userQueryKeys.favoriteSongsByViewer(viewer), username] as const,
+    queryFn: ({ signal }) => fetchUserFavoriteSongs(username ?? '', signal),
+    enabled: username !== null,
+    staleTime: isOwn ? FAVORITE_SONGS_STALE_TIME_MS : 0,
+    gcTime: isOwn ? undefined : 0,
+    networkMode: 'always',
+    retry: false,
+  })
+}
+
+/**
+ * 本人のお気に入りを別画面と共有する。
+ * @param username - ログイン本人のユーザー名。
+ * @returns お気に入り楽曲一覧。
+ */
+export const fetchOwnFavoriteSongsQuery = (username: string) =>
+  appQueryClient.fetchQuery(userFavoriteSongsQueryOptions(username, username))
+
+/**
+ * 保存前の応答を破棄し、本人のお気に入りを次回の取得で更新する。
+ * @param username - お気に入りを変更した本人のユーザー名。
+ * @returns 無効化と、購読中の場合は再取得の完了を表すPromise。
+ */
+export const invalidateOwnFavoriteSongsQuery = async (username: string): Promise<void> => {
+  const queryFilter = {
+    queryKey: userFavoriteSongsQueryOptions(username, username).queryKey,
+    exact: true,
+  }
+  await appQueryClient.cancelQueries(queryFilter)
+  await appQueryClient.invalidateQueries(queryFilter)
+}
+
+/**
+ * ビューアーの権限で取得したお気に入りqueryをまとめて破棄する。
+ * @param queryClient - 対象のQueryClient。
+ * @param viewer - 破棄する閲覧者のユーザー名。
+ * @returns なし。
+ */
+export const removeFavoriteSongsQueriesForViewer = (queryClient: QueryClient, viewer: string) => {
+  queryClient.removeQueries({ queryKey: userQueryKeys.favoriteSongsByViewer(viewer) })
+}
 
 /** 閲覧中の本人だけが使う更新履歴を取得し、画面を離れたら保持しない。 */
 export const recentScoreUpdatesQueryOptions = (username?: string) =>
