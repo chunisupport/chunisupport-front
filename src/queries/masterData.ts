@@ -48,19 +48,21 @@ export const versionsQueryOptions = () =>
  */
 export const fetchVersions = () => fetchQueryWithRestartOnRemoval(versionsQueryOptions())
 
+/** 全マスタと、必要な項目だけを選ぶqueryで共有する取得設定。 */
+const masterDataOptions = {
+  queryKey: masterDataQueryKeys.masterData(),
+  queryFn: requestMasterData,
+  staleTime: Infinity,
+  gcTime: Infinity,
+  retry: false,
+  networkMode: 'always',
+} as const
+
 /**
  * 全マスタのquery optionsを生成する。
  * @returns オフライン時も一時停止・自動再試行せず、セッション中に再利用するquery options。
  */
-export const masterDataQueryOptions = () =>
-  queryOptions({
-    queryKey: masterDataQueryKeys.masterData(),
-    queryFn: requestMasterData,
-    staleTime: Infinity,
-    gcTime: Infinity,
-    retry: false,
-    networkMode: 'always',
-  })
+export const masterDataQueryOptions = () => queryOptions(masterDataOptions)
 
 /**
  * 全マスタを共通QueryClient経由で取得する。
@@ -165,13 +167,8 @@ export type GoalFilterOptions = Pick<MasterDataDTO, 'difficulties' | 'genres'>
  * @returns 目標属性IDの解決に使う選択肢のquery options。
  */
 export const goalFilterOptionsQueryOptions = (enabled: boolean) =>
-  queryOptions<
-    MasterDataDTO,
-    Error,
-    GoalFilterOptions,
-    ReturnType<typeof masterDataQueryKeys.masterData>
-  >({
-    ...masterDataQueryOptions(),
+  queryOptions({
+    ...masterDataOptions,
     enabled,
     select: ({ difficulties, genres }): GoalFilterOptions => ({ difficulties, genres }),
   })
