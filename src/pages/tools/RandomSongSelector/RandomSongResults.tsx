@@ -102,9 +102,7 @@ export const RandomSongResults = (props: RandomSongResultsProps): JSX.Element =>
                   <h3 class="truncate font-sans font-semibold text-link group-hover:underline">
                     {candidate.song.title}
                   </h3>
-                  <p class="truncate font-sans text-sm text-text-muted">
-                    {candidate.song.artist}
-                  </p>
+                  <p class="truncate font-sans text-sm text-text-muted">{candidate.song.artist}</p>
                 </div>
                 <Show when={props.model.shouldShowRecord()}>
                   <div class="flex flex-col gap-2 sm:items-end">

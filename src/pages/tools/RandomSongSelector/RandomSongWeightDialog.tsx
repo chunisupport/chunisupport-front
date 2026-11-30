@@ -59,9 +59,7 @@ export const RandomSongWeightDialog = (props: RandomSongWeightDialogProps): JSX.
       }
     >
       <section class="space-y-3">
-        <h3 class="text-sm font-semibold text-text">
-          {RANDOM_SONG_SELECTOR_COPY.drawRateLabel}
-        </h3>
+        <h3 class="text-sm font-semibold text-text">{RANDOM_SONG_SELECTOR_COPY.drawRateLabel}</h3>
         <div class="grid gap-4">
           <div>
             <div class="mb-2 text-sm font-medium text-text-muted">
@@ -104,12 +102,9 @@ export const RandomSongWeightDialog = (props: RandomSongWeightDialogProps): JSX.
                       <div
                         class="relative flex h-full min-h-32 flex-col gap-2 rounded border p-3"
                         classList={{
-                          'border-action-primary bg-action-primary-muted':
-                            isEnabled(),
-                          'border-action-primary bg-surface-muted':
-                            isIndeterminate(),
-                          'border-border bg-surface-muted':
-                            enabledState() === 'disabled',
+                          'border-action-primary bg-action-primary-muted': isEnabled(),
+                          'border-action-primary bg-surface-muted': isIndeterminate(),
+                          'border-border bg-surface-muted': enabledState() === 'disabled',
                         }}
                       >
                         <label
@@ -141,9 +136,7 @@ export const RandomSongWeightDialog = (props: RandomSongWeightDialogProps): JSX.
                             }
                             percentLabel={props.model.levelWeightPercentLabel(option)}
                             disabled={enabledState() === 'disabled'}
-                            onChange={(value) =>
-                              props.model.handleLevelWeightChange(option, value)
-                            }
+                            onChange={(value) => props.model.handleLevelWeightChange(option, value)}
                           />
                         </div>
                       </div>
@@ -166,8 +159,7 @@ export const RandomSongWeightDialog = (props: RandomSongWeightDialogProps): JSX.
                     <div
                       class="relative flex h-full min-h-32 flex-col gap-2 rounded border p-3"
                       classList={{
-                        'border-action-primary bg-action-primary-muted':
-                          isEnabled(),
+                        'border-action-primary bg-action-primary-muted': isEnabled(),
                         'border-border bg-surface-muted': !isEnabled(),
                       }}
                     >

@@ -111,9 +111,7 @@ export const RandomSongRecordFilterDialog = (
           />
         </div>
         <Show when={props.loadFailed}>
-          <p class="text-xs text-danger">
-            {RANDOM_SONG_SELECTOR_COPY.recordFetchErrorMessage}
-          </p>
+          <p class="text-xs text-danger">{RANDOM_SONG_SELECTOR_COPY.recordFetchErrorMessage}</p>
         </Show>
       </div>
     </AppDialog>

@@ -1,10 +1,7 @@
 import Star from 'lucide-solid/icons/star'
 import { Show } from 'solid-js'
 import { addMyFavoriteSong, deleteMyFavoriteSong } from '../../../api/users'
-import {
-  fetchOwnFavoriteSongsQuery,
-  invalidateOwnFavoriteSongsQuery,
-} from '../../../queries/users'
+import { fetchOwnFavoriteSongsQuery, invalidateOwnFavoriteSongsQuery } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { SONG_DETAIL_FAVORITE_COPY } from '../constants'
 import { createSongDetailSetting } from './createSongDetailSetting'

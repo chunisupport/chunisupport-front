@@ -11,12 +11,12 @@ import { fetchVersions } from '../../queries/masterData'
 import { fetchNameFolders } from '../../queries/nameFolders'
 import { sortSongsByReleaseDescAndIdxDesc, useSongsData } from '../../stores/songsData'
 import { RandomSongGoalDialog } from './RandomSongGoalDialog'
-import { RANDOM_SONG_SELECTOR_COPY } from './randomSongSelector.constants'
 import { RandomSongActions } from './RandomSongSelector/RandomSongActions'
 import { RandomSongBasicFilters } from './RandomSongSelector/RandomSongBasicFilters'
 import { RandomSongRecordFilterDialog } from './RandomSongSelector/RandomSongRecordFilterDialog'
 import { RandomSongResults } from './RandomSongSelector/RandomSongResults'
 import { RandomSongWeightDialog } from './RandomSongSelector/RandomSongWeightDialog'
+import { RANDOM_SONG_SELECTOR_COPY } from './randomSongSelector.constants'
 
 /**
  * ランダム選曲のルートに楽曲・本人データと条件設定・結果表示を組み合わせる。

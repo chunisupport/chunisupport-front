@@ -438,7 +438,7 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
     },
     goal: {
       selectableGoals,
-      selectedGoalId,
+      selectedGoalId: () => selectedGoal()?.id ?? null,
       setSelectedGoalId,
       isGoalFilterActive,
     },

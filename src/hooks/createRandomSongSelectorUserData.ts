@@ -14,6 +14,12 @@ import type {
   RandomSongSelectorRecordData,
 } from './createRandomSongSelectorModel'
 
+/** 選曲中の条件を保つため、ブラウザに戻っただけでは本人データを取り直さない。 */
+const SELECTOR_QUERY_REFRESH_OPTIONS = {
+  refetchOnWindowFocus: false,
+  refetchOnReconnect: false,
+} as const
+
 /**
  * 認証切れ以外の取得エラーを画面へ表示するか判定する。
  * @param error - Query が返したエラー。
@@ -28,17 +34,24 @@ const shouldShowLoadError = (error: unknown): boolean => error != null && !isAut
 export const createRandomSongSelectorUserData = () => {
   const { status, noticeStatus, ownUsername } = createPlayerDataStatus()
   const username = () => ownUsername() ?? null
-  const records = createQuery(() => userRecordQueryOptions(username()))
+  const records = createQuery(() => ({
+    ...userRecordQueryOptions(username()),
+    ...SELECTOR_QUERY_REFRESH_OPTIONS,
+  }))
   const rating = createQuery(() => ({
     ...userRatingQueryOptions(username()),
+    ...SELECTOR_QUERY_REFRESH_OPTIONS,
     networkMode: 'always',
     retry: false,
   }))
   const favorites = createQuery(() => {
     const user = username()
-    return userFavoriteSongsQueryOptions(user, user)
+    return { ...userFavoriteSongsQueryOptions(user, user), ...SELECTOR_QUERY_REFRESH_OPTIONS }
   })
-  const goals = createQuery(() => ownGoalsQueryOptions(username()))
+  const goals = createQuery(() => ({
+    ...ownGoalsQueryOptions(username()),
+    ...SELECTOR_QUERY_REFRESH_OPTIONS,
+  }))
   const goalOptions = createQuery(() => goalFilterOptionsQueryOptions(username() !== null))
 
   const recordData = createMemo<RandomSongSelectorRecordData | undefined>(() => {
