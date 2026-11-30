@@ -19,6 +19,7 @@ export const ADMIN_APP_ANNOUNCEMENTS_COPY = {
   statusLabel: '状態',
   revisionLabel: 'バージョン',
   bumpRevisionLabel: '閉じた人にも再表示する',
+  pinnedLabel: '閉じられないようにする（アンケートなど）',
   targetUrlInvalid: '/ で始まるパスか、http(s):// で始まるURLを入力してください。',
   periodInvalid: '終了は開始より後にしてください。',
   cancelButton: 'キャンセル',

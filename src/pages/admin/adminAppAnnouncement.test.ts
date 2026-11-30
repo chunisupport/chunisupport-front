@@ -17,6 +17,7 @@ const form: AppAnnouncementFormValue = {
   targetUrl: '/tools',
   startsAt: '2026-12-01T00:00',
   expiresAt: '2026-12-02T00:00',
+  pinned: true,
 }
 
 /** テスト用のお知らせ */
@@ -29,6 +30,7 @@ const announcement: AppAnnouncementDTO = {
   starts_at: '2026-11-30T15:00:00Z',
   expires_at: '2026-12-01T15:00:00Z',
   revision: 2,
+  pinned: true,
 }
 
 test('本文型はURLをnullにし、日時をJSTのRFC3339にしたリクエストになること', () => {
@@ -43,6 +45,7 @@ test('本文型はURLをnullにし、日時をJSTのRFC3339にしたリクエス
     target_url: null,
     starts_at: '2026-12-01T00:00:00+09:00',
     expires_at: '2026-12-02T00:00:00+09:00',
+    pinned: true,
   })
 })
 
@@ -84,6 +87,7 @@ test('編集対象からJSTの日時を持つフォーム初期値を作るこ�
     targetUrl: '/tools/dashboard',
     startsAt: '2026-12-01T00:00',
     expiresAt: '2026-12-02T00:00',
+    pinned: true,
   })
 })
 

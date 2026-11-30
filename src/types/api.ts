@@ -497,6 +497,8 @@ export interface AppAnnouncementDTO {
   starts_at: string
   /** 表示終了日時（RFC3339、この時刻を含まない） */
   expires_at: string
+  /** true の場合は利用者が閉じられない */
+  pinned: boolean
   /** 閉じた利用者にも再表示させるときに増えるバージョン */
   revision: number
 }
@@ -516,6 +518,8 @@ export interface AppAnnouncementRequestDTO {
   starts_at: string
   /** 表示終了日時（RFC3339、この時刻を含まない） */
   expires_at: string
+  /** true の場合は利用者が閉じられない */
+  pinned: boolean
 }
 
 /** 管理画面からお知らせを更新するリクエスト */
