@@ -165,7 +165,12 @@ export type GoalFilterOptions = Pick<MasterDataDTO, 'difficulties' | 'genres'>
  * @returns 目標属性IDの解決に使う選択肢のquery options。
  */
 export const goalFilterOptionsQueryOptions = (enabled: boolean) =>
-  queryOptions({
+  queryOptions<
+    MasterDataDTO,
+    Error,
+    GoalFilterOptions,
+    ReturnType<typeof masterDataQueryKeys.masterData>
+  >({
     ...masterDataQueryOptions(),
     enabled,
     select: ({ difficulties, genres }): GoalFilterOptions => ({ difficulties, genres }),
