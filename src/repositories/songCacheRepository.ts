@@ -1,8 +1,5 @@
-import {
-  type CachedSong,
-  type CachedWorldsendSong,
-  CLIENT_CACHE_SCHEMA_VERSION,
-} from '../lib/db/cacheSchema'
+import type { EntityTable } from 'dexie'
+import { type CacheDB, CLIENT_CACHE_SCHEMA_VERSION } from '../lib/db/cacheSchema'
 import { getCacheDB } from '../lib/db/getCacheDB'
 import type { SongDTO, WorldsendSongDTO } from '../types/api'
 
@@ -23,28 +20,53 @@ let songCacheGeneration = 0
  */
 export const getSongCacheGeneration = (): number => songCacheGeneration
 
-/**
- * 保存済み楽曲キャッシュが配列順復元に必要な順序情報を持つか判定する。
- *
- * @param cachedSongs - IndexedDB から読み込んだ楽曲キャッシュ。
- * @returns すべての楽曲キャッシュに順序情報がある場合は true。
- */
-const hasSongSortOrder = (cachedSongs: (CachedSong | CachedWorldsendSong)[]): boolean =>
-  cachedSongs.every((song) => Number.isInteger(song.sortOrder))
+/** 種別ごとに IndexedDB へ保存する楽曲1件 */
+type CachedSongOf<TKind extends SongCacheKind> = {
+  id: string
+  sortOrder: number
+  data: SongDataByKind[TKind]
+}
+
+/** 種別ごとに、キャッシュを使うために真偽値で保存されている必要がある楽曲フラグ */
+const REQUIRED_SONG_FLAGS = {
+  songs: ['unlock_required'],
+  worldsendSongs: ['is_new', 'unlock_required'],
+} as const satisfies { [TKind in SongCacheKind]: readonly (keyof SongDataByKind[TKind])[] }
 
 /**
- * 保存済み楽曲キャッシュが現行の楽曲DTOで必須のフラグを持つか判定する。
+ * 種別に対応する楽曲キャッシュのテーブルを返す。
  *
- * @param cachedSongs - IndexedDB から読み込んだ楽曲キャッシュ。
- * @param flags - 真偽値として保存されている必要があるフラグ名。
- * @returns すべての楽曲キャッシュが指定フラグを真偽値で持つ場合は true。
+ * @param db - フロントエンドキャッシュ用 IndexedDB。
+ * @param kind - キャッシュ種別。
+ * @returns 種別に対応するテーブル。
  */
-const hasSongFlags = <TSong extends CachedSong | CachedWorldsendSong>(
-  cachedSongs: TSong[],
-  flags: readonly (keyof TSong['data'])[]
+const getSongTable = <TKind extends SongCacheKind>(
+  db: CacheDB,
+  kind: TKind
+): EntityTable<CachedSongOf<TKind>, 'id'> =>
+  // CacheDB の各テーブルは CachedSongOf<'songs' | 'worldsendSongs'> と同じ形だが、総称型では対応を推論できない。
+  db[kind] as unknown as EntityTable<CachedSongOf<TKind>, 'id'>
+
+/**
+ * 保存済み楽曲キャッシュが現行の楽曲DTOとして使えるか判定する。
+ * 配列順の復元に使う順序情報、必須フラグ、名前フォルダコードがすべて揃っている必要がある。
+ *
+ * @param kind - 判定対象のキャッシュ種別。
+ * @param cachedSongs - IndexedDB から読み込んだ楽曲キャッシュ。
+ * @returns 1件以上あり、すべての楽曲が現行形式の場合は true。
+ */
+const isUsableSongCache = <TKind extends SongCacheKind>(
+  kind: TKind,
+  cachedSongs: readonly CachedSongOf<TKind>[]
 ): boolean =>
-  cachedSongs.every((song) =>
-    flags.every((flag) => typeof (song.data as TSong['data'])[flag] === 'boolean')
+  cachedSongs.length > 0 &&
+  cachedSongs.every(
+    (song) =>
+      Number.isInteger(song.sortOrder) &&
+      typeof song.data.name_folder_code === 'string' &&
+      (REQUIRED_SONG_FLAGS[kind] as readonly (keyof SongDataByKind[TKind])[]).every(
+        (flag) => typeof song.data[flag] === 'boolean'
+      )
   )
 
 /**
@@ -76,28 +98,22 @@ export const hasCachedSongsRevision = (songsRevision: number): Promise<boolean> 
   hasValidSongMetadata('songs', songsRevision)
 
 /**
- * 先行表示と鮮度判定のため、通常楽曲一覧とその変更世代を同じ時点のデータとして読み込む。
+ * 先行表示と鮮度判定のため、楽曲一覧とその変更世代を同じ時点のデータとして読み込む。
  *
- * @returns スキーマが有効な通常楽曲一覧と変更世代。利用できない場合は null。
+ * @param kind - 読み込むキャッシュ種別。
+ * @returns スキーマが有効な楽曲一覧と変更世代。利用できない場合は null。
  */
-export const readCachedSongsSnapshot = async (): Promise<{
-  songs: SongDTO[]
-  revision: number | undefined
-} | null> => {
+const readSongCacheSnapshot = async <TKind extends SongCacheKind>(
+  kind: TKind
+): Promise<{ songs: SongDataByKind[TKind][]; revision: number | undefined } | null> => {
   const db = await getCacheDB()
-  return db.transaction('r', db.cacheMetadata, db.songs, async () => {
-    const metadata = await db.cacheMetadata.get('songs')
+  const table = getSongTable(db, kind)
+  return db.transaction('r', db.cacheMetadata, table, async () => {
+    const metadata = await db.cacheMetadata.get(kind)
     if (metadata?.schemaVersion !== CLIENT_CACHE_SCHEMA_VERSION) return null
 
-    const cachedSongs = await db.songs.toArray()
-    if (
-      cachedSongs.length === 0 ||
-      !hasSongSortOrder(cachedSongs) ||
-      !hasSongFlags(cachedSongs, ['unlock_required']) ||
-      !cachedSongs.every((song) => typeof song.data.name_folder_code === 'string')
-    ) {
-      return null
-    }
+    const cachedSongs = await table.toArray()
+    if (!isUsableSongCache(kind, cachedSongs)) return null
 
     return {
       songs: cachedSongs
@@ -109,37 +125,24 @@ export const readCachedSongsSnapshot = async (): Promise<{
 }
 
 /**
+ * 先行表示と鮮度判定のため、通常楽曲一覧とその変更世代を同じ時点のデータとして読み込む。
+ *
+ * @returns スキーマが有効な通常楽曲一覧と変更世代。利用できない場合は null。
+ */
+export const readCachedSongsSnapshot = (): Promise<{
+  songs: SongDTO[]
+  revision: number | undefined
+} | null> => readSongCacheSnapshot('songs')
+
+/**
  * 鮮度確認と並行して読めるよう、WORLD'S END 楽曲一覧とその変更世代を同じ時点のデータとして読み込む。
  *
  * @returns スキーマが有効な WORLD'S END 楽曲一覧と変更世代。利用できない場合は null。
  */
-export const readCachedWorldsendSongsSnapshot = async (): Promise<{
+export const readCachedWorldsendSongsSnapshot = (): Promise<{
   songs: WorldsendSongDTO[]
   revision: number | undefined
-} | null> => {
-  const db = await getCacheDB()
-  return db.transaction('r', db.cacheMetadata, db.worldsendSongs, async () => {
-    const metadata = await db.cacheMetadata.get('worldsendSongs')
-    if (metadata?.schemaVersion !== CLIENT_CACHE_SCHEMA_VERSION) return null
-
-    const cachedSongs = await db.worldsendSongs.toArray()
-    if (
-      cachedSongs.length === 0 ||
-      !hasSongSortOrder(cachedSongs) ||
-      !hasSongFlags(cachedSongs, ['is_new', 'unlock_required']) ||
-      !cachedSongs.every((song) => typeof song.data.name_folder_code === 'string')
-    ) {
-      return null
-    }
-
-    return {
-      songs: cachedSongs
-        .sort((left, right) => left.sortOrder - right.sortOrder)
-        .map((song) => song.data),
-      revision: metadata.songsRevision,
-    }
-  })
-}
+} | null> => readSongCacheSnapshot('worldsendSongs')
 
 /**
  * 楽曲一覧キャッシュを store 単位で入れ替える。
@@ -161,47 +164,18 @@ const replaceSongCache = async <TKind extends SongCacheKind>(
   }
 
   const db = await getCacheDB()
+  const table = getSongTable(db, kind)
   const now = new Date().toISOString()
 
-  if (kind === 'songs') {
-    await db.transaction('rw', db.songs, db.cacheMetadata, async () => {
-      if (expectedGeneration !== songCacheGeneration) {
-        return
-      }
-
-      await db.songs.clear()
-      await db.songs.bulkPut(
-        (songs as SongDTO[]).map(
-          (song, index): CachedSong => ({
-            id: song.id,
-            sortOrder: index,
-            data: song,
-          })
-        )
-      )
-      await db.cacheMetadata.put({
-        key: kind,
-        schemaVersion: CLIENT_CACHE_SCHEMA_VERSION,
-        songsRevision,
-        fetchedAt: now,
-      })
-    })
-    return
-  }
-
-  await db.transaction('rw', db.worldsendSongs, db.cacheMetadata, async () => {
+  await db.transaction('rw', table, db.cacheMetadata, async () => {
     if (expectedGeneration !== songCacheGeneration) {
       return
     }
 
-    await db.worldsendSongs.clear()
-    await db.worldsendSongs.bulkPut(
-      (songs as WorldsendSongDTO[]).map(
-        (song, index): CachedWorldsendSong => ({
-          id: song.id,
-          sortOrder: index,
-          data: song,
-        })
+    await table.clear()
+    await table.bulkPut(
+      songs.map(
+        (song, index): CachedSongOf<TKind> => ({ id: song.id, sortOrder: index, data: song })
       )
     )
     await db.cacheMetadata.put({
