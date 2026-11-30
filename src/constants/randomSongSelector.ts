@@ -25,13 +25,15 @@ export const RANDOM_SONG_SELECTOR_DEFAULT_DIFFICULTIES: PlayerDataDifficulty[] =
   'ULTIMA',
 ]
 
-/** ランダム選曲で入力や倍率が無効な場合の表示文言。 */
+/** ランダム選曲を実行できない場合の表示文言。 */
 export const RANDOM_SONG_SELECTOR_VALIDATION = {
   invalidCountMessage: '曲数は1以上で入力してください。',
   invalidConstRangeMessage: 'レベル・譜面定数の範囲を確認してください。',
   invalidScoreRangeMessage: 'スコアの範囲を確認してください。',
   invalidWeightMessage:
     '出やすさは0以上の数値で入力してください。倍率の積や重み合計が大きすぎる場合は、倍率を小さくしてください。',
+  unavailableGoalMessage: '適用中の目標を確認できないため、選曲できません。',
+  unavailableRecordMessage: 'レコード情報を確認できないため、選曲できません。',
   invalidDrawRatePercentLabel: '-',
 } as const
 

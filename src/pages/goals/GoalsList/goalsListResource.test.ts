@@ -1,15 +1,25 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { clearAuthenticatedUser, setAuthenticatedUser } from '../../../stores/authSession'
 import { installFetchRecorder, loadTestModule } from '../../../test/setupTestEnvironment'
+
+const user = {
+  username: 'test-user',
+  account_type: 'PLAYER',
+  is_private: false,
+  last_score_update: null,
+} as const
 
 /**
  * 認証済みの目標一覧データ取得処理を読み込む。
  * @returns テスト対象のデータ取得モジュール。
  */
-const loadGoalsListResource = () =>
-  loadTestModule((cacheKey) => import(`./goalsListResource.ts?cache=${cacheKey}`), {
+const loadGoalsListResource = () => {
+  setAuthenticatedUser(user)
+  return loadTestModule((cacheKey) => import(`./goalsListResource.ts?cache=${cacheKey}`), {
     authenticate: true,
   })
+}
 
 /**
  * 目標一覧が利用するAPIの応答と呼び出し履歴を用意する。
@@ -124,4 +134,33 @@ test('認証切れでは認証エラー処理を実行して例外を投げる',
 
   // Then
   assert.equal(unauthorizedCalls, 1)
+})
+
+test('プロフィールの応答処理中にアカウントが変わると本人の目標を取得しない', async (t) => {
+  // Given: 旧アカウントのプロフィールを取得している。
+  t.after(clearAuthenticatedUser)
+  const calls = installFetchRecorder((input) => {
+    const path = new URL(String(input)).pathname
+    if (path === '/internal/me') return Response.json(user)
+    if (path === '/internal/users/test-user/profile') {
+      const profile = { player: null }
+      // fetchWithAuth が応答を返した後、本文を読むタイミングで切り替える。
+      return Object.assign(Response.json(profile), {
+        json: async () => {
+          setAuthenticatedUser({ ...user, username: 'another-user' })
+          return profile
+        },
+      })
+    }
+    throw new Error(`Unexpected request: ${path}`)
+  })
+  const { fetchGoalsListData } = await loadGoalsListResource()
+
+  // When: プロフィールの本文を読む途中でアカウントが変わる。
+  await assert.rejects(fetchGoalsListData(() => assert.fail('認証切れではない')), {
+    name: 'AbortError',
+  })
+
+  // Then: 旧アカウントの目標一覧用のリクエストは発行しない。
+  assert.equal(calls.length, 2)
 })

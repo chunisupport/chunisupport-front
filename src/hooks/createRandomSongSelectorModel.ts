@@ -200,7 +200,8 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
   const selectedGoal = createMemo(() =>
     selectableGoals().find((goal) => goal.id === selectedGoalId())
   )
-  const isGoalFilterActive = createMemo(() => selectedGoal() !== undefined)
+  /** @returns 目標を解決できるかに関わらず、適用中の目標IDがあれば true。 */
+  const isGoalFilterActive = () => selectedGoalId() !== null
 
   const hasMyFavoriteData = createMemo(() => options.favoriteSongIds() !== undefined)
 
@@ -239,7 +240,10 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
 
     return null
   })
+  /** @returns 通常の絞り込みで選曲できる譜面。必要なレコードの未取得時は空配列。 */
   const standardFilteredCandidates = createMemo(() => {
+    if (isRecordFilterActive() && !hasMyRecordData()) return []
+
     const basicFilteredCandidates = filterRandomSongCandidates(allCandidates(), {
       difficulties: selectedDifficulties(),
       genres: selectedGenres(),
@@ -272,13 +276,14 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
       }
     )
   })
+  /** @returns 適用中の条件を満たす譜面。適用中の目標を解決できない場合は空配列。 */
   const filteredCandidates = createMemo(() => {
+    if (!isGoalFilterActive()) return standardFilteredCandidates()
+
     const goal = selectedGoal()
     const goalData = options.goalData()
     const versions = options.versions()
-    if (!goal || !goalData || !versions || !hasMyRecordData()) {
-      return goal ? [] : standardFilteredCandidates()
-    }
+    if (!goal || !goalData || !versions || !hasMyRecordData()) return []
 
     return filterRandomSongCandidatesByGoal(
       allCandidates(),
@@ -294,7 +299,14 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
     candidates: standardFilteredCandidates,
     selectedDifficulties,
   })
+  /** @returns 選曲に必要なデータまたは入力のエラー。選曲可能な場合は null。 */
   const validationMessage = createMemo(() => {
+    if (isGoalFilterActive() && !selectedGoal()) {
+      return RANDOM_SONG_SELECTOR_VALIDATION.unavailableGoalMessage
+    }
+    if ((isGoalFilterActive() || isRecordFilterActive()) && !hasMyRecordData()) {
+      return RANDOM_SONG_SELECTOR_VALIDATION.unavailableRecordMessage
+    }
     if (parsedCount() === null) return RANDOM_SONG_SELECTOR_VALIDATION.invalidCountMessage
     if (isGoalFilterActive()) return null
     return (
@@ -438,7 +450,7 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
     },
     goal: {
       selectableGoals,
-      selectedGoalId: () => selectedGoal()?.id ?? null,
+      selectedGoalId,
       setSelectedGoalId,
       isGoalFilterActive,
     },

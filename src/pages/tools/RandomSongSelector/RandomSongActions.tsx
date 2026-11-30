@@ -14,13 +14,17 @@ type RandomSongActionsProps = {
 
 /**
  * 候補数と、抽選・条件クリアの操作を表示する。
- * @param props - 候補数、入力エラー、抽選と初期化の操作。
+ * @param props - 候補数、選曲を無効にする理由、抽選と初期化の操作。
  * @returns 候補数、選曲ボタン、初期化の確認ダイアログ。
  */
 export const RandomSongActions = (props: RandomSongActionsProps): JSX.Element => (
   <div>
     <Show when={props.validationMessage}>
-      {(message) => <p class="text-sm text-danger mb-1 text-right">{message()}</p>}
+      {(message) => (
+        <p role="status" class="text-sm text-danger mb-1 text-right">
+          {message()}
+        </p>
+      )}
     </Show>
     <div class="flex flex-wrap items-center gap-2 lg:justify-end">
       <p class="flex-1 text-sm text-text-muted">

@@ -61,14 +61,16 @@ Object.defineProperty(globalThis, 'sessionStorage', {
 const setup = ({ loaded = true, goals = [] } = {}) => createRoot((dispose) => {
   const [allSongs, setSongs] = createSignal(loaded ? songs : [])
   const [allVersions, setVersions] = createSignal(loaded ? versions : undefined)
+  const [recordData, setRecordData] = createSignal({ records, bestRecords: records })
+  const [goalData, setGoalData] = createSignal({ goals, options: { difficulties: [], genres: [] } })
   const model = createRandomSongSelectorModel({
     songs: allSongs,
     versions: allVersions,
-    recordData: () => ({ records, bestRecords: records }),
+    recordData,
     favoriteSongIds: () => new Set(['song-a']),
-    goalData: () => ({ goals, options: { difficulties: [], genres: [] } }),
+    goalData,
   })
-  return { model, setSongs, setVersions, dispose }
+  return { model, setSongs, setVersions, setRecordData, setGoalData, dispose }
 })
 ${script}
 `,
@@ -153,7 +155,7 @@ const goal = {
   achievement_params: { score: 1000000, count: 1 },
   attributes: {},
 }
-const { model, dispose } = setup({ goals: [goal] })
+const { model, setGoalData, dispose } = setup({ goals: [goal] })
 model.basic.setFavoriteOnly(true)
 model.weights.handleDifficultyWeightChange('MASTER', '-1')
 assert.deepEqual(model.filteredCandidates().map(createRandomSongCandidateKey), ['song-a:MASTER'])
@@ -166,10 +168,59 @@ model.handleDraw()
 assert.equal(model.validationMessage(), null)
 assert.deepEqual(model.results.results().map(createRandomSongCandidateKey), ['song-b:MASTER'])
 
-// 目標を解除すると、元の絞り込みと入力エラーが復帰する。
+// 再取得に失敗しても目標IDを保ち、直前の抽選結果を上書きしない。
+setGoalData(undefined)
+assert.equal(model.goal.selectedGoalId(), goal.id)
+assert.equal(model.goal.isGoalFilterActive(), true)
+assert.equal(model.validationMessage(), messages.unavailableGoalMessage)
+assert.deepEqual(model.filteredCandidates(), [])
+model.handleDraw()
+assert.deepEqual(model.results.results().map(createRandomSongCandidateKey), ['song-b:MASTER'])
+
+// 再取得に成功すると、目標条件で候補が復帰する。
+const options = { difficulties: [], genres: [] }
+setGoalData({ goals: [goal], options })
+assert.equal(model.validationMessage(), null)
+assert.deepEqual(model.filteredCandidates().map(createRandomSongCandidateKey), ['song-b:MASTER'])
+
+// 再取得した一覧に目標がなくても、明示的に解除するまで通常条件へ戻さない。
+setGoalData({ goals: [], options })
+assert.equal(model.validationMessage(), messages.unavailableGoalMessage)
+assert.deepEqual(model.filteredCandidates(), [])
 model.goal.setSelectedGoalId(null)
 assert.deepEqual(model.filteredCandidates().map(createRandomSongCandidateKey), ['song-a:MASTER'])
 assert.equal(model.validationMessage(), messages.invalidWeightMessage)
+dispose()
+`)
+})
+
+test('レコードを取得できない間は設定済みのレコード条件による抽選を停止する', async () => {
+  await runModelTest(`
+// Given: プレイ済みに絞って選曲している。
+const { model, setRecordData, dispose } = setup()
+model.record.setPlayStatus('played')
+const candidates = () => model.filteredCandidates().map(createRandomSongCandidateKey)
+assert.deepEqual(candidates(), ['song-a:MASTER'])
+model.handleDraw()
+
+// When: 再取得に失敗してレコードを利用できなくなる。
+setRecordData(undefined)
+model.handleDraw()
+
+// Then: 条件を維持し、結果を上書きせず、抽選できない理由を表示する。
+assert.equal(model.record.playStatus(), 'played')
+assert.equal(model.validationMessage(), messages.unavailableRecordMessage)
+assert.deepEqual(candidates(), [])
+assert.deepEqual(model.results.results().map(createRandomSongCandidateKey), ['song-a:MASTER'])
+
+// 再取得成功後は同じ条件の候補に戻る。条件を解除すればレコードなしでも選曲できる。
+setRecordData({ records, bestRecords: records })
+assert.equal(model.validationMessage(), null)
+assert.deepEqual(candidates(), ['song-a:MASTER'])
+setRecordData(undefined)
+model.record.setPlayStatus('all')
+assert.equal(model.validationMessage(), null)
+assert.deepEqual(candidates(), ['song-a:MASTER', 'song-b:MASTER'])
 dispose()
 `)
 })

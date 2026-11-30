@@ -41,6 +41,7 @@ export interface GoalsListData {
 /**
  * 目標一覧画面で必要なログインユーザー・目標・マスタ・レコード・未解禁曲設定をまとめて取得する。
  * プレイヤー未登録の場合はレコードと未解禁曲設定を取得せず、登録案内用の状態を返す。
+ * 取得中に認証アカウントが変わった場合は、旧ユーザーの目標一覧の取得を中断する。
  *
  * @param onUnauthorized - 認証切れを検出したときの遷移処理。
  * @returns 目標一覧画面で参照するデータ一式。
@@ -54,6 +55,9 @@ export const fetchGoalsListData = async (onUnauthorized: () => void): Promise<Go
   })
 
   const profile = await fetchUserProfileSummary(me.username)
+  if (getAuthenticatedUser()?.username !== me.username) {
+    throw new DOMException('認証アカウントが変更されました', 'AbortError')
+  }
 
   const [
     goalsResponse,
