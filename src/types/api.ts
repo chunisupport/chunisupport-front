@@ -140,6 +140,7 @@ export type ErrorCode =
   | 'token_expired'
   | 'missing_token'
   | 'recent_sign_in_required'
+  | 'last_admin_cannot_delete_account'
   // 権限
   | 'forbidden'
   | 'firebase_uid_already_linked'
@@ -260,6 +261,8 @@ export const errorMessages: Record<ErrorCode, string> = {
   token_expired: '認証トークンの有効期限が切れています',
   missing_token: '認証トークンが必要です',
   recent_sign_in_required: '再認証が必要です。もう一度ログインを行ってください',
+  last_admin_cannot_delete_account:
+    '最後の管理者は退会できません。「ユーザー管理」で別のユーザーを管理者にしてから退会してください。',
   forbidden: 'アクセス権限がありません',
   firebase_uid_already_linked: 'このアカウントはすでに別のユーザーに連携されています',
   firebase_account_unchanged: '現在と同じGoogleアカウントです',
