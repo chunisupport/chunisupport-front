@@ -237,13 +237,16 @@ export const deleteMyLockedSong = async (request: PlayerLockedSongRequest): Prom
  * 対象ユーザーのお気に入り楽曲一覧を取得する。
  *
  * @param username - 取得対象のユーザー名。
+ * @param signal - 呼び出し元から取得を中断するシグナル。
  * @returns お気に入り楽曲一覧。
  */
 export const fetchUserFavoriteSongs = async (
-  username: string
+  username: string,
+  signal?: AbortSignal
 ): Promise<PlayerFavoriteSongsResponse> => {
   const response = await fetchWithAuth(
-    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/favorite-songs`
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/favorite-songs`,
+    { signal }
   )
 
   return response.json()

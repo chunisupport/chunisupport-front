@@ -11,12 +11,16 @@ import {
   Show,
   Suspense,
 } from 'solid-js'
-import { addMyFavoriteSong, deleteMyFavoriteSong, fetchUserFavoriteSongs } from '../../../api/users'
+import { addMyFavoriteSong, deleteMyFavoriteSong } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { createRecordViewState } from '../../../hooks/createRecordViewState'
 import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
 import { fetchNameFolders } from '../../../queries/nameFolders'
-import { userLockedSongsQueryOptions } from '../../../queries/users'
+import {
+  invalidateOwnFavoriteSongsQuery,
+  userFavoriteSongsQueryOptions,
+  userLockedSongsQueryOptions,
+} from '../../../queries/users'
 import {
   readStandardRecordColumnsSetting,
   readStandardRecordFilterSetting,
@@ -110,6 +114,17 @@ const restoreInitialStandardRecordFilter = async (
 }
 
 /**
+ * 一括更新の全リクエストが完了するまで待つ。
+ * @param requests - 同時に送信した追加または削除のリクエスト。
+ * @returns 全件成功で解決し、失敗があれば最初のエラーで拒否するPromise。
+ */
+const saveFavoriteSongChanges = async (requests: readonly Promise<unknown>[]): Promise<void> => {
+  const results = await Promise.allSettled(requests)
+  const failure = results.find((result) => result.status === 'rejected')
+  if (failure) throw failure.reason
+}
+
+/**
  * 通常レコード一覧とフィルター操作 UI を表示する。
  *
  * @param props - 表示対象ユーザー名と通常レコードを含むレスポンス。
@@ -126,23 +141,16 @@ const UserRecord: Component<Props> = (props) => {
   const [sortSettingsOpen, setSortSettingsOpen] = createSignal(false)
   const [columnSettingsOpen, setColumnSettingsOpen] = createSignal(false)
   const [favoriteSongsOpen, setFavoriteSongsOpen] = createSignal(false)
-  const [favoriteSongsUnavailable, setFavoriteSongsUnavailable] = createSignal(false)
   const canManageFavoriteSongs = createMemo(
     () => authSession.status === 'authenticated' && authSession.user?.username === props.username
   )
-  const [favoriteSongs, { refetch: refetchFavoriteSongs }] = createResource(
-    () => props.username,
-    async (username) => {
-      try {
-        const response = await fetchUserFavoriteSongs(username)
-        setFavoriteSongsUnavailable(false)
-        return response
-      } catch {
-        setFavoriteSongsUnavailable(true)
-        return { items: [] }
-      }
-    }
+  const favoriteSongs = createQuery(() =>
+    userFavoriteSongsQueryOptions(
+      authSession.status === 'unknown' ? null : props.username,
+      authSession.user?.username ?? null
+    )
   )
+  const favoriteSongItems = () => (favoriteSongs.isError ? undefined : favoriteSongs.data?.items)
   const lockedSongs = createQuery(() =>
     userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
@@ -194,7 +202,7 @@ const UserRecord: Component<Props> = (props) => {
 
   const visibleColumns = createMemo(() => getVisibleColumns(visibleColumnIds()))
   const favoriteSongIds = createMemo<ReadonlySet<string>>(
-    () => new Set(favoriteSongs()?.items.map((item) => item.id) ?? [])
+    () => new Set(favoriteSongItems()?.map((item) => item.id) ?? [])
   )
   const lockedSongKeys = createMemo<ReadonlySet<string>>(
     () =>
@@ -225,7 +233,7 @@ const UserRecord: Component<Props> = (props) => {
   })
 
   createEffect(() => {
-    if (!favoriteSongsUnavailable() || !filters().favoriteSongsOnly) return
+    if (!favoriteSongs.isError || !filters().favoriteSongsOnly) return
     setFilters((current) => ({ ...current, favoriteSongsOnly: false }))
   })
 
@@ -256,7 +264,8 @@ const UserRecord: Component<Props> = (props) => {
    * @returns 保存と再取得の完了時に解決されるPromise。
    */
   const handleSaveFavoriteSongs = async (nextDisplayIds: string[]): Promise<void> => {
-    const currentItems = favoriteSongs()?.items
+    const username = props.username
+    const currentItems = favoriteSongItems()
     if (!currentItems) {
       throw new Error('お気に入り楽曲の読み込みが完了していません。')
     }
@@ -267,10 +276,10 @@ const UserRecord: Component<Props> = (props) => {
     const addedIds = [...nextIds].filter((id) => !currentIds.has(id))
 
     try {
-      await Promise.all(deletedIds.map(deleteMyFavoriteSong))
-      await Promise.all(addedIds.map((id) => addMyFavoriteSong({ id })))
+      await saveFavoriteSongChanges(deletedIds.map(deleteMyFavoriteSong))
+      await saveFavoriteSongChanges(addedIds.map((id) => addMyFavoriteSong({ id })))
     } finally {
-      await Promise.resolve(refetchFavoriteSongs()).catch(() => undefined)
+      await invalidateOwnFavoriteSongsQuery(username)
     }
   }
 
@@ -287,7 +296,7 @@ const UserRecord: Component<Props> = (props) => {
               masterData() &&
               versionData() &&
               ready() &&
-              (!filters().favoriteSongsOnly || (!favoriteSongs.loading && favoriteSongs())) &&
+              (!filters().favoriteSongsOnly || Boolean(favoriteSongItems())) &&
               (!filters().excludeLockedSongs || Boolean(lockedSongs.data))
             }
             fallback={<Loading />}
@@ -346,7 +355,7 @@ const UserRecord: Component<Props> = (props) => {
                 defaultFilter={defaultFilter()}
                 onOpenFavoriteSongs={() => setFavoriteSongsOpen(true)}
                 favoriteSongsDisabled={
-                  !canManageFavoriteSongs() || favoriteSongs.loading || favoriteSongsUnavailable()
+                  !canManageFavoriteSongs() || favoriteSongs.isPending || favoriteSongs.isError
                 }
                 lockedSongsDisabled={lockedSongs.isPending || lockedSongs.isError}
               />
@@ -365,14 +374,14 @@ const UserRecord: Component<Props> = (props) => {
                 onApply={applyVisibleColumns}
               />
 
-              <Show when={canManageFavoriteSongs() && allSongs() && favoriteSongs()}>
+              <Show when={canManageFavoriteSongs() && allSongs() && favoriteSongItems()}>
                 <FavoriteSongsDialog
                   open={favoriteSongsOpen()}
                   songs={allSongs()?.songs ?? []}
                   genres={masterData()?.genres ?? []}
                   versions={versionData()?.versions ?? []}
                   nameFolders={nameFolders() ?? []}
-                  favoriteSongs={favoriteSongs()?.items ?? []}
+                  favoriteSongs={favoriteSongItems() ?? []}
                   onOpenChange={setFavoriteSongsOpen}
                   onSave={handleSaveFavoriteSongs}
                 />

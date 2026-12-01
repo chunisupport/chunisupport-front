@@ -19,7 +19,12 @@ import { createLinkedAuthAccounts } from '../../hooks/createLinkedAuthAccounts'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { courseQueryKeys } from '../../queries/courses'
 import { invalidateFriendRankings } from '../../queries/friendRankings'
-import { removeUserRecordQuery, userQueryKeys } from '../../queries/users'
+import { removeOwnGoalsQuery } from '../../queries/goals'
+import {
+  removeFavoriteSongsQueriesForViewer,
+  removeUserRecordQuery,
+  userQueryKeys,
+} from '../../queries/users'
 import { clearCachedUserApiResponses } from '../../repositories/userApiCacheRepository'
 import { authSession, setAuthenticatedUser } from '../../stores/authSession'
 import { findLinkedAuthAccount } from '../../usecases/auth/authProviders'
@@ -112,6 +117,8 @@ const Settings = () => {
     await clearCachedUserApiResponses().catch(() => undefined)
     if (username) {
       removeUserRecordQuery(queryClient, username)
+      removeFavoriteSongsQueriesForViewer(queryClient, username)
+      removeOwnGoalsQuery(queryClient, username)
       queryClient.removeQueries({ queryKey: courseQueryKeys.user(username) })
       queryClient.removeQueries({ queryKey: userQueryKeys.rating(username), exact: true })
     }
