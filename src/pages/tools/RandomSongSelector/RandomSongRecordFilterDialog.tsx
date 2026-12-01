@@ -21,11 +21,13 @@ type RandomSongRecordFilterDialogProps = {
   model: RandomSongSelectorModel['record']
   disabled: boolean
   loadFailed: boolean
+  /** 閉じるときにトリガーへ戻れない場合のフォーカス復帰。 */
+  onCloseAutoFocus: (event: Event) => void
 }
 
 /**
  * レコード条件の設定と解除を表示する。解除はレコードを利用できない間も行える。
- * @param props - レコード条件の状態と、利用可否・取得エラー。
+ * @param props - レコード条件、利用可否、取得エラーとフォーカス復帰。
  * @returns レコード条件のボタンとダイアログ。
  */
 export const RandomSongRecordFilterDialog = (
@@ -37,6 +39,7 @@ export const RandomSongRecordFilterDialog = (
     <AppDialog
       open={open()}
       onOpenChange={setOpen}
+      onCloseAutoFocus={props.onCloseAutoFocus}
       placement="viewport"
       size="2xl"
       height="viewportCap"

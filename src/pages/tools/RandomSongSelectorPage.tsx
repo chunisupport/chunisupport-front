@@ -43,6 +43,29 @@ const RandomSongSelectorPage = (): JSX.Element => {
 
   onMount(ensureSongsLoaded)
 
+  let resetButton: HTMLButtonElement | undefined
+
+  /** @returns レコード条件を設定・解除するダイアログを開けない場合は true。 */
+  const isRecordFilterDisabled = (): boolean =>
+    model.goal.isGoalFilterActive() ||
+    (userData.isUnavailable() && !model.record.isRecordFilterActive())
+
+  /** @returns 目標を適用・解除するダイアログを開けない場合は true。 */
+  const isGoalFilterDisabled = (): boolean =>
+    userData.isUnavailable() && !model.goal.isGoalFilterActive()
+
+  /**
+   * ダイアログのトリガーが無効な場合は、操作欄のクリアボタンへフォーカスを移す。
+   * @param event - ダイアログを閉じた後のフォーカス復帰イベント。
+   * @param triggerDisabled - 復帰時点でトリガーが無効かどうか。
+   * @returns なし。
+   */
+  const restoreActionFocus = (event: Event, triggerDisabled: boolean): void => {
+    if (!triggerDisabled || !resetButton?.isConnected) return
+    event.preventDefault()
+    resetButton.focus()
+  }
+
   /** @returns 目標の選択に必要なデータの取得エラー。 */
   const goalError = (): string | undefined => {
     if (userData.goalLoadFailed()) return RANDOM_SONG_SELECTOR_COPY.goalFilterFetchErrorMessage
@@ -85,18 +108,21 @@ const RandomSongSelectorPage = (): JSX.Element => {
                   <div class="flex flex-wrap gap-2 shrink-0 justify-end lg:justify-start">
                     <RandomSongRecordFilterDialog
                       model={model.record}
-                      disabled={
-                        model.goal.isGoalFilterActive() ||
-                        (userData.isUnavailable() && !model.record.isRecordFilterActive())
-                      }
+                      disabled={isRecordFilterDisabled()}
                       loadFailed={userData.recordLoadFailed()}
+                      onCloseAutoFocus={(event) =>
+                        restoreActionFocus(event, isRecordFilterDisabled())
+                      }
                     />
                     <RandomSongGoalDialog
                       goals={model.goal.selectableGoals()}
                       selectedGoalId={model.goal.selectedGoalId()}
                       loading={userData.isGoalLoading()}
-                      disabled={userData.isUnavailable() && !model.goal.isGoalFilterActive()}
+                      disabled={isGoalFilterDisabled()}
                       error={goalError()}
+                      onCloseAutoFocus={(event) =>
+                        restoreActionFocus(event, isGoalFilterDisabled())
+                      }
                       onApply={model.goal.setSelectedGoalId}
                     />
                     <RandomSongWeightDialog
@@ -109,6 +135,9 @@ const RandomSongSelectorPage = (): JSX.Element => {
                     candidateCount={model.filteredCandidates().length}
                     onReset={model.handleReset}
                     onDraw={model.handleDraw}
+                    resetButtonRef={(element) => {
+                      resetButton = element
+                    }}
                   />
                 </div>
               </form>

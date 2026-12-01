@@ -10,11 +10,13 @@ type RandomSongActionsProps = {
   candidateCount: number
   onReset: () => void
   onDraw: () => void
+  /** ダイアログを閉じた後のフォーカス先にも使うクリアボタン。 */
+  resetButtonRef: (element: HTMLButtonElement) => void
 }
 
 /**
  * 候補数と、抽選・条件クリアの操作を表示する。
- * @param props - 候補数、選曲を無効にする理由、抽選と初期化の操作。
+ * @param props - 候補数、選曲の制限理由、各操作とクリアボタンの参照。
  * @returns 候補数、選曲ボタン、初期化の確認ダイアログ。
  */
 export const RandomSongActions = (props: RandomSongActionsProps): JSX.Element => (
@@ -38,6 +40,7 @@ export const RandomSongActions = (props: RandomSongActionsProps): JSX.Element =>
         <AlertDialog.Trigger
           as="button"
           type="button"
+          ref={props.resetButtonRef}
           class={getAppButtonClass({
             variant: 'dangerOutline',
             class: 'min-h-10 rounded-md',
