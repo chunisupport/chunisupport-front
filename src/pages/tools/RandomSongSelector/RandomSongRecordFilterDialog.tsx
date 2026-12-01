@@ -49,12 +49,16 @@ export const RandomSongRecordFilterDialog = (
           <Show when={props.model.isRecordFilterActive()}>
             <Dialog.CloseButton
               class={getAppButtonClass({ variant: 'secondary' })}
+              aria-label={RANDOM_SONG_SELECTOR_COPY.clearRecordFiltersLabel}
               onClick={props.model.clearRecordFilters}
             >
               {RANDOM_SONG_SELECTOR_COPY.clearRecordFiltersLabel}
             </Dialog.CloseButton>
           </Show>
-          <Dialog.CloseButton class={getAppButtonClass({ variant: 'secondary' })}>
+          <Dialog.CloseButton
+            class={getAppButtonClass({ variant: 'secondary' })}
+            aria-label={RANDOM_SONG_SELECTOR_COPY.closeButtonLabel}
+          >
             {RANDOM_SONG_SELECTOR_COPY.closeButtonLabel}
           </Dialog.CloseButton>
         </div>
