@@ -24,7 +24,7 @@ type RandomSongRecordFilterDialogProps = {
 }
 
 /**
- * プレイ状況・ベスト枠・スコア・ランプによる絞り込み設定を表示する。
+ * レコード条件の設定と解除を表示する。解除はレコードを利用できない間も行える。
  * @param props - レコード条件の状態と、利用可否・取得エラー。
  * @returns レコード条件のボタンとダイアログ。
  */
@@ -45,7 +45,15 @@ export const RandomSongRecordFilterDialog = (
       bodyClass="mt-4 pr-1 sm:max-h-[65dvh] sm:flex-none"
       title={RANDOM_SONG_SELECTOR_COPY.recordFilterSettingsLabel}
       footer={
-        <div class="mt-4 flex justify-end">
+        <div class="mt-4 flex flex-wrap justify-end gap-2">
+          <Show when={props.model.isRecordFilterActive()}>
+            <Dialog.CloseButton
+              class={getAppButtonClass({ variant: 'secondary' })}
+              onClick={props.model.clearRecordFilters}
+            >
+              {RANDOM_SONG_SELECTOR_COPY.clearRecordFiltersLabel}
+            </Dialog.CloseButton>
+          </Show>
           <Dialog.CloseButton class={getAppButtonClass({ variant: 'secondary' })}>
             {RANDOM_SONG_SELECTOR_COPY.closeButtonLabel}
           </Dialog.CloseButton>

@@ -20,7 +20,7 @@ import { RANDOM_SONG_SELECTOR_COPY } from './randomSongSelector.constants'
 
 /**
  * ランダム選曲のルートに楽曲・本人データと条件設定・結果表示を組み合わせる。
- * 本人データが使えなくなっても、適用中の目標は選択ダイアログから解除できる。
+ * 本人データが使えなくなっても、適用中の目標やレコード条件は各ダイアログから解除できる。
  * @returns 条件フォームとランダム選曲結果。
  */
 const RandomSongSelectorPage = (): JSX.Element => {
@@ -85,7 +85,10 @@ const RandomSongSelectorPage = (): JSX.Element => {
                   <div class="flex flex-wrap gap-2 shrink-0 justify-end lg:justify-start">
                     <RandomSongRecordFilterDialog
                       model={model.record}
-                      disabled={model.goal.isGoalFilterActive() || userData.isUnavailable()}
+                      disabled={
+                        model.goal.isGoalFilterActive() ||
+                        (userData.isUnavailable() && !model.record.isRecordFilterActive())
+                      }
                       loadFailed={userData.recordLoadFailed()}
                     />
                     <RandomSongGoalDialog

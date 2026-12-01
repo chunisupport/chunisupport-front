@@ -44,6 +44,7 @@ export const RANDOM_SONG_SELECTOR_COPY = {
   nameFolderLabel: '楽曲名順',
   advancedSettingsLabel: '高度な設定',
   recordFilterSettingsLabel: '自分のレコードで絞る',
+  clearRecordFiltersLabel: 'レコード条件を解除',
   drawRateLabel: RANDOM_SONG_SELECTOR_FIELD_LABELS.drawRate,
   drawRatePercentLabel: '確率',
   mixedWeightPlaceholder: '個別設定',

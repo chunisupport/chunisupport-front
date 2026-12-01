@@ -22,6 +22,7 @@ const runModelTest = async (script: string): Promise<void> => {
 import assert from 'node:assert/strict'
 import { createRoot, createSignal } from 'solid-js'
 import {
+  RANDOM_SONG_LAMP_VALUES,
   RANDOM_SONG_RESULTS_STORAGE_KEY as storageKey,
   RANDOM_SONG_SELECTOR_VALIDATION as messages,
 } from './src/constants/randomSongSelector.ts'
@@ -198,6 +199,9 @@ test('レコードを取得できない間は設定済みのレコード条件�
   await runModelTest(`
 // Given: プレイ済みに絞って選曲している。
 const { model, setRecordData, dispose } = setup()
+model.basic.setCount('1')
+model.weights.handleDifficultyWeightChange('MASTER', '2')
+model.results.setShowRecord(false)
 model.record.setPlayStatus('played')
 const candidates = () => model.filteredCandidates().map(createRandomSongCandidateKey)
 assert.deepEqual(candidates(), ['song-a:MASTER'])
@@ -213,14 +217,32 @@ assert.equal(model.validationMessage(), messages.unavailableRecordMessage)
 assert.deepEqual(candidates(), [])
 assert.deepEqual(model.results.results().map(createRandomSongCandidateKey), ['song-a:MASTER'])
 
-// 再取得成功後は同じ条件の候補に戻る。条件を解除すればレコードなしでも選曲できる。
+// 再取得成功後は同じ条件の候補に戻る。
 setRecordData({ records, bestRecords: records })
 assert.equal(model.validationMessage(), null)
 assert.deepEqual(candidates(), ['song-a:MASTER'])
+
+// 利用不可のままレコード条件だけを解除すると、他の設定と直前の選曲結果が残る。
+model.record.setBestFrame('only')
+model.record.setMinScore('900000')
+model.record.setMaxScore('1000000')
+model.record.setSelectedLamps([])
 setRecordData(undefined)
-model.record.setPlayStatus('all')
+model.record.clearRecordFilters()
+assert.equal(model.record.playStatus(), 'all')
+assert.equal(model.record.bestFrame(), 'all')
+assert.equal(model.record.minScore(), '')
+assert.equal(model.record.maxScore(), '')
+assert.deepEqual(model.record.selectedLamps(), RANDOM_SONG_LAMP_VALUES)
+assert.equal(model.record.isRecordFilterActive(), false)
 assert.equal(model.validationMessage(), null)
 assert.deepEqual(candidates(), ['song-a:MASTER', 'song-b:MASTER'])
+assert.equal(model.basic.count(), '1')
+assert.equal(model.weights.difficultyWeights().MASTER, '2')
+assert.deepEqual(model.results.results().map(createRandomSongCandidateKey), ['song-a:MASTER'])
+assert.equal(stored.get(storageKey), '["song-a:MASTER"]')
+setRecordData({ records, bestRecords: records })
+assert.equal(model.results.shouldShowRecord(), false)
 dispose()
 `)
 })

@@ -367,6 +367,20 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
   }
 
   /**
+   * プレイ状況、ベスト枠、スコア、ランプの条件を初期状態へ戻す。
+   * @returns なし。
+   */
+  const clearRecordFilters = (): void => {
+    batch(() => {
+      setPlayStatus('all')
+      setBestFrame('all')
+      setMinScore(RANDOM_SONG_SELECTOR_DEFAULTS.minScore)
+      setMaxScore(RANDOM_SONG_SELECTOR_DEFAULTS.maxScore)
+      setSelectedLamps([...RANDOM_SONG_LAMP_VALUES])
+    })
+  }
+
+  /**
    * 条件を初期状態へ戻す。
    *
    * @returns なし。
@@ -377,13 +391,9 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
       const fullRange = createFullChartConstRange()
       setConstSelection({ constFilterMode: 'level', constRange: fullRange })
       constRangeDraft.sync(fullRange)
-      setMinScore(RANDOM_SONG_SELECTOR_DEFAULTS.minScore)
-      setMaxScore(RANDOM_SONG_SELECTOR_DEFAULTS.maxScore)
+      clearRecordFilters()
       setShowRecord(RANDOM_SONG_SELECTOR_DEFAULTS.showRecord)
       setFavoriteOnly(RANDOM_SONG_SELECTOR_DEFAULTS.favoriteOnly)
-      setPlayStatus('all')
-      setBestFrame('all')
-      setSelectedLamps([...RANDOM_SONG_LAMP_VALUES])
       setSelectedDifficulties([...RANDOM_SONG_SELECTOR_DEFAULT_DIFFICULTIES])
       setSelectedGenres(genreOptions())
       setSelectedVersions(null)
@@ -434,6 +444,7 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
       constRangeError,
     },
     record: {
+      clearRecordFilters,
       isRecordFilterActive,
       hasMyRecordData,
       playStatus,
