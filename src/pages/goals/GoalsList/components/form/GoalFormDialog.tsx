@@ -109,19 +109,6 @@ const GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS = {
   overpower_percent: '対象譜面のOVER POWER達成率を目標にします。',
 } as const satisfies Record<GoalAchievementType, string>
 
-const GOAL_ACHIEVEMENT_TYPES = [
-  'rank_count',
-  'score_count',
-  'rating_count',
-  'avg_score',
-  'hardlamp_count',
-  'combolamp_count',
-  'fullchain_count',
-  'rainbow_count',
-  'total_score',
-  'overpower_value',
-  'overpower_percent',
-] as const satisfies readonly GoalAchievementType[]
 const MAX_OVERPOWER_PERCENT = 100
 
 /**
@@ -131,7 +118,7 @@ const MAX_OVERPOWER_PERCENT = 100
  * @returns 目標種別として定義済みの値ならtrue。
  */
 const isGoalAchievementType = (value: string): value is GoalAchievementType =>
-  GOAL_ACHIEVEMENT_TYPES.includes(value as GoalAchievementType)
+  Object.hasOwn(GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS, value)
 
 /**
  * 目標の作成・編集に使う入力ダイアログを表示する。

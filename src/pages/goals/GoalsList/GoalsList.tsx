@@ -79,7 +79,7 @@ const GoalsList: Component = () => {
   const [selectedGroupId, setSelectedGroupId] = createSignal<number | null>(null)
   const [groupDisplayMode, setGroupDisplayMode] = createSignal<GoalGroupDisplayMode>('horizontal')
 
-  const [resource, { mutate: mutateResource }] = createResource(
+  const [resource] = createResource(
     () => refreshKey(),
     async () => fetchGoalsListData(() => navigate('/login', { replace: true }))
   )
@@ -203,10 +203,8 @@ const GoalsList: Component = () => {
 
     setCopyingGoal(goal)
     try {
-      const copiedGoal = await copyGoalRequest(goal)
-      mutateResource((currentData) =>
-        currentData ? { ...currentData, goals: [...currentData.goals, copiedGoal] } : currentData
-      )
+      await copyGoalRequest(goal)
+      setRefreshKey((prev) => prev + 1)
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, GOAL_COPY_ERROR_MESSAGE))
     } finally {
