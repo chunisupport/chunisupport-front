@@ -52,8 +52,6 @@ interface GoalsListContentProps {
   groupViews: readonly GoalGroupView[]
   /** 現在選択中のグループ表示形式 */
   groupDisplayMode: GoalGroupDisplayMode
-  /** 一覧操作に紐づくエラーメッセージ */
-  actionError: string
   /** 目標作成を開始する処理 */
   onCreate: () => void
   /** グループ管理を開始する処理 */
@@ -597,12 +595,6 @@ export const GoalsListContent: Component<GoalsListContentProps> = (props) => {
         <Show when={props.goalsCount >= GOALS_LIMIT}>
           <p class="rounded border border-warning-border bg-warning-bg px-3 py-2 text-sm text-score-rank-c-text">
             {GOALS_LIMIT_REACHED_MESSAGE}
-          </p>
-        </Show>
-
-        <Show when={props.actionError}>
-          <p class="rounded border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger">
-            {props.actionError}
           </p>
         </Show>
 
