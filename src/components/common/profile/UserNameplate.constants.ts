@@ -7,6 +7,7 @@ export const USER_NAMEPLATE_WIDTH_CLASS = `mx-auto w-[calc(100%-2rem)] ${USER_NA
 /** プロフィールカードの指標表示で使用するラベル */
 export const USER_NAMEPLATE_METRIC_LABELS = {
   rating: 'RATING',
+  ratingRank: 'RATING RANK',
   best: 'BEST',
   new: 'NEW',
   overPower: 'OVER POWER',

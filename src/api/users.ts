@@ -15,6 +15,7 @@ import type {
   UserDTO,
   UserProfileDTO,
   UserRatingDTO,
+  UserRatingRankDTO,
   UserRecordDTO,
   UserStandardSongRecordDTO,
   UserUpdatedAtResponseDTO,
@@ -33,6 +34,24 @@ export const fetchUserProfileSummary = async (username: string): Promise<UserPro
     `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/profile`
   )
 
+  return response.json()
+}
+
+/**
+ * 閲覧可能なプロフィールの計算レート順位を取得する。
+ *
+ * @param username - 対象ユーザーの公開ユーザー名。
+ * @param signal - リクエストの中断シグナル。
+ * @returns 計算レート順位。未計算の場合は null を含む。
+ */
+export const fetchUserRatingRank = async (
+  username: string,
+  signal: AbortSignal
+): Promise<UserRatingRankDTO> => {
+  const response = await fetchWithAuth(
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/profile/rating-rank`,
+    { signal, redirectOnUnauthorized: false }
+  )
   return response.json()
 }
 

@@ -1,6 +1,7 @@
 import { Button } from '@kobalte/core/button'
 import { Tooltip } from '@kobalte/core/tooltip'
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import ChartColumnIncreasing from 'lucide-solid/icons/chart-column-increasing'
 import {
   type Component,
@@ -13,8 +14,10 @@ import {
   onMount,
   Show,
 } from 'solid-js'
+import { fetchUserRatingRank } from '../../../api/users'
 import { HONOR_TYPE_CLASS_NAMES } from '../../../constants/honors'
 import { getPossessionClassName } from '../../../constants/possession'
+import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import type {
   HonorDTO,
@@ -25,6 +28,7 @@ import type {
 } from '../../../types/api'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../../utils/overPowerFormat'
 import { normalizePossessionName } from '../../../utils/possession'
+import { formatRankingOrdinal } from '../../../utils/rankingPosition'
 import { formatNullablePlayerRating } from '../../../utils/ratingFormat'
 import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../../../utils/theoreticalOverPowerTarget'
 import {
@@ -56,6 +60,8 @@ type Props = {
   playerInfo: PlayerDTO
   honors: HonorDTO[]
   rating: UserRatingDTO
+  /** 順位を取得する公開ユーザー名。プレビューでは省略する。 */
+  ratingRankUsername?: string
   /** RATING・OVER POWER・OP%履歴ページへのリンク先。省略時は履歴ボタンを表示しない */
   historyHref?: string
   /** 通常譜面レコード。未取得時はOVER POWER値・達成率の定数未判明判定を行わない */
@@ -240,6 +246,22 @@ export const UserNameplate: Component<Props> = (props) => {
   const possessionName = createMemo(
     () => props.possessionName ?? normalizePossessionName(props.playerInfo.possession)
   )
+  /** 順位の表示と取得を、ログイン中の編集者・管理者に限定する。 */
+  const canViewRatingRank = (): boolean => {
+    const role = authSession.user?.account_type
+    return authSession.status === 'authenticated' && (role === 'EDITOR' || role === 'ADMIN')
+  }
+  const ratingRankQuery = createQuery(() => {
+    const username = props.ratingRankUsername ?? ''
+    const viewer = authSession.user?.username ?? null
+    const status = authSession.status
+    return {
+      queryKey: ['user-rating-rank', username, status, viewer],
+      queryFn: ({ signal }) => fetchUserRatingRank(username, signal),
+      enabled: username !== '' && canViewRatingRank(),
+      gcTime: 0,
+    }
+  })
   const playerRatingText = createMemo(() => formatNullablePlayerRating(props.rating.rating))
   const bestRatingText = createMemo(() => formatNullablePlayerRating(props.rating.best_average))
   const newRatingText = createMemo(() => formatNullablePlayerRating(props.rating.new_average))
@@ -384,6 +406,20 @@ export const UserNameplate: Component<Props> = (props) => {
                 />
               </span>
             </dd>
+            <Show
+              when={
+                canViewRatingRank() && ratingRankQuery.isSuccess && ratingRankQuery.data.rating_rank
+              }
+            >
+              {(rank) => (
+                <dd class="-mt-1 font-jost text-sm leading-none" lang="en">
+                  <span class="text-xs font-medium">
+                    {USER_NAMEPLATE_METRIC_LABELS.ratingRank}:
+                  </span>{' '}
+                  <span class="font-semibold">{formatRankingOrdinal(rank())}</span>
+                </dd>
+              )}
+            </Show>
           </div>
           <div classList={{ 'pr-20': !!props.historyHref }}>
             <dt class="text-sm font-medium leading-tight">

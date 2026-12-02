@@ -419,6 +419,7 @@ export const UserProfileView: Component<Props> = (props) => {
           playerInfo={playerInfo()}
           honors={honors()}
           rating={props.profile.rating}
+          ratingRankUsername={props.username}
           historyHref={buildUserStatsPagePath(props.username)}
           records={recordProfile()?.record.standard}
           footer={

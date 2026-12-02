@@ -1420,6 +1420,11 @@ export interface SkippedRecord {
   details: string
 }
 
+/** 保存済みの計算レート順位。未連携・未計算なら null。 */
+export interface UserRatingRankDTO {
+  rating_rank: number | null
+}
+
 export interface UserProfileDTO {
   username: string
   player: PlayerDTO | null

@@ -124,6 +124,7 @@ export const LandingProfileCard = (props: { username: string }) => {
                 playerInfo={data().player}
                 honors={data().player.honors}
                 rating={data().rating}
+                ratingRankUsername={props.username}
                 widthClass="w-full"
                 footer={<div class={USER_NAMEPLATE_FOOTER_CLASS}>{myPageLink()}</div>}
               />
