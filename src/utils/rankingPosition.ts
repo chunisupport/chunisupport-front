@@ -1,3 +1,19 @@
+const ENGLISH_ORDINAL_RULES = new Intl.PluralRules('en', { type: 'ordinal' })
+const ENGLISH_ORDINAL_SUFFIXES: Partial<Record<Intl.LDMLPluralRule, string>> = {
+  one: 'st',
+  two: 'nd',
+  few: 'rd',
+}
+
+/**
+ * 順位を英語の序数表記にする。
+ *
+ * @param rank - 1始まりの順位。
+ * @returns 3rd や 24th などの文字列。
+ */
+export const formatRankingOrdinal = (rank: number): string =>
+  `${rank.toLocaleString('en-US')}${ENGLISH_ORDINAL_SUFFIXES[ENGLISH_ORDINAL_RULES.select(rank)] ?? 'th'}`
+
 /** 上位順位に共通で適用するメダル色クラス */
 const RANKING_MEDAL_CLASS: Readonly<Record<number, string>> = {
   1: 'bg-ranking-gold-bg text-ranking-medal-text',
