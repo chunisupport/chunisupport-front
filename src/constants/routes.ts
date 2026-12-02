@@ -17,6 +17,8 @@ export const APP_ANNOUNCEMENTS_PATH = '/announcements'
 export const TOOLS_PATH = '/tools'
 /** ログイン本人の計算レート近傍順位を表示するパス。 */
 export const RATING_RANK_PATH = `${TOOLS_PATH}/rating-rank`
+/** ログイン本人の計算OVER POWER近傍順位を表示するパス。 */
+export const OVER_POWER_RANK_PATH = `${TOOLS_PATH}/overpower-rank`
 /** 全譜面レコード統計画面のパス */
 export const CHART_STATS_PATH = `${TOOLS_PATH}/chart-stats`
 /** フレンド画面のパス */

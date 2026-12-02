@@ -4,6 +4,7 @@ import type {
   AdminUserListResponse,
   AdminUserPermissionsResponse,
   AdminUserStatisticsResponse,
+  MyOverPowerNeighborsDTO,
   MyRatingNeighborsDTO,
   PlayerFavoriteSongRequest,
   PlayerFavoriteSongsResponse,
@@ -22,6 +23,7 @@ import type {
   UserUpdatedAtResponseDTO,
   UserWorldsendSongRecordDTO,
 } from '../types/api'
+import { isNotFoundApiError } from '../utils/apiError'
 import { fetchWithAuth } from './fetchWithAuth'
 
 type FetchMeOptions = {
@@ -39,11 +41,11 @@ export const fetchUserProfileSummary = async (username: string): Promise<UserPro
 }
 
 /**
- * 閲覧可能なプロフィールの計算レート順位を取得する。
+ * 閲覧可能なプロフィールの計算レート順位と計算OVER POWER順位を取得する。
  *
  * @param username - 対象ユーザーの公開ユーザー名。
  * @param signal - リクエストの中断シグナル。
- * @returns 計算レート順位。未計算の場合は null を含む。
+ * @returns 計算値の順位。未計算の場合は null を含む。
  */
 export const fetchUserRatingRank = async (
   username: string,
@@ -68,6 +70,29 @@ export const fetchMyRatingNeighbors = async (
     requireAuthentication: true,
     signal,
   })
+  return response.json()
+}
+
+/**
+ * ログイン本人の計算OVER POWER順位と、その前後の行を取得する。
+ * @param signal - リクエストの中断シグナル。
+ * @returns 本人と前後のプレイヤー。旧APIでは null。
+ */
+export const fetchMyOverPowerNeighbors = async (
+  signal: AbortSignal
+): Promise<MyOverPowerNeighborsDTO | null> => {
+  const response = await fetchWithAuth(`${API_BASE_URL}/internal/me/overpower-rank/neighbors`, {
+    requireAuthentication: true,
+    signal,
+  }).catch((error: unknown) => {
+    if (isNotFoundApiError(error)) return null
+    throw error
+  })
+
+  // 旧APIへの配信経路がSPAのHTMLにフォールバックする場合も、準備中として扱う。
+  if (response === null || response.headers.get('content-type')?.includes('text/html')) {
+    return null
+  }
   return response.json()
 }
 

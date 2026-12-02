@@ -11,6 +11,7 @@ export const USER_NAMEPLATE_METRIC_LABELS = {
   best: 'BEST',
   new: 'NEW',
   overPower: 'OVER POWER',
+  overPowerRank: 'OP RANK',
 } as const
 
 /** プロフィールカード下部に差し込む内容とその上の区切り線に使うスタイル */

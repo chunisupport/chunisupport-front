@@ -2,6 +2,7 @@ import { type QueryClient, queryOptions } from '@tanstack/solid-query'
 import { fetchRecentPlayerDataUpdates } from '../api/register-data'
 import { fetchUserComment } from '../api/userComment'
 import {
+  fetchMyOverPowerNeighbors,
   fetchMyRatingNeighbors,
   fetchUserFavoriteSongs,
   fetchUserLockedSongs,
@@ -59,6 +60,9 @@ export const userQueryKeys = {
   lockedSongs: (username: string) => ['users', username, 'locked-songs'] as const,
   /** 本人の近傍順位をアカウントごとに分けるキー。 */
   ratingNeighbors: (username: string) => ['users', username, 'rating-rank-neighbors'] as const,
+  /** 本人の計算OVER POWER近傍順位をアカウントごとに分けるキー。 */
+  overPowerNeighbors: (username: string) =>
+    ['users', username, 'overpower-rank-neighbors'] as const,
   /** 本人のスコア更新履歴。 */
   recentUpdates: (username?: string) => ['users', username ?? '', 'recent-score-updates'] as const,
 }
@@ -66,12 +70,17 @@ export const userQueryKeys = {
 /**
  * 本人のページ内でだけ近傍順位を取得し、画面を離れたら破棄する。
  * @param username - ログイン本人のユーザー名。
+ * @param metric - 順位を取得する指標。
  * @returns 近傍順位を取得するquery options。
  */
-export const myRatingNeighborsQueryOptions = (username: string) =>
+export const myRankNeighborsQueryOptions = (username: string, metric: 'rating' | 'overpower') =>
   queryOptions({
-    queryKey: userQueryKeys.ratingNeighbors(username),
-    queryFn: ({ signal }) => fetchMyRatingNeighbors(signal),
+    queryKey:
+      metric === 'overpower'
+        ? userQueryKeys.overPowerNeighbors(username)
+        : userQueryKeys.ratingNeighbors(username),
+    queryFn: ({ signal }) =>
+      metric === 'overpower' ? fetchMyOverPowerNeighbors(signal) : fetchMyRatingNeighbors(signal),
     gcTime: 0,
     retry: false,
   })
