@@ -876,7 +876,10 @@ const App = () => {
         path={PLAYER_RANK_PATH}
         component={withNavBar(withAuth(withRouteLoadBoundary(PlayerRankPage)))}
       />
-      <Route path={LEGACY_RATING_RANK_PATH} component={() => <Navigate href={PLAYER_RANK_PATH} />} />
+      <Route
+        path={LEGACY_RATING_RANK_PATH}
+        component={() => <Navigate href={PLAYER_RANK_PATH} />}
+      />
       <Route
         path={LEGACY_OVER_POWER_RANK_PATH}
         component={() => <Navigate href={`${PLAYER_RANK_PATH}?metric=overpower`} />}

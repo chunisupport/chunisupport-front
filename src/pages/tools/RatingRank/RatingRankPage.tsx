@@ -95,10 +95,7 @@ const RankMetricCells = (props: RankMetricCellsProps) => {
               value={row().best_average}
               ownValue={ownRating()?.best_average ?? null}
             />
-            <RankValueCell
-              value={row().new_average}
-              ownValue={ownRating()?.new_average ?? null}
-            />
+            <RankValueCell value={row().new_average} ownValue={ownRating()?.new_average ?? null} />
           </>
         )}
       </Show>
@@ -114,7 +111,8 @@ const RankMetricCells = (props: RankMetricCellsProps) => {
 const PlayerRankPanel = (props: RankPanelProps) => {
   const isOverPower = () => props.metric === 'overpower'
   const neighbors = createQuery(() => myRankNeighborsQueryOptions(props.username, props.metric))
-  const title = () => isOverPower() ? PLAYER_RANK_COPY.overPowerTitle : PLAYER_RANK_COPY.ratingTitle
+  const title = () =>
+    isOverPower() ? PLAYER_RANK_COPY.overPowerTitle : PLAYER_RANK_COPY.ratingTitle
 
   return (
     <Switch>
@@ -232,7 +230,8 @@ const PlayerRankPanel = (props: RankPanelProps) => {
  */
 const PlayerRank = (props: Props) => {
   const [searchParams, setSearchParams] = useSearchParams<{ metric?: string }>()
-  const metric = (): PlayerRankMetric => searchParams.metric === 'overpower' ? 'overpower' : 'rating'
+  const metric = (): PlayerRankMetric =>
+    searchParams.metric === 'overpower' ? 'overpower' : 'rating'
   useDocumentTitle(() => `${props.username} | ${PLAYER_RANK_COPY.title}`)
 
   return (
