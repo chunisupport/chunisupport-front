@@ -26,6 +26,7 @@ const announcement = (overrides: Partial<AppAnnouncementDTO>): AppAnnouncementDT
   expires_at: '2026-12-01T00:00:00+09:00',
   revision: 1,
   pinned: false,
+  auto_popup: false,
   ...overrides,
 })
 
