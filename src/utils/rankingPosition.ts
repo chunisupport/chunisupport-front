@@ -6,13 +6,13 @@ const ENGLISH_ORDINAL_SUFFIXES: Partial<Record<Intl.LDMLPluralRule, string>> = {
 }
 
 /**
- * 順位を英語の序数表記にする。
+ * 英語の順位表記に付ける序数の接尾辞を返す。
  *
  * @param rank - 1始まりの順位。
- * @returns 3rd や 24th などの文字列。
+ * @returns st、nd、rd、th のいずれか。
  */
-export const formatRankingOrdinal = (rank: number): string =>
-  `${rank.toLocaleString('en-US')}${ENGLISH_ORDINAL_SUFFIXES[ENGLISH_ORDINAL_RULES.select(rank)] ?? 'th'}`
+export const getRankingOrdinalSuffix = (rank: number): string =>
+  ENGLISH_ORDINAL_SUFFIXES[ENGLISH_ORDINAL_RULES.select(rank)] ?? 'th'
 
 /** 上位順位に共通で適用するメダル色クラス */
 const RANKING_MEDAL_CLASS: Readonly<Record<number, string>> = {

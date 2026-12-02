@@ -28,7 +28,7 @@ import type {
 } from '../../../types/api'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../../utils/overPowerFormat'
 import { normalizePossessionName } from '../../../utils/possession'
-import { formatRankingOrdinal } from '../../../utils/rankingPosition'
+import { getRankingOrdinalSuffix } from '../../../utils/rankingPosition'
 import { formatNullablePlayerRating } from '../../../utils/ratingFormat'
 import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../../../utils/theoreticalOverPowerTarget'
 import {
@@ -246,11 +246,6 @@ export const UserNameplate: Component<Props> = (props) => {
   const possessionName = createMemo(
     () => props.possessionName ?? normalizePossessionName(props.playerInfo.possession)
   )
-  /** 順位の表示と取得を、ログイン中の編集者・管理者に限定する。 */
-  const canViewRatingRank = (): boolean => {
-    const role = authSession.user?.account_type
-    return authSession.status === 'authenticated' && (role === 'EDITOR' || role === 'ADMIN')
-  }
   const ratingRankQuery = createQuery(() => {
     const username = props.ratingRankUsername ?? ''
     const viewer = authSession.user?.username ?? null
@@ -258,10 +253,44 @@ export const UserNameplate: Component<Props> = (props) => {
     return {
       queryKey: ['user-rating-rank', username, status, viewer],
       queryFn: ({ signal }) => fetchUserRatingRank(username, signal),
-      enabled: username !== '' && canViewRatingRank(),
+      enabled: username !== '' && status !== 'unknown',
       gcTime: 0,
     }
   })
+  const ratingRank = createMemo(() =>
+    ratingRankQuery.isSuccess ? ratingRankQuery.data.rating_rank : null
+  )
+  const [ratingRankBesideValue, setRatingRankBesideValue] = createSignal(false)
+  let ratingMetrics!: HTMLElement
+  let ratingValue!: HTMLElement
+  let ratingAverages!: HTMLSpanElement
+
+  createEffect(() => {
+    if (!ratingRank() || typeof ResizeObserver === 'undefined') return
+
+    const updatePlacement = () => {
+      // 順位を含めて測ると、順位を移動するたびに折り返しの判定が変わる。
+      const gap = Number.parseFloat(getComputedStyle(ratingMetrics).columnGap)
+      const metricsWidth =
+        ratingValue.getBoundingClientRect().width +
+        gap +
+        ratingAverages.getBoundingClientRect().width
+      setRatingRankBesideValue(metricsWidth > ratingMetrics.getBoundingClientRect().width)
+    }
+
+    let frameID = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frameID)
+      frameID = requestAnimationFrame(updatePlacement)
+    })
+    for (const element of [ratingMetrics, ratingValue, ratingAverages]) observer.observe(element)
+    updatePlacement()
+    onCleanup(() => {
+      observer.disconnect()
+      cancelAnimationFrame(frameID)
+    })
+  })
+
   const playerRatingText = createMemo(() => formatNullablePlayerRating(props.rating.rating))
   const bestRatingText = createMemo(() => formatNullablePlayerRating(props.rating.best_average))
   const newRatingText = createMemo(() => formatNullablePlayerRating(props.rating.new_average))
@@ -385,14 +414,20 @@ export const UserNameplate: Component<Props> = (props) => {
         <dl class="space-y-2">
           <div>
             <dt class="text-sm font-medium leading-tight">{USER_NAMEPLATE_METRIC_LABELS.rating}</dt>
-            <dd class="flex flex-wrap items-baseline gap-x-2 leading-none">
-              <strong class="font-jost text-2xl font-semibold tracking-tight">
+            <dd ref={ratingMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
+              <strong
+                ref={ratingValue}
+                class="order-first font-jost text-2xl/none font-semibold tracking-tight"
+              >
                 <UnknownConstMetricValue
                   value={playerRatingText()}
                   unknown={ratingHasUnknownChartConstants()}
                 />
               </strong>
-              <span class="user-nameplate-metric-secondary font-jost text-base font-semibold">
+              <span
+                ref={ratingAverages}
+                class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
+              >
                 {USER_NAMEPLATE_METRIC_LABELS.best}{' '}
                 <UnknownConstMetricValue
                   value={bestRatingText()}
@@ -405,28 +440,34 @@ export const UserNameplate: Component<Props> = (props) => {
                   unknown={newHasUnknownChartConstants()}
                 />
               </span>
+              <Show when={ratingRank()}>
+                {(rank) => (
+                  <span
+                    class="font-jost text-sm leading-none"
+                    classList={{
+                      'order-first': ratingRankBesideValue(),
+                      '-mt-1 basis-full': !ratingRankBesideValue(),
+                    }}
+                    lang="en"
+                  >
+                    <span class="text-xs font-medium">
+                      {USER_NAMEPLATE_METRIC_LABELS.ratingRank}:
+                    </span>{' '}
+                    <span class="font-semibold">
+                      {rank().toLocaleString('en-US')}
+                      <span class="text-xs font-medium">{getRankingOrdinalSuffix(rank())}</span>
+                    </span>
+                  </span>
+                )}
+              </Show>
             </dd>
-            <Show
-              when={
-                canViewRatingRank() && ratingRankQuery.isSuccess && ratingRankQuery.data.rating_rank
-              }
-            >
-              {(rank) => (
-                <dd class="-mt-1 font-jost text-sm leading-none" lang="en">
-                  <span class="text-xs font-medium">
-                    {USER_NAMEPLATE_METRIC_LABELS.ratingRank}:
-                  </span>{' '}
-                  <span class="font-semibold">{formatRankingOrdinal(rank())}</span>
-                </dd>
-              )}
-            </Show>
           </div>
           <div classList={{ 'pr-20': !!props.historyHref }}>
             <dt class="text-sm font-medium leading-tight">
               {USER_NAMEPLATE_METRIC_LABELS.overPower}
             </dt>
             <dd class="flex flex-wrap items-baseline gap-x-2 leading-none">
-              <strong class="font-jost text-2xl font-semibold tracking-tight">
+              <strong class="font-jost text-2xl/none font-semibold tracking-tight">
                 <Show when={overPowerValueText() !== undefined}>
                   <UnknownConstMetricValue
                     value={overPowerValueText() ?? ''}
@@ -434,7 +475,7 @@ export const UserNameplate: Component<Props> = (props) => {
                   />
                 </Show>
               </strong>
-              <span class="user-nameplate-metric-secondary font-jost text-base font-semibold">
+              <span class="user-nameplate-metric-secondary font-jost text-base/none font-semibold">
                 <Show when={overPowerPercentText() !== undefined} fallback="%">
                   <UnknownConstMetricValue
                     value={`${overPowerPercentText() ?? ''}%`}
