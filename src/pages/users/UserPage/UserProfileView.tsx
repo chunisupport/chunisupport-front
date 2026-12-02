@@ -2,7 +2,7 @@ import { A, useLocation, useNavigate } from '@solidjs/router'
 import History from 'lucide-solid/icons/history'
 import ImageOff from 'lucide-solid/icons/image-off'
 import type { Accessor, Component, Resource } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, lazy, Show, Suspense } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, lazy, on, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppIconButton, getAppIconButtonClass } from '../../../components/common/AppButton'
 import { AppTabContent, SegmentedTabs, UnderlineTabs } from '../../../components/common/AppTabs'
@@ -238,27 +238,43 @@ export const UserProfileView: Component<Props> = (props) => {
     pendingSubTabScrollOffset,
     () => setPendingSubTabScrollOffset(undefined)
   )
+  /**
+   * タブ操作直後の遷移先。
+   * ルーター遷移は transition 内で実行され、遅延読み込みするタブの読み込みが終わるまで
+   * `props.selectedPage` が更新されないため、タブの選択表示だけ先に切り替える。
+   */
+  const [pendingPage, setPendingPage] = createSignal<ProfilePageQuery>()
+  createEffect(
+    on(
+      () => props.selectedPage,
+      () => setPendingPage(undefined),
+      { defer: true }
+    )
+  )
+  /**
+   * タブの選択表示に使うページ。
+   *
+   * @returns 遷移待ちのページ、なければ現在のページ。
+   */
+  const displayedPage = () => pendingPage() ?? props.selectedPage
   const selectedPageTab = createMemo<'rating' | 'records' | 'overpower'>(() => {
-    if (
-      props.selectedPage === 'record_normal' ||
-      props.selectedPage === 'record_we' ||
-      props.selectedPage === 'record_course'
-    ) {
+    const page = displayedPage()
+    if (page === 'record_normal' || page === 'record_we' || page === 'record_course') {
       return 'records'
     }
 
-    if (props.selectedPage === 'overpower') {
+    if (page === 'overpower') {
       return 'overpower'
     }
 
     return 'rating'
   })
   const selectedRatingTab = createMemo<'best' | 'new'>(() =>
-    props.selectedPage === 'rating_new' ? 'new' : 'best'
+    displayedPage() === 'rating_new' ? 'new' : 'best'
   )
   const selectedRecordTab = createMemo<'standard' | 'worldsend' | 'course'>(() => {
-    if (props.selectedPage === 'record_we') return 'worldsend'
-    if (props.selectedPage === 'record_course') return 'course'
+    if (displayedPage() === 'record_we') return 'worldsend'
+    if (displayedPage() === 'record_course') return 'course'
     return 'standard'
   })
 
@@ -319,22 +335,22 @@ export const UserProfileView: Component<Props> = (props) => {
 
     setPendingSubTabScrollOffset(undefined)
     saveCurrentProfileScrollPosition()
-    if (value === 'rating') {
-      navigate(
-        buildProfileNavigationTarget(selectedRatingTab() === 'new' ? 'rating_new' : 'rating_best')
-      )
-    } else if (value === 'records') {
-      navigate(
-        buildProfileNavigationTarget(
-          selectedRecordTab() === 'worldsend'
+    if (value === 'overpower') {
+      setPendingPage('overpower')
+      navigate(buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
+    } else {
+      const page: ProfilePageQuery =
+        value === 'rating'
+          ? selectedRatingTab() === 'new'
+            ? 'rating_new'
+            : 'rating_best'
+          : selectedRecordTab() === 'worldsend'
             ? 'record_we'
             : selectedRecordTab() === 'course'
               ? 'record_course'
               : 'record_normal'
-        )
-      )
-    } else {
-      navigate(buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
+      setPendingPage(page)
+      navigate(buildProfileNavigationTarget(page))
     }
 
     scrollToUserProfileContent('smooth')
@@ -349,9 +365,9 @@ export const UserProfileView: Component<Props> = (props) => {
   const handleRatingTabChange = (value: string) => {
     if (value !== 'best' && value !== 'new') return
     setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
-    navigate(buildProfileNavigationTarget(value === 'new' ? 'rating_new' : 'rating_best'), {
-      scroll: false,
-    })
+    const page = value === 'new' ? 'rating_new' : 'rating_best'
+    setPendingPage(page)
+    navigate(buildProfileNavigationTarget(page), { scroll: false })
   }
 
   /**
@@ -374,6 +390,7 @@ export const UserProfileView: Component<Props> = (props) => {
     setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
     const page =
       value === 'worldsend' ? 'record_we' : value === 'course' ? 'record_course' : 'record_normal'
+    setPendingPage(page)
     navigate(buildProfileNavigationTarget(page), { scroll: false })
   }
 
