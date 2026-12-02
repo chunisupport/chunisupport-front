@@ -357,16 +357,16 @@ export const UserProfileView: Component<Props> = (props) => {
     if (value === 'overpower') {
       navigateToPage('overpower', buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
     } else {
+      // 遷移先のサブタブは選択表示（遷移待ちを含む）ではなく確定済みのページから決める
+      const current = props.selectedPage
       const page: ProfilePageQuery =
         value === 'rating'
-          ? selectedRatingTab() === 'new'
+          ? current === 'rating_new'
             ? 'rating_new'
             : 'rating_best'
-          : selectedRecordTab() === 'worldsend'
-            ? 'record_we'
-            : selectedRecordTab() === 'course'
-              ? 'record_course'
-              : 'record_normal'
+          : current === 'record_we' || current === 'record_course'
+            ? current
+            : 'record_normal'
       navigateToPage(page, buildProfileNavigationTarget(page))
     }
 
