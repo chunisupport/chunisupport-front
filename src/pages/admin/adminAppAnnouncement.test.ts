@@ -31,6 +31,7 @@ const announcement: AppAnnouncementDTO = {
   expires_at: '2026-12-01T15:00:00Z',
   revision: 2,
   pinned: true,
+  auto_popup: false,
 }
 
 test('本文型はURLをnullにし、日時をJSTのRFC3339にしたリクエストになること', () => {

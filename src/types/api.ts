@@ -502,6 +502,8 @@ export interface AppAnnouncementDTO {
   expires_at: string
   /** true の場合は利用者が閉じられない */
   pinned: boolean
+  /** ログイン中の自動ポップアップ対象かどうか */
+  auto_popup: boolean
   /** 閉じた利用者にも再表示させるときに増えるバージョン */
   revision: number
 }
@@ -523,6 +525,8 @@ export interface AppAnnouncementRequestDTO {
   expires_at: string
   /** true の場合は利用者が閉じられない */
   pinned: boolean
+  /** 省略時は追加で false、更新では保存済みの値を維持する */
+  auto_popup?: boolean
 }
 
 /** 管理画面からお知らせを更新するリクエスト */
