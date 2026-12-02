@@ -1427,6 +1427,8 @@ export interface SkippedRecord {
 /** 保存済みの計算レート順位。未連携・未計算なら null。 */
 export interface UserRatingRankDTO {
   rating_rank: number | null
+  /** 計算OVER POWERの順位。未計算時はnull、旧APIでは省略される。 */
+  overpower_rank?: number | null
 }
 
 /** 計算レート近傍順位の1行。匿名行ではユーザー名とプレイヤー名が省略される。 */
@@ -1445,6 +1447,22 @@ export interface MyRatingNeighborsDTO {
   self: RatingNeighborDTO | null
   above: RatingNeighborDTO[]
   below: RatingNeighborDTO[]
+}
+
+/** 計算OVER POWER近傍順位の1行。匿名行では名前が省略される。 */
+export interface OverPowerNeighborDTO {
+  rank: number
+  /** 末尾のゼロを含む小数点以下3桁の文字列。 */
+  calculated_overpower: string
+  username?: string
+  player_name?: string
+}
+
+/** 本人を起点とする計算OVER POWER近傍順位。 */
+export interface MyOverPowerNeighborsDTO {
+  self: OverPowerNeighborDTO | null
+  above: OverPowerNeighborDTO[]
+  below: OverPowerNeighborDTO[]
 }
 
 export interface UserProfileDTO {
