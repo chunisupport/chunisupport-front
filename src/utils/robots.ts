@@ -1,4 +1,4 @@
-import { STAFF_LOGIN_PATH, USERS_PATH } from '../constants/routes'
+import { RATING_RANK_PATH, STAFF_LOGIN_PATH, USERS_PATH } from '../constants/routes'
 import { normalizeRoutePathname } from './routePathname'
 
 /** robots メタタグへ設定する noindex 値 */
@@ -17,12 +17,13 @@ const hasNoindexDirective = (content: string | null): boolean =>
  * 検索エンジンへインデックスさせないパスか判定する。
  *
  * @param pathname - ブラウザーの現在パス。
- * @returns ユーザーページまたはスタッフログイン画面の場合は true。
+ * @returns 本人用の順位ページ、ユーザーページ、スタッフログイン画面の場合は true。
  */
 export const isNoindexPathname = (pathname: string): boolean => {
   const normalized = normalizeRoutePathname(pathname)
   return (
     normalized === STAFF_LOGIN_PATH ||
+    normalized === RATING_RANK_PATH ||
     normalized === USERS_PATH ||
     normalized.startsWith(`${USERS_PATH}/`)
   )

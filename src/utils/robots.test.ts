@@ -9,6 +9,12 @@ test('メールログイン画面は検索対象から除外し、通常ログ�
   assert.equal(resolveRobotsMetaContent('/login', null), null)
 })
 
+test('本人用のレート順位ページを検索対象から除外する', () => {
+  for (const pathname of ['/tools/rating-rank', '/tools/rating-rank/', '/TOOLS/RATING-RANK']) {
+    assert.equal(resolveRobotsMetaContent(pathname, null), ROBOTS_NOINDEX_CONTENT)
+  }
+})
+
 test('ユーザーページは noindex 対象であること', () => {
   // Given: 個人ページとその配下パス
   const pathnames = [

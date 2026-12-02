@@ -7,8 +7,6 @@ export const MAINTENANCE_LOGIN_PATH = '/maintenance/login'
 export const USERS_PATH = '/users'
 /** 管理者・編集者向けの直近プレイ履歴ページのパス。 */
 export const USER_PLAY_HISTORY_PATH = `${USERS_PATH}/:username/play-history`
-/** 本人が自分の計算レート近傍順位を見るプロフィール配下のパス。 */
-export const USER_RATING_RANK_PATH = `${USERS_PATH}/:username/rating-rank`
 export const REGISTER_PATH = '/register'
 export const REGISTER_SCORE_PATH = '/register-score'
 export const REGISTER_SCORE_TEMP_PATH = '/register-score-temp'
@@ -17,6 +15,8 @@ export const LATEST_SCORE_UPDATE_PATH = '/latest-score-update'
 /** 配信中のお知らせ一覧画面のパス */
 export const APP_ANNOUNCEMENTS_PATH = '/announcements'
 export const TOOLS_PATH = '/tools'
+/** ログイン本人の計算レート近傍順位を表示するパス。 */
+export const RATING_RANK_PATH = `${TOOLS_PATH}/rating-rank`
 /** 全譜面レコード統計画面のパス */
 export const CHART_STATS_PATH = `${TOOLS_PATH}/chart-stats`
 /** フレンド画面のパス */
