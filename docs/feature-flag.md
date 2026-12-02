@@ -62,7 +62,7 @@ export const FEATURE_FLAG_DEFINITIONS = {
 | --- | --- | --- | --- | --- |
 | `x_login` | 有効 | 有効 | 無効 | X でのログイン導線と @ID の取得を出さない。詳細は [ログイン方法](authentication.md)。 |
 | `profile_comment` | 有効 | 有効 | 無効（`false`） | プロフィールのコメント表示と編集 UI を出さない。コメントの取得（`GET /internal/users/:username/comment`）と保存（`PUT /internal/me/comment`）も呼ばない。 |
-| `rating_rank` | 有効 | 無効 | 無効 | プロフィールカードの順位表示と順位 API の呼び出しを無効にする。有効な環境では閲覧者が EDITOR または ADMIN の場合に利用できる。 |
+| `rating_rank` | 有効 | 有効 | 無効 | プロフィールカードの順位表示と順位 API の呼び出しを無効にする。有効な環境では閲覧者が EDITOR または ADMIN の場合に利用できる。 |
 
 `profile_comment` は、API の `feature-flag.yml` に同じ機能を足すときの snake_case 名に揃えています。フロントは API からフラグ一覧を受け取らず、この定義だけで判定します。
 
