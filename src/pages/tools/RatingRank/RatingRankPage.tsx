@@ -1,4 +1,4 @@
-import { A, useParams } from '@solidjs/router'
+import { A } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
 import ArrowLeft from 'lucide-solid/icons/arrow-left'
 import Lock from 'lucide-solid/icons/lock'
@@ -9,11 +9,42 @@ import { myRatingNeighborsQueryOptions } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { formatInteger } from '../../../utils/numberFormat'
 import { getRankingOrdinalSuffix } from '../../../utils/rankingPosition'
+import { getPlayerRatingDifference } from '../../../utils/ratingFormat'
+import { getScoreDifferenceClass } from '../../../utils/scoreDifference'
 import { buildUserProfilePagePath } from '../../../utils/userProfileRoute'
-import NotFoundPage from '../../NotFoundPage'
 import { USER_RATING_RANK_COPY } from './constants'
 
 type Props = { username: string }
+
+type RatingRankValueCellProps = {
+  value: string | null
+  ownValue: string | null
+  emphasize?: boolean
+}
+
+/**
+ * レートの下に、フレンドランキングと同じ自分基準の差分を表示する。
+ * @param props - 表示値、比較に使う自分の値、合計レートの強調指定。
+ * @returns レートと比較可能な場合の差分を含む表セル。
+ */
+const RatingRankValueCell = (props: RatingRankValueCellProps) => {
+  const difference = () => getPlayerRatingDifference(props.ownValue, props.value)
+
+  return (
+    <td class="px-1.5 py-2 font-jost tabular-nums sm:px-3">
+      <span classList={{ 'font-semibold': props.emphasize }}>
+        {props.value ?? USER_RATING_RANK_COPY.missingAverage}
+      </span>
+      <Show when={difference()}>
+        {(delta) => (
+          <span class={`block text-xs ${getScoreDifferenceClass(delta().value)}`}>
+            ({delta().text})
+          </span>
+        )}
+      </Show>
+    </td>
+  )
+}
 
 /**
  * 認証済みの本人を中心に計算レートの近傍順位を表示する。
@@ -109,7 +140,7 @@ const RatingRank = (props: Props) => {
                                       {(username) => (
                                         <A
                                           href={buildUserProfilePagePath(username(), 'rating_best')}
-                                          class="rounded text-link underline underline-offset-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
+                                          class="rounded text-action-primary hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
                                         >
                                           {name()}
                                         </A>
@@ -118,15 +149,19 @@ const RatingRank = (props: Props) => {
                                   )}
                                 </Show>
                               </th>
-                              <td class="px-1.5 py-2 sm:px-3 font-jost font-semibold tabular-nums">
-                                {row.calculated_rating}
-                              </td>
-                              <td class="px-1.5 py-2 font-jost tabular-nums sm:px-3">
-                                {row.best_average ?? USER_RATING_RANK_COPY.missingAverage}
-                              </td>
-                              <td class="px-1.5 py-2 font-jost tabular-nums sm:px-3">
-                                {row.new_average ?? USER_RATING_RANK_COPY.missingAverage}
-                              </td>
+                              <RatingRankValueCell
+                                value={row.calculated_rating}
+                                ownValue={isSelf() ? null : self().calculated_rating}
+                                emphasize
+                              />
+                              <RatingRankValueCell
+                                value={row.best_average}
+                                ownValue={isSelf() ? null : self().best_average}
+                              />
+                              <RatingRankValueCell
+                                value={row.new_average}
+                                ownValue={isSelf() ? null : self().new_average}
+                              />
                             </tr>
                           )
                         }}
@@ -144,25 +179,13 @@ const RatingRank = (props: Props) => {
 }
 
 /**
- * 認証されたユーザー名がパスと一致する場合にだけ、順位一覧をマウントする。
- * @returns 本人用の順位一覧、または既存の404画面。
+ * 順位取得の基準をログイン中の本人に固定する。
+ * @returns 認証済みセッションの本人用順位一覧。
  */
-const UserRatingRankPage = () => {
-  const params = useParams<{ username: string }>()
+const RatingRankPage = () => (
+  <Show when={authSession.status === 'authenticated' && authSession.user?.username} keyed>
+    {(username) => <RatingRank username={username} />}
+  </Show>
+)
 
-  return (
-    <Show
-      when={
-        authSession.status === 'authenticated' &&
-        authSession.user?.username === params.username &&
-        authSession.user.username
-      }
-      keyed
-      fallback={<NotFoundPage />}
-    >
-      {(username) => <RatingRank username={username} />}
-    </Show>
-  )
-}
-
-export default UserRatingRankPage
+export default RatingRankPage

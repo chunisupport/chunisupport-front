@@ -71,6 +71,7 @@ import {
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
   OVER_POWER_CALCULATOR_PATH,
   RANDOM_SONG_SELECTOR_PATH,
+  RATING_RANK_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   REGISTER_SCORE_PATH,
   REGISTER_SCORE_TEMP_PATH,
@@ -79,7 +80,6 @@ import {
   TOOLS_PATH,
   UNI_FILL_MATRIX_PATH,
   USER_PLAY_HISTORY_PATH,
-  USER_RATING_RANK_PATH,
   WEAK_CHART_INSPECTOR_PATH,
   WORLDSEND_SONGS_PATH,
 } from './constants/routes'
@@ -108,7 +108,6 @@ const MaintenanceLoginPage = lazy(() => import('./pages/maintenance/MaintenanceL
 
 const UserPage = lazy(() => import('./pages/users/UserPage/UserPage'))
 const UserPlayHistoryPage = lazy(() => import('./pages/users/UserPlayHistory/UserPlayHistoryPage'))
-const UserRatingRankPage = lazy(() => import('./pages/users/UserRatingRank/UserRatingRankPage'))
 const UserStatsPage = lazy(() => import('./pages/users/UserStats/UserStatsPage'))
 const GoalsList = lazy(() => import('./pages/goals/GoalsList/GoalsList'))
 
@@ -145,6 +144,7 @@ const OnlineWeakChartInspectorPage = lazy(
   () => import('./pages/tools/OnlineWeakChartInspectorPage')
 )
 const RandomSongSelectorPage = lazy(() => import('./pages/tools/RandomSongSelectorPage'))
+const RatingRankPage = lazy(() => import('./pages/tools/RatingRank/RatingRankPage'))
 const BestSlotRankingPage = lazy(() => import('./pages/tools/BestSlotRankingPage'))
 const AllSongBestFramePage = lazy(() => import('./pages/tools/AllSongBestFramePage'))
 const RatingTheoreticalCheckerPage = lazy(() => import('./pages/tools/NewSongSssPlusToolPage'))
@@ -779,10 +779,6 @@ const App = () => {
       {/* ユーザ */}
       <Route path={USER_PLAY_HISTORY_PATH} component={withNavBar(GuardedUserPlayHistoryPage)} />
       <Route
-        path={USER_RATING_RANK_PATH}
-        component={withNavBar(withAuth(withRouteLoadBoundary(UserRatingRankPage)))}
-      />
-      <Route
         path="/users/:username/stats"
         component={withNavBar(withRouteLoadBoundary(UserStatsPage))}
       />
@@ -873,6 +869,10 @@ const App = () => {
       <Route
         path={RANDOM_SONG_SELECTOR_PATH}
         component={withNavBar(withRouteLoadBoundary(RandomSongSelectorPage))}
+      />
+      <Route
+        path={RATING_RANK_PATH}
+        component={withNavBar(withAuth(withRouteLoadBoundary(RatingRankPage)))}
       />
       <Route
         path={BEST_SLOT_RANKING_PATH}
