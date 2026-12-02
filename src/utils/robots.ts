@@ -1,6 +1,7 @@
 import {
-  OVER_POWER_RANK_PATH,
-  RATING_RANK_PATH,
+  LEGACY_OVER_POWER_RANK_PATH,
+  LEGACY_RATING_RANK_PATH,
+  PLAYER_RANK_PATH,
   STAFF_LOGIN_PATH,
   USERS_PATH,
 } from '../constants/routes'
@@ -28,8 +29,9 @@ export const isNoindexPathname = (pathname: string): boolean => {
   const normalized = normalizeRoutePathname(pathname)
   return (
     normalized === STAFF_LOGIN_PATH ||
-    normalized === RATING_RANK_PATH ||
-    normalized === OVER_POWER_RANK_PATH ||
+    normalized === PLAYER_RANK_PATH ||
+    normalized === LEGACY_RATING_RANK_PATH ||
+    normalized === LEGACY_OVER_POWER_RANK_PATH ||
     normalized === USERS_PATH ||
     normalized.startsWith(`${USERS_PATH}/`)
   )

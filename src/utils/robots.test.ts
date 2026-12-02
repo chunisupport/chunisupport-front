@@ -11,6 +11,9 @@ test('メールログイン画面は検索対象から除外し、通常ログ�
 
 test('本人用の順位ページを検索対象から除外する', () => {
   for (const pathname of [
+    '/tools/player-rank',
+    '/tools/player-rank/',
+    '/TOOLS/PLAYER-RANK',
     '/tools/rating-rank',
     '/tools/rating-rank/',
     '/TOOLS/RATING-RANK',
