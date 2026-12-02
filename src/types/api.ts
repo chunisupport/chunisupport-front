@@ -1425,6 +1425,24 @@ export interface UserRatingRankDTO {
   rating_rank: number | null
 }
 
+/** 計算レート近傍順位の1行。匿名行ではユーザー名とプレイヤー名が省略される。 */
+export interface RatingNeighborDTO {
+  rank: number
+  /** 末尾のゼロを含む小数点以下4桁の文字列。 */
+  calculated_rating: string
+  best_average: string | null
+  new_average: string | null
+  username?: string
+  player_name?: string
+}
+
+/** 本人を起点とする計算レート近傍順位。 */
+export interface MyRatingNeighborsDTO {
+  self: RatingNeighborDTO | null
+  above: RatingNeighborDTO[]
+  below: RatingNeighborDTO[]
+}
+
 export interface UserProfileDTO {
   username: string
   player: PlayerDTO | null
