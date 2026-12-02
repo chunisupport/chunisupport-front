@@ -1,8 +1,8 @@
-import { A, useLocation, useNavigate } from '@solidjs/router'
+import { A, type NavigateOptions, useLocation, useNavigate } from '@solidjs/router'
 import History from 'lucide-solid/icons/history'
 import ImageOff from 'lucide-solid/icons/image-off'
 import type { Accessor, Component, Resource } from 'solid-js'
-import { createEffect, createMemo, createSignal, For, lazy, Show, Suspense } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, lazy, on, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppIconButton, getAppIconButtonClass } from '../../../components/common/AppButton'
 import { AppTabContent, SegmentedTabs, UnderlineTabs } from '../../../components/common/AppTabs'
@@ -238,27 +238,43 @@ export const UserProfileView: Component<Props> = (props) => {
     pendingSubTabScrollOffset,
     () => setPendingSubTabScrollOffset(undefined)
   )
+  /**
+   * タブ操作直後の遷移先。
+   * ルーター遷移は transition 内で実行され、遅延読み込みするタブの読み込みが終わるまで
+   * `props.selectedPage` が更新されないため、タブの選択表示だけ先に切り替える。
+   */
+  const [pendingPage, setPendingPage] = createSignal<ProfilePageQuery>()
+  createEffect(
+    on(
+      () => props.selectedPage,
+      () => setPendingPage(undefined),
+      { defer: true }
+    )
+  )
+  /**
+   * タブの選択表示に使うページ。
+   *
+   * @returns 遷移待ちのページ、なければ現在のページ。
+   */
+  const displayedPage = () => pendingPage() ?? props.selectedPage
   const selectedPageTab = createMemo<'rating' | 'records' | 'overpower'>(() => {
-    if (
-      props.selectedPage === 'record_normal' ||
-      props.selectedPage === 'record_we' ||
-      props.selectedPage === 'record_course'
-    ) {
+    const page = displayedPage()
+    if (page === 'record_normal' || page === 'record_we' || page === 'record_course') {
       return 'records'
     }
 
-    if (props.selectedPage === 'overpower') {
+    if (page === 'overpower') {
       return 'overpower'
     }
 
     return 'rating'
   })
   const selectedRatingTab = createMemo<'best' | 'new'>(() =>
-    props.selectedPage === 'rating_new' ? 'new' : 'best'
+    displayedPage() === 'rating_new' ? 'new' : 'best'
   )
   const selectedRecordTab = createMemo<'standard' | 'worldsend' | 'course'>(() => {
-    if (props.selectedPage === 'record_we') return 'worldsend'
-    if (props.selectedPage === 'record_course') return 'course'
+    if (displayedPage() === 'record_we') return 'worldsend'
+    if (displayedPage() === 'record_course') return 'course'
     return 'standard'
   })
 
@@ -279,6 +295,25 @@ export const UserProfileView: Component<Props> = (props) => {
    */
   const hasVisited = (page: ProfilePageQuery): boolean =>
     page === props.selectedPage || visitedPages().has(page)
+
+  /**
+   * タブの選択表示を先に切り替えてからプロフィール内のページへ遷移する。
+   * 確定済みの現在地と同じURLへの遷移はルーターに無視され、読み込み中の別タブへの遷移が
+   * 取り消されないため、その場合は state を変えて最後の選択を確実に反映させる。
+   *
+   * @param page - 遷移先のページ。
+   * @param to - 遷移先のパス。
+   * @param options - ルーターへ渡す遷移オプション。
+   * @returns なし。
+   */
+  const navigateToPage = (
+    page: ProfilePageQuery,
+    to: string,
+    options?: Partial<NavigateOptions>
+  ) => {
+    setPendingPage(page)
+    navigate(to, page === props.selectedPage ? { ...options, replace: true, state: {} } : options)
+  }
 
   const buildProfileNavigationTarget = (page: ProfilePageQuery) => {
     const normalizedPath = buildUserProfilePagePath(props.username, page)
@@ -319,22 +354,20 @@ export const UserProfileView: Component<Props> = (props) => {
 
     setPendingSubTabScrollOffset(undefined)
     saveCurrentProfileScrollPosition()
-    if (value === 'rating') {
-      navigate(
-        buildProfileNavigationTarget(selectedRatingTab() === 'new' ? 'rating_new' : 'rating_best')
-      )
-    } else if (value === 'records') {
-      navigate(
-        buildProfileNavigationTarget(
-          selectedRecordTab() === 'worldsend'
-            ? 'record_we'
-            : selectedRecordTab() === 'course'
-              ? 'record_course'
-              : 'record_normal'
-        )
-      )
+    if (value === 'overpower') {
+      navigateToPage('overpower', buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
     } else {
-      navigate(buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
+      // 遷移先のサブタブは選択表示（遷移待ちを含む）ではなく確定済みのページから決める
+      const current = props.selectedPage
+      const page: ProfilePageQuery =
+        value === 'rating'
+          ? current === 'rating_new'
+            ? 'rating_new'
+            : 'rating_best'
+          : current === 'record_we' || current === 'record_course'
+            ? current
+            : 'record_normal'
+      navigateToPage(page, buildProfileNavigationTarget(page))
     }
 
     scrollToUserProfileContent('smooth')
@@ -349,9 +382,8 @@ export const UserProfileView: Component<Props> = (props) => {
   const handleRatingTabChange = (value: string) => {
     if (value !== 'best' && value !== 'new') return
     setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
-    navigate(buildProfileNavigationTarget(value === 'new' ? 'rating_new' : 'rating_best'), {
-      scroll: false,
-    })
+    const page = value === 'new' ? 'rating_new' : 'rating_best'
+    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
   }
 
   /**
@@ -374,7 +406,7 @@ export const UserProfileView: Component<Props> = (props) => {
     setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
     const page =
       value === 'worldsend' ? 'record_we' : value === 'course' ? 'record_course' : 'record_normal'
-    navigate(buildProfileNavigationTarget(page), { scroll: false })
+    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
   }
 
   return (
