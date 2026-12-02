@@ -4,6 +4,7 @@ import type {
   AdminUserListResponse,
   AdminUserPermissionsResponse,
   AdminUserStatisticsResponse,
+  MyRatingNeighborsDTO,
   PlayerFavoriteSongRequest,
   PlayerFavoriteSongsResponse,
   PlayerLockedSongRequest,
@@ -52,6 +53,21 @@ export const fetchUserRatingRank = async (
     `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/profile/rating-rank`,
     { signal, redirectOnUnauthorized: false }
   )
+  return response.json()
+}
+
+/**
+ * ログイン本人の計算レート順位と、その前後の行を取得する。
+ * @param signal - ページを離れた場合などに要求を中断するシグナル。
+ * @returns 本人と前後のプレイヤー。未計算時は本人の行が null。
+ */
+export const fetchMyRatingNeighbors = async (
+  signal: AbortSignal
+): Promise<MyRatingNeighborsDTO> => {
+  const response = await fetchWithAuth(`${API_BASE_URL}/internal/me/rating-rank/neighbors`, {
+    requireAuthentication: true,
+    signal,
+  })
   return response.json()
 }
 

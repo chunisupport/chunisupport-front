@@ -79,6 +79,7 @@ import {
   TOOLS_PATH,
   UNI_FILL_MATRIX_PATH,
   USER_PLAY_HISTORY_PATH,
+  USER_RATING_RANK_PATH,
   WEAK_CHART_INSPECTOR_PATH,
   WORLDSEND_SONGS_PATH,
 } from './constants/routes'
@@ -107,6 +108,7 @@ const MaintenanceLoginPage = lazy(() => import('./pages/maintenance/MaintenanceL
 
 const UserPage = lazy(() => import('./pages/users/UserPage/UserPage'))
 const UserPlayHistoryPage = lazy(() => import('./pages/users/UserPlayHistory/UserPlayHistoryPage'))
+const UserRatingRankPage = lazy(() => import('./pages/users/UserRatingRank/UserRatingRankPage'))
 const UserStatsPage = lazy(() => import('./pages/users/UserStats/UserStatsPage'))
 const GoalsList = lazy(() => import('./pages/goals/GoalsList/GoalsList'))
 
@@ -776,6 +778,10 @@ const App = () => {
 
       {/* ユーザ */}
       <Route path={USER_PLAY_HISTORY_PATH} component={withNavBar(GuardedUserPlayHistoryPage)} />
+      <Route
+        path={USER_RATING_RANK_PATH}
+        component={withNavBar(withAuth(withRouteLoadBoundary(UserRatingRankPage)))}
+      />
       <Route
         path="/users/:username/stats"
         component={withNavBar(withRouteLoadBoundary(UserStatsPage))}
