@@ -70,6 +70,7 @@ import {
   MAINTENANCE_LOGIN_PATH,
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
   OVER_POWER_CALCULATOR_PATH,
+  OVER_POWER_RANK_PATH,
   RANDOM_SONG_SELECTOR_PATH,
   RATING_RANK_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
@@ -871,7 +872,7 @@ const App = () => {
         component={withNavBar(withRouteLoadBoundary(RandomSongSelectorPage))}
       />
       <Route
-        path={RATING_RANK_PATH}
+        path={[RATING_RANK_PATH, OVER_POWER_RANK_PATH]}
         component={withNavBar(withAuth(withRouteLoadBoundary(RatingRankPage)))}
       />
       <Route
