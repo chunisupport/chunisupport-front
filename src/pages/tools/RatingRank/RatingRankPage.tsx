@@ -1,14 +1,17 @@
-import { A, useSearchParams } from '@solidjs/router'
+import { A, useLocation, useNavigate } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
 import ArrowLeft from 'lucide-solid/icons/arrow-left'
 import Lock from 'lucide-solid/icons/lock'
-import { For, Match, Show, Switch } from 'solid-js'
+import { createSignal, createUniqueId, For, Match, Show, Switch } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppTabContent, UnderlineTabs } from '../../../components/common/AppTabs'
+import { createAppMainScrollOffsetRestoreEffect } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { myRankNeighborsQueryOptions } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import type { OverPowerNeighborDTO, RatingNeighborDTO } from '../../../types/api'
+import { getAppMainScrollTop } from '../../../utils/appMainScrollRestoration'
+import { buildCurrentPath } from '../../../utils/currentPath'
 import { formatInteger } from '../../../utils/numberFormat'
 import { getPlayerOverPowerDifference } from '../../../utils/overPowerFormat'
 import { getRankingOrdinalSuffix } from '../../../utils/rankingPosition'
@@ -18,7 +21,11 @@ import { buildUserProfilePagePath } from '../../../utils/userProfileRoute'
 import { PLAYER_RANK_COPY, PLAYER_RANK_TABS, type PlayerRankMetric } from './constants'
 
 type Props = { username: string }
-type RankPanelProps = Props & { metric: PlayerRankMetric }
+type RankPanelProps = Props & {
+  metric: PlayerRankMetric
+  requestedOffset?: number
+  clearRequestedOffset: () => void
+}
 
 type RankValueCellProps = {
   value: string | null
@@ -111,6 +118,13 @@ const RankMetricCells = (props: RankMetricCellsProps) => {
 const PlayerRankPanel = (props: RankPanelProps) => {
   const isOverPower = () => props.metric === 'overpower'
   const neighbors = createQuery(() => myRankNeighborsQueryOptions(props.username, props.metric))
+  const location = useLocation()
+  createAppMainScrollOffsetRestoreEffect(
+    () => buildCurrentPath(location),
+    () => !neighbors.isPending,
+    () => props.requestedOffset,
+    props.clearRequestedOffset
+  )
   const title = () =>
     isOverPower() ? PLAYER_RANK_COPY.overPowerTitle : PLAYER_RANK_COPY.ratingTitle
 
@@ -229,10 +243,30 @@ const PlayerRankPanel = (props: RankPanelProps) => {
  * @returns 両指標を切り替えられる本人用の順位ページ。
  */
 const PlayerRank = (props: Props) => {
-  const [searchParams, setSearchParams] = useSearchParams<{ metric?: string }>()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const headingId = createUniqueId()
+  const queryParams = () => new URLSearchParams(location.search)
   const metric = (): PlayerRankMetric =>
-    searchParams.metric === 'overpower' ? 'overpower' : 'rating'
+    queryParams().get('metric') === 'overpower' ? 'overpower' : 'rating'
+  const [scrollRequest, setScrollRequest] = createSignal<{
+    metric: PlayerRankMetric
+    offset: number
+  }>()
   useDocumentTitle(() => `${props.username} | ${PLAYER_RANK_COPY.title}`)
+
+  const selectMetric = (next: PlayerRankMetric): void => {
+    if (next === metric()) return
+    setScrollRequest({ metric: next, offset: scrollRequest()?.offset ?? getAppMainScrollTop() })
+    const params = queryParams()
+    if (next === 'overpower') params.set('metric', next)
+    else params.delete('metric')
+    const query = params.toString()
+    const search = query ? `?${query}` : ''
+    navigate(buildCurrentPath({ pathname: location.pathname, search, hash: location.hash }), {
+      scroll: false,
+    })
+  }
 
   return (
     <div class="mx-auto w-full max-w-3xl space-y-4 p-4">
@@ -243,19 +277,28 @@ const PlayerRank = (props: Props) => {
         <ArrowLeft class="size-4" aria-hidden="true" />
         {PLAYER_RANK_COPY.backToProfile}
       </A>
-      <h1 class="text-2xl font-semibold text-text">{PLAYER_RANK_COPY.title}</h1>
+      <h1 id={headingId} class="text-2xl font-semibold text-text">
+        {PLAYER_RANK_COPY.title}
+      </h1>
       <UnderlineTabs
         options={PLAYER_RANK_TABS}
         value={metric()}
-        onChange={(next) =>
-          setSearchParams({ metric: next === 'overpower' ? next : undefined }, { scroll: false })
-        }
+        onChange={selectMetric}
+        activationMode="manual"
+        listLabelledBy={headingId}
       >
         <For each={PLAYER_RANK_TABS}>
           {(tab) => (
             <AppTabContent value={tab.value} class="mt-4">
               <Show when={metric() === tab.value}>
-                <PlayerRankPanel username={props.username} metric={tab.value} />
+                <PlayerRankPanel
+                  username={props.username}
+                  metric={tab.value}
+                  requestedOffset={
+                    scrollRequest()?.metric === tab.value ? scrollRequest()?.offset : undefined
+                  }
+                  clearRequestedOffset={() => setScrollRequest(undefined)}
+                />
               </Show>
             </AppTabContent>
           )}
