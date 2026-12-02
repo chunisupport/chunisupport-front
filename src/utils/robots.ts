@@ -1,9 +1,4 @@
-import {
-  OVER_POWER_RANK_PATH,
-  RATING_RANK_PATH,
-  STAFF_LOGIN_PATH,
-  USERS_PATH,
-} from '../constants/routes'
+import { PLAYER_RANK_PATH, STAFF_LOGIN_PATH, USERS_PATH } from '../constants/routes'
 import { normalizeRoutePathname } from './routePathname'
 
 /** robots メタタグへ設定する noindex 値 */
@@ -28,8 +23,7 @@ export const isNoindexPathname = (pathname: string): boolean => {
   const normalized = normalizeRoutePathname(pathname)
   return (
     normalized === STAFF_LOGIN_PATH ||
-    normalized === RATING_RANK_PATH ||
-    normalized === OVER_POWER_RANK_PATH ||
+    normalized === PLAYER_RANK_PATH ||
     normalized === USERS_PATH ||
     normalized.startsWith(`${USERS_PATH}/`)
   )

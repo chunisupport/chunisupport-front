@@ -10,14 +10,7 @@ test('メールログイン画面は検索対象から除外し、通常ログ�
 })
 
 test('本人用の順位ページを検索対象から除外する', () => {
-  for (const pathname of [
-    '/tools/rating-rank',
-    '/tools/rating-rank/',
-    '/TOOLS/RATING-RANK',
-    '/tools/overpower-rank',
-    '/tools/overpower-rank/',
-    '/TOOLS/OVERPOWER-RANK',
-  ]) {
+  for (const pathname of ['/tools/player-rank', '/tools/player-rank/', '/TOOLS/PLAYER-RANK']) {
     assert.equal(resolveRobotsMetaContent(pathname, null), ROBOTS_NOINDEX_CONTENT)
   }
 })
