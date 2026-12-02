@@ -2,7 +2,7 @@
 
 `/tools/player-rank` は、ログイン本人の順位と前後のプレイヤーを確認するページです。未ログインの場合はログイン画面を経由します。
 
-`RATING` タブが最初に開きます。`OVER POWER` タブは `/tools/player-rank?metric=overpower` から直接開けます。旧URLの `/tools/rating-rank` と `/tools/overpower-rank` は、それぞれ該当するタブへ転送します。
+`RATING` タブが最初に開きます。`OVER POWER` タブは `/tools/player-rank?metric=overpower` から直接開けます。
 
 ## RATING
 

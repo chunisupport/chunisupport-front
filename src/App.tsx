@@ -66,8 +66,6 @@ import {
   FRIEND_VS_PATH,
   FRIENDS_PATH,
   LATEST_SCORE_UPDATE_PATH,
-  LEGACY_OVER_POWER_RANK_PATH,
-  LEGACY_RATING_RANK_PATH,
   LOCKED_SONG_DISCOVERY_PATH,
   MAINTENANCE_LOGIN_PATH,
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
@@ -875,14 +873,6 @@ const App = () => {
       <Route
         path={PLAYER_RANK_PATH}
         component={withNavBar(withAuth(withRouteLoadBoundary(PlayerRankPage)))}
-      />
-      <Route
-        path={LEGACY_RATING_RANK_PATH}
-        component={() => <Navigate href={PLAYER_RANK_PATH} />}
-      />
-      <Route
-        path={LEGACY_OVER_POWER_RANK_PATH}
-        component={() => <Navigate href={`${PLAYER_RANK_PATH}?metric=overpower`} />}
       />
       <Route
         path={BEST_SLOT_RANKING_PATH}

@@ -14,12 +14,6 @@ test('本人用の順位ページを検索対象から除外する', () => {
     '/tools/player-rank',
     '/tools/player-rank/',
     '/TOOLS/PLAYER-RANK',
-    '/tools/rating-rank',
-    '/tools/rating-rank/',
-    '/TOOLS/RATING-RANK',
-    '/tools/overpower-rank',
-    '/tools/overpower-rank/',
-    '/TOOLS/OVERPOWER-RANK',
   ]) {
     assert.equal(resolveRobotsMetaContent(pathname, null), ROBOTS_NOINDEX_CONTENT)
   }
