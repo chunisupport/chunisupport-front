@@ -18,7 +18,7 @@ import { useFilterResetLongPress } from '../../../components/common/filterReset/
 import { SONG_FILTER_INPUT_CLASS } from '../../../components/common/filterStyles'
 import { RangeControlRow } from '../../../components/common/RangeInput'
 import type { NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
-import { getShortVersionName } from '../../../utils/versionConverter'
+import { getShortVersionName, sortVersionsNewestFirst } from '../../../utils/versionConverter'
 import {
   createSongManagementFilters,
   SONG_MANAGEMENT_FILTER_LABELS as LABELS,
@@ -85,6 +85,9 @@ export default function SongManagementFilterPanel(props: Props) {
     if (nextOpen) setDraft(props.filters)
     setOpen(nextOpen)
   }
+
+  /** バージョン選択肢（稼働開始日の新しい順） */
+  const versionNames = () => sortVersionsNewestFirst(props.versions).map((version) => version.name)
 
   /**
    * 編集中フィルターの指定項目だけを更新する。
@@ -178,11 +181,8 @@ export default function SongManagementFilterPanel(props: Props) {
           placeholder={LABELS.unselected}
         />
         <VersionMultiSelect
-          options={toMultiSelectOptions(
-            props.versions.map((version) => version.name),
-            getShortVersionName
-          )}
-          selected={draft().versions ?? props.versions.map((version) => version.name)}
+          options={toMultiSelectOptions(versionNames(), getShortVersionName)}
+          selected={draft().versions ?? versionNames()}
           onChange={(value) =>
             update(
               'versions',

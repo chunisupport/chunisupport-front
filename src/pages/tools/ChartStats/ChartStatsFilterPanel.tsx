@@ -21,7 +21,7 @@ import {
   createDefaultChartStatsAttributeFilter,
   isChartStatsAttributeFilterActive,
 } from '../../../utils/chartStats'
-import { getShortVersionName } from '../../../utils/versionConverter'
+import { getShortVersionName, sortVersionsNewestFirst } from '../../../utils/versionConverter'
 import { CHART_STATS_COPY } from './constants'
 
 type ChartStatsFilterPanelProps = {
@@ -93,7 +93,8 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
     setDraft((current) => ({ ...current, [key]: value }))
   }
 
-  const versionNames = () => props.versions.map((version) => version.name)
+  /** バージョン選択肢（稼働開始日の新しい順） */
+  const versionNames = () => sortVersionsNewestFirst(props.versions).map((version) => version.name)
 
   return (
     <AppDialog

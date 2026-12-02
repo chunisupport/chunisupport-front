@@ -1,5 +1,9 @@
 import type { VersionDTO } from '../types/api'
-import { filterReleasedVersions, getShortVersionName } from './versionConverter'
+import {
+  filterReleasedVersions,
+  getShortVersionName,
+  sortVersionsNewestFirst,
+} from './versionConverter'
 
 export type GoalVersionOption = {
   value: string
@@ -14,11 +18,7 @@ export type GoalVersionOption = {
  * @returns リリース日順、同日なら名前順で安定化したバージョン一覧。
  */
 export const sortGoalVersionsByReleaseDate = (versions: readonly VersionDTO[]): VersionDTO[] =>
-  [...versions].sort((left, right) => {
-    const releaseOrder = left.released_at.localeCompare(right.released_at, 'ja')
-    if (releaseOrder !== 0) return releaseOrder
-    return left.name.localeCompare(right.name, 'ja')
-  })
+  sortVersionsNewestFirst(versions).reverse()
 
 /**
  * 目標条件のバージョン選択肢をリリース日順の番号で作る。
