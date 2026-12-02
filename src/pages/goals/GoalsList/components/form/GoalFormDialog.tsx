@@ -184,8 +184,11 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
   const genreSelectOptions = createMemo(() =>
     props.masterData.genres.map((genre) => createMultiSelectOption(String(genre.id), genre.name))
   )
+  // 番号はリリース日の昇順で振られるため、表示だけ新しい順へ反転する。
   const versionSelectOptions = createMemo(() =>
-    versionOptions().map((option) => createMultiSelectOption(option.value, option.label))
+    [...versionOptions()]
+      .reverse()
+      .map((option) => createMultiSelectOption(option.value, option.label))
   )
   const nameFolderSelectOptions = createMemo(() =>
     props.masterData.name_folders.map((nameFolder) =>

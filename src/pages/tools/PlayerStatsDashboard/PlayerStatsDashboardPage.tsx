@@ -60,7 +60,11 @@ import {
 } from '../../../utils/playerStatsDashboard'
 import { formatScoreDifference } from '../../../utils/scoreDifference'
 import { getScoreRank } from '../../../utils/scoreRank'
-import { filterReleasedVersions, getShortVersionName } from '../../../utils/versionConverter'
+import {
+  filterReleasedVersions,
+  getShortVersionName,
+  sortVersionsNewestFirst,
+} from '../../../utils/versionConverter'
 import {
   PLAYER_STATS_ACHIEVEMENT_GROUP_OPTIONS,
   PLAYER_STATS_ACHIEVEMENTS,
@@ -628,7 +632,7 @@ const PlayerStatsDashboardPage: Component = () => {
   const [nameFolders] = createResource(fetchNameFolders)
   const genreOptions = createMemo(() => (genres() ?? []).map((genre) => genre.name))
   const versionOptions = createMemo(() =>
-    filterReleasedVersions(versions()?.versions ?? []).map((version) =>
+    sortVersionsNewestFirst(filterReleasedVersions(versions()?.versions ?? [])).map((version) =>
       getShortVersionName(version.name)
     )
   )

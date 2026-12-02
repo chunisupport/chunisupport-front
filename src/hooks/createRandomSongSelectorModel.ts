@@ -35,7 +35,7 @@ import {
   type RandomSongPlayStatusFilter,
   restoreRandomSongResults,
 } from '../utils/randomSongSelector'
-import { getReleasedVersionShortNames } from '../utils/versionConverter'
+import { getReleasedVersionShortNames, sortVersionsNewestFirst } from '../utils/versionConverter'
 import {
   type ChartConstRangeSelection,
   createChartConstRangeDraft,
@@ -160,10 +160,10 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
     )
   )
   const versionOptions = createMemo(() => {
-    const releasedNames = new Set(getReleasedVersionShortNames(options.versions() ?? []))
+    const candidateVersions = new Set(allCandidates().map((candidate) => candidate.version))
     // 候補の解決は全件で行い、未来名の候補が公開済み選択肢から外れる。
-    return [...new Set(allCandidates().map((candidate) => candidate.version))].filter((version) =>
-      releasedNames.has(version)
+    return getReleasedVersionShortNames(sortVersionsNewestFirst(options.versions() ?? [])).filter(
+      (version) => candidateVersions.has(version)
     )
   })
   const parsedMinConst = createMemo(() => parseOptionalRandomSongDecimal(minConst()))

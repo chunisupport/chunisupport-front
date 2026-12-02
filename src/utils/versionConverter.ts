@@ -25,6 +25,20 @@ export function filterReleasedVersions<T extends VersionLike>(
 }
 
 /**
+ * バージョン一覧を稼働開始日の新しい順に並べる。
+ * API の返却順に依存せず、選択肢の表示順を揃えるために使う。
+ *
+ * @param versions - バージョン一覧。
+ * @returns 稼働開始日の降順、同日なら名前の降順に並べた新しい配列。
+ */
+export function sortVersionsNewestFirst<T extends VersionLike>(versions: readonly T[]): T[] {
+  return [...versions].sort(
+    (left, right) =>
+      right.released_at.localeCompare(left.released_at) || right.name.localeCompare(left.name, 'ja')
+  )
+}
+
+/**
  * バージョン名の短縮表示を返す。
  *
  * @param versionName - APIから返されたバージョン名。

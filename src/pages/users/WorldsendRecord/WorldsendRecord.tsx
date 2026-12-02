@@ -24,7 +24,10 @@ import {
   resolveReleasedVersionFilterSelection,
 } from '../../../utils/filterSelection'
 import { createSearchTextCache } from '../../../utils/searchHelpers'
-import { getReleasedVersionShortNames } from '../../../utils/versionConverter'
+import {
+  getReleasedVersionShortNames,
+  sortVersionsNewestFirst,
+} from '../../../utils/versionConverter'
 import FilterStats from '../components/FilterStats'
 import FilterToolbar from '../components/FilterToolbar'
 import { getRecordRangePlaceholders } from '../utils/recordRangePlaceholders'
@@ -90,7 +93,7 @@ const WorldsendRecord = (props: Props) => {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const versionOptions = createMemo(() =>
-    getReleasedVersionShortNames(versionData()?.versions ?? [])
+    getReleasedVersionShortNames(sortVersionsNewestFirst(versionData()?.versions ?? []))
   )
   const defaultFilter = createMemo(() =>
     buildDefaultWorldsendFilter(worldsendSongs()?.songs ?? [], versionData()?.versions ?? [])
