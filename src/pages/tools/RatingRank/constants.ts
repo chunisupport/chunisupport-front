@@ -1,6 +1,7 @@
 /** 計算レート・計算OVER POWER順位ページの表示文言。 */
-export const USER_RATING_RANK_COPY = {
-  title: 'RATING RANK',
+export const PLAYER_RANK_COPY = {
+  title: 'プレイヤー順位',
+  ratingTitle: 'RATING RANK',
   overPowerTitle: 'OP RANK',
   backToProfile: 'プロフィールに戻る',
   rank: '順位',
@@ -15,3 +16,11 @@ export const USER_RATING_RANK_COPY = {
   overPowerEmpty: '計算OVER POWER順位はまだありません。',
   overPowerUnavailable: 'OVER POWER順位は準備中です。',
 } as const
+
+/** 順位表に切り替えて表示する指標。 */
+export const PLAYER_RANK_TABS = [
+  { value: 'rating', label: PLAYER_RANK_COPY.rating },
+  { value: 'overpower', label: PLAYER_RANK_COPY.overPower },
+] as const
+
+export type PlayerRankMetric = (typeof PLAYER_RANK_TABS)[number]['value']
