@@ -17,7 +17,6 @@ import {
 import { fetchUserRatingRank } from '../../../api/users'
 import { HONOR_TYPE_CLASS_NAMES } from '../../../constants/honors'
 import { getPossessionClassName } from '../../../constants/possession'
-import { isFeatureEnabled } from '../../../lib/featureFlags'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import type {
@@ -247,14 +246,10 @@ export const UserNameplate: Component<Props> = (props) => {
   const possessionName = createMemo(
     () => props.possessionName ?? normalizePossessionName(props.playerInfo.possession)
   )
-  /** 順位の表示と取得を、フラグが有効な環境の編集者・管理者に限定する。 */
+  /** 順位の表示と取得を、ログイン中の編集者・管理者に限定する。 */
   const canViewRatingRank = (): boolean => {
     const role = authSession.user?.account_type
-    return (
-      isFeatureEnabled('rating_rank') &&
-      authSession.status === 'authenticated' &&
-      (role === 'EDITOR' || role === 'ADMIN')
-    )
+    return authSession.status === 'authenticated' && (role === 'EDITOR' || role === 'ADMIN')
   }
   const ratingRankQuery = createQuery(() => {
     const username = props.ratingRankUsername ?? ''

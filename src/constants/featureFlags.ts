@@ -22,8 +22,6 @@ export const FEATURE_FLAG_DEFINITIONS = {
    * develop と staging で有効。production は false とし、本番ビルドでは無効。
    */
   profile_comment: { develop: true, staging: true, production: false },
-  /** プロフィールカードの計算レート順位。EDITOR と ADMIN にだけ表示する。 */
-  rating_rank: { develop: true, staging: true },
 } as const satisfies Record<string, FeatureFlagDefinition>
 
 /** 登録済みの機能名。定義が0件の場合は never。 */
