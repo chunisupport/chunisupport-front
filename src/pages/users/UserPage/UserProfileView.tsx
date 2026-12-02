@@ -1,4 +1,4 @@
-import { A, useLocation, useNavigate } from '@solidjs/router'
+import { A, type NavigateOptions, useLocation, useNavigate } from '@solidjs/router'
 import History from 'lucide-solid/icons/history'
 import ImageOff from 'lucide-solid/icons/image-off'
 import type { Accessor, Component, Resource } from 'solid-js'
@@ -296,6 +296,25 @@ export const UserProfileView: Component<Props> = (props) => {
   const hasVisited = (page: ProfilePageQuery): boolean =>
     page === props.selectedPage || visitedPages().has(page)
 
+  /**
+   * タブの選択表示を先に切り替えてからプロフィール内のページへ遷移する。
+   * 確定済みの現在地と同じURLへの遷移はルーターに無視され、読み込み中の別タブへの遷移が
+   * 取り消されないため、その場合は state を変えて最後の選択を確実に反映させる。
+   *
+   * @param page - 遷移先のページ。
+   * @param to - 遷移先のパス。
+   * @param options - ルーターへ渡す遷移オプション。
+   * @returns なし。
+   */
+  const navigateToPage = (
+    page: ProfilePageQuery,
+    to: string,
+    options?: Partial<NavigateOptions>
+  ) => {
+    setPendingPage(page)
+    navigate(to, page === props.selectedPage ? { ...options, replace: true, state: {} } : options)
+  }
+
   const buildProfileNavigationTarget = (page: ProfilePageQuery) => {
     const normalizedPath = buildUserProfilePagePath(props.username, page)
     const queryParams = new URLSearchParams(location.search)
@@ -336,8 +355,7 @@ export const UserProfileView: Component<Props> = (props) => {
     setPendingSubTabScrollOffset(undefined)
     saveCurrentProfileScrollPosition()
     if (value === 'overpower') {
-      setPendingPage('overpower')
-      navigate(buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
+      navigateToPage('overpower', buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
     } else {
       const page: ProfilePageQuery =
         value === 'rating'
@@ -349,8 +367,7 @@ export const UserProfileView: Component<Props> = (props) => {
             : selectedRecordTab() === 'course'
               ? 'record_course'
               : 'record_normal'
-      setPendingPage(page)
-      navigate(buildProfileNavigationTarget(page))
+      navigateToPage(page, buildProfileNavigationTarget(page))
     }
 
     scrollToUserProfileContent('smooth')
@@ -366,8 +383,7 @@ export const UserProfileView: Component<Props> = (props) => {
     if (value !== 'best' && value !== 'new') return
     setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
     const page = value === 'new' ? 'rating_new' : 'rating_best'
-    setPendingPage(page)
-    navigate(buildProfileNavigationTarget(page), { scroll: false })
+    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
   }
 
   /**
@@ -390,8 +406,7 @@ export const UserProfileView: Component<Props> = (props) => {
     setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
     const page =
       value === 'worldsend' ? 'record_we' : value === 'course' ? 'record_course' : 'record_normal'
-    setPendingPage(page)
-    navigate(buildProfileNavigationTarget(page), { scroll: false })
+    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
   }
 
   return (
