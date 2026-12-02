@@ -15,6 +15,7 @@ import {
 } from '../utils/onlineWeakChartInspector'
 import { ALL_RATING_BAND_LABEL, resolveInitialBestSlotRatingBand } from '../utils/ratingBand'
 import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../utils/theoreticalOverPowerTarget'
+import { sortVersionsNewestFirst } from '../utils/versionConverter'
 
 /** レート帯の選択肢 */
 export type WeakChartRatingBandOption = { label: string; value: string }
@@ -60,7 +61,9 @@ export const createWeakChartInspectorData = (options: {
     )
   )
   const versionList = () => (versions.error ? undefined : versions.data?.versions)
-  const versionNames = createMemo(() => (versionList() ?? []).map((version) => version.name))
+  const versionNames = createMemo(() =>
+    sortVersionsNewestFirst(versionList() ?? []).map((version) => version.name)
+  )
   const nameFolderOptions = () => (nameFolders.error ? undefined : nameFolders.data) ?? []
   const attributesBySongId = createMemo(() => {
     const songs = songsResponse()?.songs

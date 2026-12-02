@@ -56,7 +56,7 @@ const WorldsendSongCardChartRow = (props: WorldsendSongCardChartRowProps) => {
     >
       <Show when={props.chart}>
         <span
-          class="min-w-0 truncate font-sans text-sm font-semibold leading-none"
+          class="-my-[0.15em] min-w-0 truncate py-[0.15em] font-sans text-sm font-semibold leading-none"
           title={levelLine()}
         >
           {levelLine()}

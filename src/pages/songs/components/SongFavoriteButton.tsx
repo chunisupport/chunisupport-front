@@ -1,6 +1,7 @@
 import Star from 'lucide-solid/icons/star'
 import { Show } from 'solid-js'
-import { addMyFavoriteSong, deleteMyFavoriteSong, fetchUserFavoriteSongs } from '../../../api/users'
+import { addMyFavoriteSong, deleteMyFavoriteSong } from '../../../api/users'
+import { fetchOwnFavoriteSongsQuery, invalidateOwnFavoriteSongsQuery } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { SONG_DETAIL_FAVORITE_COPY } from '../constants'
 import { createSongDetailSetting } from './createSongDetailSetting'
@@ -23,12 +24,13 @@ const SongFavoriteButton = (props: Props) => {
     username,
     songId: () => props.songId,
     load: async ({ username, songId }) => {
-      const response = await fetchUserFavoriteSongs(username)
+      const response = await fetchOwnFavoriteSongsQuery(username)
       return response.items.some((item) => item.id === songId)
     },
-    save: async (_current, next, { songId }) => {
+    save: async (_current, next, { songId, username }) => {
       if (next) await addMyFavoriteSong({ id: songId })
       else await deleteMyFavoriteSong(songId)
+      await invalidateOwnFavoriteSongsQuery(username)
     },
     loadError: SONG_DETAIL_FAVORITE_COPY.loadError,
     saveError: SONG_DETAIL_FAVORITE_COPY.saveError,

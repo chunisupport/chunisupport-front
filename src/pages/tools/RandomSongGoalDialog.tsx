@@ -18,6 +18,8 @@ type RandomSongGoalDialogProps = {
   disabled?: boolean
   error?: string
   onApply: (id: number | null) => void
+  /** 閉じるときにトリガーへ戻れない場合のフォーカス復帰。 */
+  onCloseAutoFocus: (event: Event) => void
 }
 
 const NO_GOAL_VALUE = 'none'
@@ -25,7 +27,7 @@ const NO_GOAL_VALUE = 'none'
 /**
  * 保存済み目標を下書きとして選択し、適用時だけ選曲条件へ反映する。
  *
- * @param props - 利用可能な目標、取得状態、現在の選択と適用操作。
+ * @param props - 利用可能な目標、取得状態、選択の適用操作とフォーカス復帰。
  * @returns 目標選択ボタンとスクロール可能なダイアログ。
  */
 export const RandomSongGoalDialog = (props: RandomSongGoalDialogProps): JSX.Element => {
@@ -54,6 +56,7 @@ export const RandomSongGoalDialog = (props: RandomSongGoalDialogProps): JSX.Elem
     <AppDialog
       open={open()}
       onOpenChange={handleOpenChange}
+      onCloseAutoFocus={props.onCloseAutoFocus}
       placement="viewport"
       size="2xl"
       height="viewport80"

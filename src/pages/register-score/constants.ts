@@ -16,7 +16,6 @@ export const REGISTER_SCORE_COPY = {
   title: 'スコア登録',
   processing: 'スコアデータを登録しています。',
   changedSongsTitle: 'NEW RECORDS',
-  changedSongsEmpty: '今回更新された楽曲はありません。',
   filteredChangedSongsEmpty: '表示対象の楽曲はありません。',
   changedCoursesTitle: 'COURSE RECORDS',
   totalHighScoreTitle: 'TOTAL HIGH SCORE',

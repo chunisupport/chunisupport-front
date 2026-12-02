@@ -13,6 +13,7 @@ import { resolveAppAnnouncementAction } from '../../../../utils/appAnnouncement'
 
 /**
  * ログイン中の自分のプロフィールを表示しているときだけ、閉じていないお知らせを縦に並べる。
+ * 閉じられないお知らせ（pinned）は閉じるボタンを出さず、以前閉じた記録があっても表示する。
  * 取得に失敗した場合は何も表示せず、プロフィールの表示を妨げない。
  * 取得できた場合は、配信中一覧から消えたお知らせの閉じた記録をユーザーごとに削除する。
  *
@@ -33,7 +34,7 @@ export const ProfileAppAnnouncements = (props: { username: string }): JSX.Elemen
     (announcements.data ?? []).filter(
       (announcement) =>
         resolveAppAnnouncementAction(announcement) !== null &&
-        !isAppAnnouncementDismissed(props.username, announcement)
+        (announcement.pinned || !isAppAnnouncementDismissed(props.username, announcement))
     )
 
   return (
@@ -43,7 +44,11 @@ export const ProfileAppAnnouncements = (props: { username: string }): JSX.Elemen
           {(announcement) => (
             <AppAnnouncementBanner
               announcement={announcement}
-              onDismiss={() => dismissAppAnnouncement(props.username, announcement)}
+              onDismiss={
+                announcement.pinned
+                  ? undefined
+                  : () => dismissAppAnnouncement(props.username, announcement)
+              }
             />
           )}
         </For>

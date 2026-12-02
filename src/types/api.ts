@@ -140,6 +140,7 @@ export type ErrorCode =
   | 'token_expired'
   | 'missing_token'
   | 'recent_sign_in_required'
+  | 'last_admin_cannot_delete_account'
   // 権限
   | 'forbidden'
   | 'firebase_uid_already_linked'
@@ -260,6 +261,8 @@ export const errorMessages: Record<ErrorCode, string> = {
   token_expired: '認証トークンの有効期限が切れています',
   missing_token: '認証トークンが必要です',
   recent_sign_in_required: '再認証が必要です。もう一度ログインを行ってください',
+  last_admin_cannot_delete_account:
+    '最後の管理者は退会できません。「ユーザー管理」で別のユーザーを管理者にしてから退会してください。',
   forbidden: 'アクセス権限がありません',
   firebase_uid_already_linked: 'このアカウントはすでに別のユーザーに連携されています',
   firebase_account_unchanged: '現在と同じGoogleアカウントです',
@@ -497,6 +500,8 @@ export interface AppAnnouncementDTO {
   starts_at: string
   /** 表示終了日時（RFC3339、この時刻を含まない） */
   expires_at: string
+  /** true の場合は利用者が閉じられない */
+  pinned: boolean
   /** 閉じた利用者にも再表示させるときに増えるバージョン */
   revision: number
 }
@@ -516,6 +521,8 @@ export interface AppAnnouncementRequestDTO {
   starts_at: string
   /** 表示終了日時（RFC3339、この時刻を含まない） */
   expires_at: string
+  /** true の場合は利用者が閉じられない */
+  pinned: boolean
 }
 
 /** 管理画面からお知らせを更新するリクエスト */

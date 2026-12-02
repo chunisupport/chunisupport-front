@@ -82,6 +82,13 @@ FC・AJ・BRV・ABS・CTS・FCH（GOLD / PLATINUM）のテキストバッジは�
 
 コンポーネント内へ色値を直接記述せず、意味が分かるセマンティックトークンを使用します。
 
+## 背景テーマの追加手順
+
+1. [tailwind.css](../src/styles/tailwind.css) に新しい `[data-theme]` のセレクターを追加し、背景・文字・枠線のセマンティックトークンと `color-scheme` を定義します。既存テーマと配色を共有する場合は、共通セレクターに加えて差分だけを定義します。共通トークンのセレクターに加え、明るい背景向けのアクセント補正や暗い背景向けの個別ルールに含める必要があるかも確認します。
+2. [themePreference.ts](../src/utils/themePreference.ts) の `ThemePreference` に値を追加し、`readThemePreference` と `resolveAppliedTheme` の両方で受け付けます。
+3. [AppearanceSettings.constants.ts](../src/components/common/AppearanceSettings.constants.ts) の `THEME_OPTIONS` に表示名と値を追加します。
+4. [themePreference.test.ts](../src/utils/themePreference.test.ts) で、保存済みの値を読み取って適用できることを確認します。画面では、文字・枠線・操作状態のコントラストと、アクセントカラーを変えたときの読みやすさを確認します。
+
 ## アクセントカラー追加時の要件
 
 新しいアクセントカラーを追加する場合は、次をすべて満たす必要があります。

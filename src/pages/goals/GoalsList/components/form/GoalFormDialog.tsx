@@ -109,19 +109,6 @@ const GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS = {
   overpower_percent: '対象譜面のOVER POWER達成率を目標にします。',
 } as const satisfies Record<GoalAchievementType, string>
 
-const GOAL_ACHIEVEMENT_TYPES = [
-  'rank_count',
-  'score_count',
-  'rating_count',
-  'avg_score',
-  'hardlamp_count',
-  'combolamp_count',
-  'fullchain_count',
-  'rainbow_count',
-  'total_score',
-  'overpower_value',
-  'overpower_percent',
-] as const satisfies readonly GoalAchievementType[]
 const MAX_OVERPOWER_PERCENT = 100
 
 /**
@@ -131,7 +118,7 @@ const MAX_OVERPOWER_PERCENT = 100
  * @returns 目標種別として定義済みの値ならtrue。
  */
 const isGoalAchievementType = (value: string): value is GoalAchievementType =>
-  GOAL_ACHIEVEMENT_TYPES.includes(value as GoalAchievementType)
+  Object.hasOwn(GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS, value)
 
 /**
  * 目標の作成・編集に使う入力ダイアログを表示する。
@@ -197,8 +184,11 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
   const genreSelectOptions = createMemo(() =>
     props.masterData.genres.map((genre) => createMultiSelectOption(String(genre.id), genre.name))
   )
+  // 番号はリリース日の昇順で振られるため、表示だけ新しい順へ反転する。
   const versionSelectOptions = createMemo(() =>
-    versionOptions().map((option) => createMultiSelectOption(option.value, option.label))
+    [...versionOptions()]
+      .reverse()
+      .map((option) => createMultiSelectOption(option.value, option.label))
   )
   const nameFolderSelectOptions = createMemo(() =>
     props.masterData.name_folders.map((nameFolder) =>

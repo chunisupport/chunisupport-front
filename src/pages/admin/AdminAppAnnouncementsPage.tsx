@@ -221,6 +221,13 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
             </TextField>
           </div>
 
+          <CheckboxField
+            checked={formValue().pinned}
+            disabled={props.saving}
+            onChange={(pinned) => updateField('pinned', pinned)}
+            label={ADMIN_APP_ANNOUNCEMENTS_COPY.pinnedLabel}
+          />
+
           <Show when={props.announcement}>
             <CheckboxField
               checked={bumpRevision()}

@@ -14,6 +14,8 @@ export type AppAnnouncementFormValue = {
   targetUrl: string
   startsAt: string
   expiresAt: string
+  /** 利用者が閉じられないお知らせにする場合は true */
+  pinned: boolean
 }
 
 /** 項目に紐づく入力エラー。値は対象項目の近くに出す */
@@ -42,6 +44,7 @@ export const buildAppAnnouncementFormValue = (
   targetUrl: announcement?.target_url ?? '',
   startsAt: announcement ? formatJstDateTimeLocalInput(announcement.starts_at) : '',
   expiresAt: announcement ? formatJstDateTimeLocalInput(announcement.expires_at) : '',
+  pinned: announcement?.pinned ?? false,
 })
 
 /**
@@ -89,6 +92,7 @@ export const buildAppAnnouncementRequest = (
           target_url: null,
           starts_at: startsAt,
           expires_at: expiresAt,
+          pinned: form.pinned,
         }
       : null
   }
@@ -100,6 +104,7 @@ export const buildAppAnnouncementRequest = (
         target_url: targetUrl,
         starts_at: startsAt,
         expires_at: expiresAt,
+        pinned: form.pinned,
       }
     : null
 }
