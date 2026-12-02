@@ -9,7 +9,7 @@ import {
   requestUserUpdatedAt,
 } from '../api/users'
 import { appQueryClient } from '../lib/queryClient'
-import type { UserRecordDTO } from '../types/api'
+import type { MyOverPowerNeighborsDTO, MyRatingNeighborsDTO, UserRecordDTO } from '../types/api'
 import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
 import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
 import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval'
@@ -79,8 +79,10 @@ export const myRankNeighborsQueryOptions = (username: string, metric: 'rating' |
       metric === 'overpower'
         ? userQueryKeys.overPowerNeighbors(username)
         : userQueryKeys.ratingNeighbors(username),
-    queryFn: ({ signal }) =>
-      metric === 'overpower' ? fetchMyOverPowerNeighbors(signal) : fetchMyRatingNeighbors(signal),
+    queryFn: ({ signal }): Promise<MyOverPowerNeighborsDTO | MyRatingNeighborsDTO | null> =>
+      metric === 'overpower'
+        ? fetchMyOverPowerNeighbors(username, signal)
+        : fetchMyRatingNeighbors(signal),
     gcTime: 0,
     retry: false,
   })

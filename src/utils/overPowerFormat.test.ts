@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatOverPowerPercent, formatOverPowerValue, getPlayerOverPowerDifference } from './overPowerFormat'
+import {
+  formatOverPowerPercent,
+  formatOverPowerValue,
+  getPlayerOverPowerDifference,
+} from './overPowerFormat'
 
 test('OVER POWER値は小数点以下3桁で切り捨てられること', () => {
   // Given

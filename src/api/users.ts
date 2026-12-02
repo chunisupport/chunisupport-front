@@ -75,12 +75,18 @@ export const fetchMyRatingNeighbors = async (
 
 /**
  * ログイン本人の計算OVER POWER順位と、その前後の行を取得する。
+ * @param username - 本人の公開ユーザー名。既存の順位APIで対応状況を確認する。
  * @param signal - リクエストの中断シグナル。
  * @returns 本人と前後のプレイヤー。旧APIでは null。
  */
 export const fetchMyOverPowerNeighbors = async (
+  username: string,
   signal: AbortSignal
 ): Promise<MyOverPowerNeighborsDTO | null> => {
+  const profileRanks = await fetchUserRatingRank(username, signal)
+  // 値が null なら未計算。フィールド自体がない旧APIのときだけ新しいルートの呼び出しを省く。
+  if (profileRanks.overpower_rank === undefined) return null
+
   const response = await fetchWithAuth(`${API_BASE_URL}/internal/me/overpower-rank/neighbors`, {
     requireAuthentication: true,
     signal,
