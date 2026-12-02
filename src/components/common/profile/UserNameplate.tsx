@@ -446,7 +446,7 @@ export const UserNameplate: Component<Props> = (props) => {
                     class="font-jost text-sm leading-none"
                     classList={{
                       'order-first': ratingRankBesideValue(),
-                      '-mt-1 basis-full': !ratingRankBesideValue(),
+                      'basis-full': !ratingRankBesideValue(),
                     }}
                     lang="en"
                   >
