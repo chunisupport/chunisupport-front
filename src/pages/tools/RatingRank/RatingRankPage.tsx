@@ -35,7 +35,7 @@ type RankValueCellProps = {
 }
 
 /**
- * レートまたはOVER POWERの下に、フレンドランキングと同じ自分基準の差分を表示する。
+ * レートまたはOVER POWERの下に、フレンドランキングと同じ自分基準の差分を右寄せで表示する。
  * @param props - 表示値、比較に使う自分の値、指標と強調指定。
  * @returns 指標と比較可能な場合の差分を含む表セル。
  */
@@ -52,7 +52,7 @@ const RankValueCell = (props: RankValueCellProps) => {
       </span>
       <Show when={difference()}>
         {(delta) => (
-          <span class={`block text-xs ${getScoreDifferenceClass(delta().value)}`}>
+          <span class={`block text-right text-xs ${getScoreDifferenceClass(delta().value)}`}>
             ({delta().text})
           </span>
         )}
