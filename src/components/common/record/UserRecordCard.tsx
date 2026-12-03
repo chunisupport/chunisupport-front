@@ -1,9 +1,10 @@
 import { A } from '@solidjs/router'
 import type { Component } from 'solid-js'
 import { createSignal, onMount, Show } from 'solid-js'
+import { buildSongDetailPath } from '../../../constants/routes'
 import type { PlayerRecordDTO } from '../../../types/api'
 import { getConstDisplay } from '../../../utils/constDisplay'
-import { difficultyCardBorderColor, difficultyToQueryValue } from '../../../utils/difficultyUtils'
+import { difficultyCardBorderColor } from '../../../utils/difficultyUtils'
 import { buildChunithmJacketUrl } from '../../../utils/jacket'
 import { formatInteger } from '../../../utils/numberFormat'
 import { getRankingPositionClass } from '../../../utils/rankingPosition'
@@ -54,7 +55,7 @@ export const UserRecordCard: Component<Props> = (props) => {
   return (
     <div class="flex flex-col gap-2">
       <A
-        href={`/songs/${encodeURIComponent(props.record.id)}?diff=${encodeURIComponent(difficultyToQueryValue(props.record.difficulty))}`}
+        href={buildSongDetailPath(props.record.id, props.record.difficulty)}
         class="group block text-inherit focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
       >
         <div

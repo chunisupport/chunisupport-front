@@ -6,6 +6,7 @@ import {
   RECORD_CARD_HOVER_CLASS,
 } from '../../../components/common/record/RecordDisplayParts'
 import { SCORE_RANK_TEXT_CLASS } from '../../../components/common/record/recordStyleClasses'
+import { buildSongDetailPath } from '../../../constants/routes'
 import type { RandomSongSelectorModel } from '../../../hooks/createRandomSongSelectorModel'
 import type { PlayerRecordDTO } from '../../../types/api'
 import { formatChartConst } from '../../../utils/chartConstFormat'
@@ -85,7 +86,7 @@ export const RandomSongResults = (props: RandomSongResultsProps): JSX.Element =>
         <For each={props.model.results()}>
           {(candidate) => (
             <A
-              href={`/songs/${encodeURIComponent(candidate.song.id)}?diff=${encodeURIComponent(candidate.difficulty)}`}
+              href={buildSongDetailPath(candidate.song.id, candidate.difficulty)}
               class={RESULT_CARD_LINK_CLASS}
             >
               <article class={`${RESULT_CARD_CLASS} ${RECORD_CARD_HOVER_CLASS}`}>

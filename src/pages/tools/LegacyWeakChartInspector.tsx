@@ -29,6 +29,7 @@ import { CheckboxField } from '../../components/common/CheckboxField'
 import { DifficultyBadge } from '../../components/common/DifficultyBadge'
 import { getSortAriaValue, SortableHeaderButton } from '../../components/common/SortableTableHeader'
 import { SCORE_MIN, SCORE_THEORETICAL_MAX } from '../../constants/chart'
+import { buildSongDetailPath } from '../../constants/routes'
 import {
   type ChartConstRangeSelection,
   createChartConstRangeDraft,
@@ -379,7 +380,7 @@ const OutlierTable = (props: OutlierTableProps): JSX.Element => {
                   <tr class="border-t border-border [&>*:first-child]:pl-2 [&>*:last-child]:pr-2">
                     <td class="overflow-hidden py-1.5 font-sans font-medium">
                       <A
-                        href={`/songs/${encodeURIComponent(record.id)}`}
+                        href={buildSongDetailPath(record.id)}
                         class="block truncate text-link text-wrap-nowrap hover:text-link-hover hover:underline"
                         title={record.title}
                       >

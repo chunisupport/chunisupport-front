@@ -17,15 +17,6 @@ export function difficultyShort(difficulty: string): string {
 }
 
 /**
- * 難易度をURLクエリ用の小文字値へ変換する。
- * @param difficulty 難易度
- * @returns URLクエリへ設定する値
- */
-export function difficultyToQueryValue(difficulty: string): string {
-  return difficulty.trim().toLowerCase()
-}
-
-/**
  * URLクエリから取得した難易度値を比較用の大文字値へ正規化する。
  * @param difficulty URLクエリから取得した難易度値
  * @returns 正規化済みの難易度値
