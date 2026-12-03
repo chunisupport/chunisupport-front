@@ -1,3 +1,5 @@
+import { readLocalStorage, writeLocalStorage } from './localStorage'
+
 /** ユーザーが選択・保存できる背景テーマ */
 export type ThemePreference = 'light' | 'dark' | 'dark-blue' | 'black' | 'pastel-orange'
 
@@ -49,19 +51,15 @@ export const resolveAppliedTheme = (
  * @returns 有効な明示的テーマ設定
  */
 export const readThemePreference = (): ThemePreference => {
-  try {
-    const value = window.localStorage.getItem(THEME_STORAGE_KEY)
-    if (
-      value === 'light' ||
-      value === 'dark' ||
-      value === 'dark-blue' ||
-      value === 'black' ||
-      value === 'pastel-orange'
-    ) {
-      return value
-    }
-  } catch {
-    return resolveAppliedTheme(null, window.matchMedia(THEME_MEDIA_QUERY).matches)
+  const value = readLocalStorage(THEME_STORAGE_KEY)
+  if (
+    value === 'light' ||
+    value === 'dark' ||
+    value === 'dark-blue' ||
+    value === 'black' ||
+    value === 'pastel-orange'
+  ) {
+    return value
   }
 
   const preference = resolveAppliedTheme(null, window.matchMedia(THEME_MEDIA_QUERY).matches)
@@ -74,34 +72,25 @@ export const readThemePreference = (): ThemePreference => {
  * @param preference 保存するテーマ設定
  * @returns なし
  */
-export const saveThemePreference = (preference: ThemePreference): void => {
-  try {
-    window.localStorage.setItem(THEME_STORAGE_KEY, preference)
-  } catch {
-    // 保存できない環境でも、現在の表示テーマだけは反映できるようにする。
-  }
-}
+export const saveThemePreference = (preference: ThemePreference): void =>
+  writeLocalStorage(THEME_STORAGE_KEY, preference)
 
 /**
  * localStorageに保存されたアクセントカラー設定を読み取る。
  * @returns 有効なアクセントカラー。未設定または不正値の場合は既定値
  */
 export const readAccentPreference = (): AccentPreference => {
-  try {
-    const value = window.localStorage.getItem(ACCENT_STORAGE_KEY)
-    if (
-      value === 'green' ||
-      value === 'orange' ||
-      value === 'sky-blue' ||
-      value === 'blue' ||
-      value === 'violet' ||
-      value === 'yellow' ||
-      value === 'red'
-    ) {
-      return value
-    }
-  } catch {
-    return DEFAULT_ACCENT
+  const value = readLocalStorage(ACCENT_STORAGE_KEY)
+  if (
+    value === 'green' ||
+    value === 'orange' ||
+    value === 'sky-blue' ||
+    value === 'blue' ||
+    value === 'violet' ||
+    value === 'yellow' ||
+    value === 'red'
+  ) {
+    return value
   }
 
   return DEFAULT_ACCENT
@@ -112,13 +101,8 @@ export const readAccentPreference = (): AccentPreference => {
  * @param preference 保存するアクセントカラー
  * @returns なし
  */
-export const saveAccentPreference = (preference: AccentPreference): void => {
-  try {
-    window.localStorage.setItem(ACCENT_STORAGE_KEY, preference)
-  } catch {
-    // 保存できない環境でも、現在のアクセントカラーだけは反映できるようにする。
-  }
-}
+export const saveAccentPreference = (preference: AccentPreference): void =>
+  writeLocalStorage(ACCENT_STORAGE_KEY, preference)
 
 /**
  * アクセントカラー設定をルート要素へ適用する。
