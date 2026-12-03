@@ -13,10 +13,10 @@ import {
   RecordTopPercentCell,
   RecordUpdatedAtCell,
 } from '../../../../components/common/record/RecordDisplayParts'
+import { buildSongDetailPath } from '../../../../constants/routes'
 import type { RecordColumnId } from '../../../../types/recordFilter'
 import { toChartLevelLabel } from '../../../../utils/chartLevel'
 import { getConstDisplay, getRatingDisplay } from '../../../../utils/constDisplay'
-import { difficultyToQueryValue } from '../../../../utils/difficultyUtils'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../../../utils/overPowerFormat'
 import type { PlayerRecordWithSongMeta } from '../../../../utils/recordMerger'
 import { formatUpdatedAt } from '../../../../utils/recordUpdatedAt'
@@ -31,7 +31,7 @@ export const recordColumnRenderers: Record<
 > = {
   title: (record) => (
     <RecordTitleCell
-      href={`/songs/${encodeURIComponent(record.id)}?diff=${encodeURIComponent(difficultyToQueryValue(record.difficulty))}`}
+      href={buildSongDetailPath(record.id, record.difficulty)}
       title={record.title}
     />
   ),

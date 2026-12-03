@@ -5,6 +5,7 @@ import {
   DIFFICULTY_SHORT_NAME_MAP,
   PLAYER_DATA_DIFFICULTIES,
 } from '../../../../constants/difficulty'
+import { buildSongDetailPath } from '../../../../constants/routes'
 import type { ChartDTO, PlayerDataDifficulty, SongDTO } from '../../../../types/api'
 import { formatChartConst } from '../../../../utils/chartConstFormat'
 import { difficultyBadgeClass } from '../../../../utils/difficultyUtils'
@@ -219,7 +220,7 @@ const SongsTable = (props: Props) => {
                       aria-rowindex={virtualRow.index + 2}
                     >
                       <SongListTitleCell
-                        href={`/songs/${encodeURIComponent(currentSong.id)}`}
+                        href={buildSongDetailPath(currentSong.id)}
                         title={currentSong.title}
                         class={`${CELL_CLASS} min-w-0`}
                       />
