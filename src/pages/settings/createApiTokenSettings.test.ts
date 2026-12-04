@@ -9,7 +9,8 @@ import { runSolidBrowserScript } from '../../test/runSolidBrowserScript'
  *   一覧の取得を待ってから `{ settings, calls, dispose }` を返す。
  *   `calls` には `fetch` の回数と `issue` / `rename` / `delete` の引数が記録される。
  * - `token(id, name)`: APIトークン管理情報を作成する。
- * - `names(settings)`: 一覧のAPIトークン名を並べた配列を返す。
+ * - `names(settings)`: 一覧の反映を待ち、APIトークン名を並べた配列を返すPromise。
+ * - `loaded(settings)`: 一覧の反映を待ち、取得済みの一覧を返すPromise。
  * - `codedError(code, status)`: コード付きのAPIエラーを作成する。
  * - `COPY`: APIトークン設定欄の表示文言。
  *
@@ -19,7 +20,7 @@ import { runSolidBrowserScript } from '../../test/runSolidBrowserScript'
 const runApiTokenSettingsTest = (script: string): Promise<void> =>
   runSolidBrowserScript(`
 import assert from 'node:assert/strict'
-import { createRoot } from 'solid-js'
+import { createQueryRoot as createRoot } from './src/test/createQueryRoot.ts'
 import { createApiTokenSettings } from './src/pages/settings/createApiTokenSettings.ts'
 import { API_TOKEN_SETTINGS_COPY as COPY } from './src/pages/settings/ApiTokenSettings.constants.ts'
 import { errorMessages } from './src/types/api.ts'
@@ -35,7 +36,12 @@ const token = (id, name, permission = 'read', publicOnly = true) => ({
   last_used_at: null,
   created_at: '2026-11-01T00:00:00+09:00',
 })
-const names = (settings) => settings.tokens().tokens.map((item) => item.name)
+// queryのデータ更新は非同期に通知されるため、反映を待ってから一覧を読む。
+const loaded = async (settings) => {
+  await settle()
+  return settings.loadedTokens()
+}
+const names = async (settings) => (await loaded(settings)).tokens.map((item) => item.name)
 const setup = async (overrides = {}) => {
   const calls = { fetch: 0, issue: [], rename: [], renamed: 0, delete: [], deleted: 0 }
   const view = createRoot((dispose) => {
@@ -87,10 +93,10 @@ const { settings, calls, dispose } = await setup({
     return token(id, request.name)
   },
 })
-settings.startRenaming(settings.tokens().tokens[0])
+settings.startRenaming((await loaded(settings)).tokens[0])
 settings.setEditingName('Renamed')
 const renaming = settings.rename('0000000000000001')
-settings.openDeleteDialog(settings.tokens().tokens[1])
+settings.openDeleteDialog((await loaded(settings)).tokens[1])
 
 // When: 名前変更が終わる前に別の行の削除を確定する。
 await settings.confirmDelete()
@@ -98,14 +104,14 @@ await settings.confirmDelete()
 // Then: 操作中のIDと一覧を保ち、削除APIを呼ばない。
 assert.deepEqual(calls.delete, [])
 assert.equal(settings.mutatingTokenId(), '0000000000000001')
-assert.deepEqual(names(settings), ['Bot', 'CLI'])
+assert.deepEqual(await names(settings), ['Bot', 'CLI'])
 pending.resolve()
 await renaming
 
 // When & Then: 名前変更完了後は削除できる。
 await settings.confirmDelete()
 assert.deepEqual(calls.delete, ['0000000000000002'])
-assert.deepEqual(names(settings), ['Renamed'])
+assert.deepEqual(await names(settings), ['Renamed'])
 dispose()
 `)
 })
@@ -120,9 +126,9 @@ const { settings, calls, dispose } = await setup({
     await pending.promise
   },
 })
-settings.startRenaming(settings.tokens().tokens[1])
+settings.startRenaming((await loaded(settings)).tokens[1])
 settings.setEditingName('Terminal')
-settings.openDeleteDialog(settings.tokens().tokens[0])
+settings.openDeleteDialog((await loaded(settings)).tokens[0])
 const deleting = settings.confirmDelete()
 
 // When: 削除が終わる前に別の行の名前変更を保存する。
@@ -138,7 +144,7 @@ await deleting
 // When & Then: 削除完了後は名前変更できる。
 await settings.rename('0000000000000002')
 assert.deepEqual(calls.rename, [['0000000000000002', { name: 'Terminal' }]])
-assert.deepEqual(names(settings), ['Terminal'])
+assert.deepEqual(await names(settings), ['Terminal'])
 dispose()
 `)
 })
@@ -156,8 +162,8 @@ await settings.issue()
 
 // Then: 前後空白を除いた名前で発行し、一覧の先頭に平文を含まない管理情報を追加する
 assert.deepEqual(calls.issue, [{ name: 'Discord Bot', permission: 'read', public_only: true }])
-assert.deepEqual(names(settings), ['Discord Bot', 'Bot', 'CLI'])
-assert.equal('token' in settings.tokens().tokens[0], false)
+assert.deepEqual(await names(settings), ['Discord Bot', 'Bot', 'CLI'])
+assert.equal('token' in (await loaded(settings)).tokens[0], false)
 assert.equal(settings.generatedToken().token, 'plain-text-token')
 assert.equal(settings.issueSuccess(), COPY.issueSuccess)
 assert.equal(settings.issueFormOpen(), false)
@@ -180,7 +186,7 @@ await settings.issue()
 
 // Then: public_only=false で発行して一覧にも反映し、次回の既定値はONに戻る
 assert.equal(calls.issue[0].public_only, false)
-assert.equal(settings.tokens().tokens[0].public_only, false)
+assert.equal((await loaded(settings)).tokens[0].public_only, false)
 assert.equal(settings.issuePublicOnly(), true)
 dispose()
 `)
@@ -256,7 +262,7 @@ assert.equal(settings.issueActionError(), errorMessages.token_expired)
 assert.equal(settings.issueFormOpen(), true)
 assert.equal(settings.issueName(), 'Bot')
 assert.equal(settings.generatedToken(), undefined)
-assert.deepEqual(names(settings), ['Bot', 'CLI'])
+assert.deepEqual(await names(settings), ['Bot', 'CLI'])
 assert.equal(settings.issuing(), false)
 dispose()
 `)
@@ -356,7 +362,7 @@ settings.setIssueName('Bot')
 await settings.issue()
 
 // Then: 取得失敗を保持し、一覧は未取得として扱って発行しない
-assert.equal(settings.tokens.error.code, 'token_expired')
+assert.equal(settings.tokensError().code, 'token_expired')
 assert.equal(settings.loadedTokens(), undefined)
 assert.equal(settings.isIssueDisabled(), true)
 assert.equal(calls.issue.length, 0)
@@ -368,7 +374,7 @@ test('名前変更成功時は一覧の該当行だけを置き換え、入力�
   await runApiTokenSettingsTest(`
 // Given: ID 2の名前変更を開始した状態
 const { settings, calls, dispose } = await setup()
-settings.startRenaming(settings.tokens().tokens[1])
+settings.startRenaming((await loaded(settings)).tokens[1])
 assert.equal(settings.editingTokenId(), '0000000000000002')
 assert.equal(settings.editingName(), 'CLI')
 settings.setEditingName(' Terminal ')
@@ -378,7 +384,7 @@ await settings.rename('0000000000000002')
 
 // Then: 前後空白を除いた名前で保存し、該当行だけを置き換えて成功を通知する
 assert.deepEqual(calls.rename, [['0000000000000002', { name: 'Terminal' }]])
-assert.deepEqual(names(settings), ['Bot', 'Terminal'])
+assert.deepEqual(await names(settings), ['Bot', 'Terminal'])
 assert.equal(settings.editingTokenId(), null)
 assert.equal(calls.renamed, 1)
 assert.equal(settings.mutatingTokenId(), null)
@@ -395,7 +401,7 @@ const { settings, dispose } = await setup({
     throw errors.shift()
   },
 })
-settings.startRenaming(settings.tokens().tokens[1])
+settings.startRenaming((await loaded(settings)).tokens[1])
 settings.setEditingName('Terminal')
 
 // When: 名前の不正で失敗する
@@ -414,7 +420,7 @@ assert.equal(settings.editingNameError(), '')
 assert.equal(settings.tokenActionErrorFor('0000000000000002'), errorMessages.unauthorized)
 assert.equal(settings.tokenActionErrorFor('0000000000000001'), '')
 assert.equal(settings.editingTokenId(), '0000000000000002')
-assert.deepEqual(names(settings), ['Bot', 'CLI'])
+assert.deepEqual(await names(settings), ['Bot', 'CLI'])
 dispose()
 `)
 })
@@ -430,7 +436,7 @@ const { settings, calls, dispose } = await setup({
     return token(id, request.name)
   },
 })
-settings.startRenaming(settings.tokens().tokens[0])
+settings.startRenaming((await loaded(settings)).tokens[0])
 settings.setEditingName('Renamed')
 
 // When: 保存中にもう一度保存する
@@ -442,7 +448,7 @@ assert.equal(calls.rename.length, 1)
 assert.equal(settings.mutatingTokenId(), '0000000000000001')
 pending.resolve()
 await renaming
-assert.deepEqual(names(settings), ['Renamed', 'CLI'])
+assert.deepEqual(await names(settings), ['Renamed', 'CLI'])
 dispose()
 `)
 })
@@ -453,16 +459,16 @@ test('削除成功時は一覧から取り除き、発行直後の表示と名�
 const { settings, calls, dispose } = await setup()
 settings.setIssueName('New')
 await settings.issue()
-settings.startRenaming(settings.tokens().tokens[0])
+settings.startRenaming((await loaded(settings)).tokens[0])
 
 // When: ID 3を削除する
-settings.openDeleteDialog(settings.tokens().tokens[0])
+settings.openDeleteDialog((await loaded(settings)).tokens[0])
 assert.equal(settings.deleteTarget().id, '0000000000000003')
 await settings.confirmDelete()
 
 // Then: 一覧から取り除き、平文の表示と名前変更を終了してダイアログを閉じる
 assert.deepEqual(calls.delete, ['0000000000000003'])
-assert.deepEqual(names(settings), ['Bot', 'CLI'])
+assert.deepEqual(await names(settings), ['Bot', 'CLI'])
 assert.equal(settings.generatedToken(), undefined)
 assert.equal(settings.editingTokenId(), null)
 assert.equal(settings.deleteTarget(), null)
@@ -479,7 +485,7 @@ const { settings, calls, dispose } = await setup({
     throw codedError('token_expired', 401)
   },
 })
-settings.openDeleteDialog(settings.tokens().tokens[0])
+settings.openDeleteDialog((await loaded(settings)).tokens[0])
 
 // When: 削除を確定する
 await settings.confirmDelete()
@@ -489,10 +495,10 @@ assert.equal(settings.deleteTarget(), null)
 assert.equal(settings.tokenActionErrorFor('0000000000000001'), errorMessages.token_expired)
 assert.equal(settings.tokenActionErrorFor('0000000000000002'), '')
 assert.equal(calls.deleted, 0)
-assert.deepEqual(names(settings), ['Bot', 'CLI'])
+assert.deepEqual(await names(settings), ['Bot', 'CLI'])
 
 // When: 別の行の削除ダイアログを開く
-settings.openDeleteDialog(settings.tokens().tokens[1])
+settings.openDeleteDialog((await loaded(settings)).tokens[1])
 
 // Then: 前回のエラーを消す
 assert.equal(settings.tokenActionErrorFor('0000000000000001'), '')
@@ -510,7 +516,7 @@ const { settings, calls, dispose } = await setup({
     await pending.promise
   },
 })
-settings.openDeleteDialog(settings.tokens().tokens[0])
+settings.openDeleteDialog((await loaded(settings)).tokens[0])
 
 // When: 削除中にもう一度確定する
 const deleting = settings.confirmDelete()
@@ -522,7 +528,7 @@ assert.equal(settings.mutatingTokenId(), '0000000000000001')
 assert.equal(settings.deleteTarget().id, '0000000000000001')
 pending.resolve()
 await deleting
-assert.deepEqual(names(settings), ['CLI'])
+assert.deepEqual(await names(settings), ['CLI'])
 dispose()
 `)
 })

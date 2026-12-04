@@ -3,6 +3,7 @@ import test from 'node:test'
 import { PLAYER_DATA_DIFFICULTIES } from '../../constants/difficulty'
 import { PLAYER_NAME_MAX_LENGTH } from '../../constants/player'
 import { RATING_SLOT_COUNT } from '../../constants/rating'
+import { resolveExactAdminUsername } from '../../usecases/admin/fetchRatingImagePreviewUser'
 import { RATING_IMAGE_DEFAULT_POSSESSION_OPTION } from './AdminRatingImageDomPreviewPanel.constants.ts'
 import {
   buildRatingImageDomPreviewSample,
@@ -10,7 +11,6 @@ import {
   previewScalePercentToFactor,
   RATING_IMAGE_DOM_PREVIEW_LONG_TITLE,
   RATING_IMAGE_DOM_PREVIEW_PLAYER_NAME,
-  resolveExactAdminUsername,
 } from './adminRatingImageDomPreview'
 
 test('サンプルは空き枠が残る件数でベスト枠と新曲枠を返すこと', () => {

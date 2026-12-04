@@ -6,8 +6,8 @@ import type {
   GoalGroupDTO,
   GoalUpdateRequest,
 } from '../../../../../types/api'
+import type { GoalsListData } from '../../../../../usecases/goals/fetchGoalsListData'
 import type { GoalProgressResult } from '../../../utils/goalProgress'
-import type { GoalsListData } from '../../goalsListResource'
 import { GoalFormDialog } from '../form'
 import GoalDeleteDialog from './GoalDeleteDialog'
 

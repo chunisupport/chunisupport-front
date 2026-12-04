@@ -1,7 +1,11 @@
 import Star from 'lucide-solid/icons/star'
 import { Show } from 'solid-js'
 import { addMyFavoriteSong, deleteMyFavoriteSong } from '../../../api/users'
-import { fetchOwnFavoriteSongsQuery, invalidateOwnFavoriteSongsQuery } from '../../../queries/users'
+import {
+  fetchOwnFavoriteSongsQuery,
+  invalidateOwnFavoriteSongsQuery,
+  userQueryKeys,
+} from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { SONG_DETAIL_FAVORITE_COPY } from '../constants'
 import { createSongDetailSetting } from './createSongDetailSetting'
@@ -23,6 +27,7 @@ const SongFavoriteButton = (props: Props) => {
   const setting = createSongDetailSetting({
     username,
     songId: () => props.songId,
+    queryKey: ({ username, songId }) => userQueryKeys.songFavoriteSetting(username, songId),
     load: async ({ username, songId }) => {
       const response = await fetchOwnFavoriteSongsQuery(username)
       return response.items.some((item) => item.id === songId)

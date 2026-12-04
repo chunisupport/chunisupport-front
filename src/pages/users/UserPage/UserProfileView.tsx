@@ -1,7 +1,7 @@
 import { A, type NavigateOptions, useLocation, useNavigate } from '@solidjs/router'
 import History from 'lucide-solid/icons/history'
 import ImageOff from 'lucide-solid/icons/image-off'
-import type { Accessor, Component, Resource } from 'solid-js'
+import type { Accessor, Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, lazy, on, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppIconButton, getAppIconButtonClass } from '../../../components/common/AppButton'
@@ -53,7 +53,9 @@ const CourseRecord = lazy(() => import('../CourseRecord'))
 type Props = {
   profile: UserPageRatingProfile
   recordProfile: Accessor<UserPageRecordProfile | undefined>
-  courseRecordProfile: Resource<UserPageCourseRecordProfile>
+  courseRecordProfile: Accessor<UserPageCourseRecordProfile | undefined>
+  /** コースレコードの取得失敗。失敗していなければ null または undefined */
+  courseRecordError: Accessor<unknown>
   selectedOverPowerSubPage: OverPowerSubPage
   selectedPage: ProfilePageQuery
   username: string
@@ -550,8 +552,8 @@ export const UserProfileView: Component<Props> = (props) => {
             <AppTabContent value="course">
               <Suspense fallback={<Loading />}>
                 <Show
-                  when={!props.courseRecordProfile.error}
-                  fallback={<LoadError error={props.courseRecordProfile.error} />}
+                  when={!props.courseRecordError()}
+                  fallback={<LoadError error={props.courseRecordError()} />}
                 >
                   <Show when={courseRecordProfile()} fallback={<Loading />}>
                     {(profile) => (

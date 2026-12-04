@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { GoalCreateRequest, GoalDTO, PlayerRecordDTO, SongDTO } from '../../../types/api'
+import type { GoalsListData } from '../../../usecases/goals/fetchGoalsListData'
 import {
   buildGoalsWithProgress,
   isOverPowerAchievementType,
@@ -8,7 +9,6 @@ import {
   resolveGoalAllCount,
   resolveGoalOverPowerChartMax,
 } from './goalsListProgress'
-import type { GoalsListData } from './goalsListResource'
 
 /**
  * 下書き件数テスト用のプレイヤーレコードを作る。

@@ -1,14 +1,15 @@
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import type { Accessor } from 'solid-js'
-import { createEffect, createMemo, createResource, createSignal, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import {
   createWorldsendSong,
   deleteWorldsendSongByDisplayId,
-  fetchManagedWorldsendSongs,
   restoreWorldsendSongByDisplayId,
   updateWorldsendSongs,
 } from '../../../api/songs'
 import { showErrorToast, showSuccessToast } from '../../../components/common/AppToast'
 import { SONG_DATA_REFRESH_ERROR_MESSAGE } from '../../../constants/songMaster'
+import { managedWorldsendSongsQueryOptions } from '../../../queries/songManagement'
 import { useSongsData } from '../../../stores/songsData'
 import type { ManagedWorldsendSongDTO, MasterDataDTO, VersionSummaryDTO } from '../../../types/api'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
@@ -30,7 +31,7 @@ import {
 
 /**
  * 楽曲管理画面の WORLD'S END 楽曲について、一覧・選択・編集・追加・削除・復活の状態と操作をまとめる。
- * 管理一覧の再取得は resource.refetch を使わず mutate で差し替え、画面の再マウントを避ける。
+ * 保存・削除・復活では管理一覧のqueryデータを該当楽曲だけ差し替え、一覧全体の再取得を避ける。
  *
  * @param masterData ジャンルを含むマスターデータ
  * @param versions 個別APIから取得したバージョン一覧
@@ -41,7 +42,8 @@ export const createWorldsendSongManagement = (
   versions: Accessor<readonly VersionSummaryDTO[]>
 ) => {
   const songsData = useSongsData()
-  const [songsResponse, { mutate: mutateManagedSongs }] = createResource(fetchManagedWorldsendSongs)
+  const queryClient = useQueryClient()
+  const songsQuery = createQuery(managedWorldsendSongsQueryOptions)
 
   const [selectedSongId, setSelectedSongId] = createSignal<string>('')
   const [draft, setDraft] = createSignal<WorldsendDraft | null>(null)
@@ -55,7 +57,7 @@ export const createWorldsendSongManagement = (
   const [filters, setFilters] = createSignal(createSongManagementFilters())
 
   const songs = createMemo<ManagedWorldsendSongDTO[]>(() =>
-    sortByReleaseDateDescWithMissingFirst(songsResponse.latest?.songs ?? [])
+    sortByReleaseDateDescWithMissingFirst(songsQuery.data?.songs ?? [])
   )
   const searchableSongs = createMemo(() => buildSearchableItems(songs()))
   const filteredSongs = createMemo(() =>
@@ -134,13 +136,16 @@ export const createWorldsendSongManagement = (
 
   /**
    * WORLD'S END 楽曲追加後に管理一覧を差し替え、公開キャッシュを無効化する。
-   * resource.refetch は loading で画面をアンマウントするため使わない。
+   * 再取得中も取得済みの一覧を表示し続ける。
    *
    * @returns 再取得処理完了後に解決される Promise。
    */
   const refreshSongData = async (): Promise<void> => {
     try {
-      mutateManagedSongs(await fetchManagedWorldsendSongs())
+      await queryClient.refetchQueries(
+        { queryKey: managedWorldsendSongsQueryOptions().queryKey, exact: true },
+        { throwOnError: true }
+      )
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, SONG_DATA_REFRESH_ERROR_MESSAGE))
       return
@@ -174,7 +179,7 @@ export const createWorldsendSongManagement = (
     setSaving(true)
     try {
       await updateWorldsendSongs([request])
-      mutateManagedSongs((response) =>
+      queryClient.setQueryData(managedWorldsendSongsQueryOptions().queryKey, (response) =>
         patchManagedSongResponse(response, current.id, (song) =>
           applyWorldsendDraftToManagedSong(song, current, request.genre)
         )
@@ -235,7 +240,7 @@ export const createWorldsendSongManagement = (
   const remove = async (displayId: string): Promise<void> => {
     try {
       await deleteWorldsendSongByDisplayId(displayId)
-      mutateManagedSongs((current) =>
+      queryClient.setQueryData(managedWorldsendSongsQueryOptions().queryKey, (current) =>
         patchManagedSongResponse(current, displayId, (song) => ({ ...song, is_deleted: true }))
       )
       showSuccessToast(SONG_MANAGEMENT_MESSAGES.worldsendDeleted)
@@ -254,7 +259,7 @@ export const createWorldsendSongManagement = (
   const restore = async (displayId: string): Promise<void> => {
     try {
       await restoreWorldsendSongByDisplayId(displayId)
-      mutateManagedSongs((current) =>
+      queryClient.setQueryData(managedWorldsendSongsQueryOptions().queryKey, (current) =>
         patchManagedSongResponse(current, displayId, (song) => ({ ...song, is_deleted: false }))
       )
       showSuccessToast(SONG_MANAGEMENT_MESSAGES.worldsendRestored)
@@ -267,7 +272,7 @@ export const createWorldsendSongManagement = (
   return {
     songs,
     /** 管理一覧を一度でも取得済みか。未取得の間は空表示を出さない */
-    loaded: () => songsResponse.latest !== undefined,
+    loaded: () => songsQuery.data !== undefined,
     filteredSongs,
     searchQuery,
     setSearchQuery,

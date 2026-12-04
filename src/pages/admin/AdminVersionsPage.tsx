@@ -1,16 +1,17 @@
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import Pencil from 'lucide-solid/icons/pencil'
 import Plus from 'lucide-solid/icons/plus'
 import Trash2 from 'lucide-solid/icons/trash-2'
 import type { Component, JSX } from 'solid-js'
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
-import { fetchAdminVersions } from '../../api/versions'
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { AppDialog } from '../../components/common/AppDialog'
 import { showSuccessToast } from '../../components/common/AppToast'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { adminVersionsQueryOptions } from '../../queries/admin'
 import { createVersion, deleteVersion, renameVersion } from '../../queries/versions'
 import type { CreateVersionRequestDTO, VersionDTO } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -258,7 +259,6 @@ const VersionDeleteDialog: Component<VersionDeleteDialogProps> = (props): JSX.El
 const AdminVersionsPage = (): JSX.Element => {
   useDocumentTitle(ADMIN_VERSIONS_COPY.pageTitle)
 
-  const [refreshKey, setRefreshKey] = createSignal(0)
   const [formMode, setFormMode] = createSignal<VersionFormMode | null>(null)
   const [editingVersion, setEditingVersion] = createSignal<VersionDTO | null>(null)
   const [deletingVersion, setDeletingVersion] = createSignal<VersionDTO | null>(null)
@@ -267,10 +267,10 @@ const AdminVersionsPage = (): JSX.Element => {
   const [formError, setFormError] = createSignal('')
   const [deleteError, setDeleteError] = createSignal('')
 
-  const [versionsResponse] = createResource(() => refreshKey(), fetchAdminVersions)
+  const versionsResponse = createQuery(adminVersionsQueryOptions)
   // APIの並び順に依存せず、稼働日昇順・ID順で表示と最新判定を一致させる。
   const versions = createMemo(() =>
-    [...(versionsResponse() ?? [])].sort(
+    [...(versionsResponse.data ?? [])].sort(
       (left, right) => left.released_at.localeCompare(right.released_at, 'ja') || left.id - right.id
     )
   )
@@ -289,7 +289,7 @@ const AdminVersionsPage = (): JSX.Element => {
 
   /** バージョン一覧を再取得する。 */
   const refresh = (): void => {
-    setRefreshKey((current) => current + 1)
+    void versionsResponse.refetch()
   }
 
   /** バージョン追加ダイアログを開く。 */
@@ -414,9 +414,9 @@ const AdminVersionsPage = (): JSX.Element => {
         </AppButton>
       </header>
 
-      <Show when={!versionsResponse.loading} fallback={<Loading />}>
+      <Show when={!versionsResponse.isPending} fallback={<Loading />}>
         <Show
-          when={!versionsResponse.error}
+          when={!versionsResponse.isError}
           fallback={<LoadError error={versionsResponse.error} />}
         >
           <div class="overflow-x-auto rounded-lg border border-border bg-surface">

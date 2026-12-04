@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearAuthenticatedUser, setAuthenticatedUser } from '../../../stores/authSession'
-import { installFetchRecorder, loadTestModule } from '../../../test/setupTestEnvironment'
+import { clearAuthenticatedUser, setAuthenticatedUser } from '../../stores/authSession'
+import { installFetchRecorder, loadTestModule } from '../../test/setupTestEnvironment'
 
 const user = {
   username: 'test-user',
@@ -14,9 +14,9 @@ const user = {
  * 認証済みの目標一覧データ取得処理を読み込む。
  * @returns テスト対象のデータ取得モジュール。
  */
-const loadGoalsListResource = () => {
+const loadFetchGoalsListData = () => {
   setAuthenticatedUser(user)
-  return loadTestModule((cacheKey) => import(`./goalsListResource.ts?cache=${cacheKey}`), {
+  return loadTestModule((cacheKey) => import(`./fetchGoalsListData.ts?cache=${cacheKey}`), {
     authenticate: true,
   })
 }
@@ -66,7 +66,7 @@ const installGoalsFetch = (hasPlayer: boolean, lockedSongsStatus = 200) =>
 test('プレイヤー未登録では依存APIを呼ばず登録案内用の状態を返す', async () => {
   // Given
   const calls = installGoalsFetch(false, 404)
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When
   const data = await fetchGoalsListData(() => assert.fail('認証エラーではない'))
@@ -84,7 +84,7 @@ test('プレイヤー未登録では依存APIを呼ばず登録案内用の状�
 test('プレイヤー登録済みではレコードと未解禁曲設定を取得する', async () => {
   // Given
   installGoalsFetch(true)
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When
   const data = await fetchGoalsListData(() => assert.fail('認証エラーではない'))
@@ -98,7 +98,7 @@ test('プレイヤー登録済みではレコードと未解禁曲設定を取�
 test('プレイヤー登録済みの未解禁曲取得エラーは未登録として扱わない', async () => {
   // Given
   installGoalsFetch(true, 500)
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When / Then
   await assert.rejects(
@@ -122,7 +122,7 @@ test('認証切れでは認証エラー処理を実行して例外を投げる',
     }
     throw new Error(`Unexpected request: ${path}`)
   })
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When
   await assert.rejects(
@@ -154,7 +154,7 @@ test('プロフィールの応答処理中にアカウントが変わると本�
     }
     throw new Error(`Unexpected request: ${path}`)
   })
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When: プロフィールの本文を読む途中でアカウントが変わる。
   await assert.rejects(

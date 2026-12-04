@@ -1,12 +1,6 @@
 import { PLAYER_DATA_DIFFICULTIES } from '../../constants/difficulty'
 import { RATING_SLOT_COUNT } from '../../constants/rating'
-import type {
-  AdminUserListResponse,
-  HonorDTO,
-  PlayerDTO,
-  PlayerRecordDTO,
-  UserRatingDTO,
-} from '../../types/api'
+import type { HonorDTO, PlayerDTO, PlayerRecordDTO, UserRatingDTO } from '../../types/api'
 import type { RatingImageVersion } from '../users/UserPage/UserProfileView.constants'
 
 /** 画像化前DOM確認で使うサンプル表示データ */
@@ -186,30 +180,6 @@ export const RATING_IMAGE_DOM_PREVIEW_SCALE_PERCENT = {
  * @returns 0.1〜1の縮小倍率。
  */
 export const previewScalePercentToFactor = (percent: number): number => percent / 100
-
-/**
- * 管理者ユーザー一覧から、検索語と完全一致するユーザー名を1件に絞る。
- *
- * @param users - 管理者向けユーザー一覧。
- * @param query - ユーザー名またはプレイヤー名。
- * @returns 一意なユーザー名。該当なしはnone、複数はmultiple。
- */
-export const resolveExactAdminUsername = (
-  users: readonly Pick<AdminUserListResponse, 'username' | 'player_name'>[],
-  query: string
-): string | 'none' | 'multiple' => {
-  const matchedUsernames = [
-    ...new Set(
-      users
-        .filter((user) => user.username === query || user.player_name === query)
-        .map((user) => user.username)
-    ),
-  ]
-  if (matchedUsernames.length === 0) return 'none'
-  if (matchedUsernames.length > 1) return 'multiple'
-
-  return matchedUsernames[0] ?? 'none'
-}
 
 /**
  * 画像化前にデコード完了を待つジャケット件数を返す。

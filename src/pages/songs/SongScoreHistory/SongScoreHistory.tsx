@@ -1,8 +1,6 @@
 import { useLocation, useNavigate, useParams, useSearchParams } from '@solidjs/router'
 import { useQuery } from '@tanstack/solid-query'
-import { createMemo, createResource, Show } from 'solid-js'
-import { fetchOwnSongScoreHistory, fetchSongByDisplayId } from '../../../api/songs'
-
+import { createMemo, Show } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { DifficultyBadge } from '../../../components/common/DifficultyBadge'
 import {
@@ -13,6 +11,10 @@ import {
 import { joinDocumentTitleParts } from '../../../constants/site'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { songFriendRankingQueryOptions } from '../../../queries/friendRankings'
+import {
+  ownSongScoreHistoryQueryOptions,
+  standardSongDetailQueryOptions,
+} from '../../../queries/songDetail'
 import { authSession } from '../../../stores/authSession'
 import { isNotFoundOrInvalidDisplayIdApiError } from '../../../utils/apiError'
 import { parseScoreHistoryDifficulty } from '../../../utils/scoreHistory'
@@ -34,15 +36,13 @@ const SongScoreHistory = () => {
   const songDetailPath = createMemo(() =>
     buildSongDetailPath(params.displayid, difficulty() ?? undefined)
   )
-  const [song] = createResource(() => params.displayid, fetchSongByDisplayId)
-  const [history] = createResource(
-    () => {
-      const username = authSession.user?.username
-      const selectedDifficulty = difficulty()
-      if (!username || !selectedDifficulty) return null
-      return { displayId: params.displayid, difficulty: selectedDifficulty, username }
-    },
-    (source) => fetchOwnSongScoreHistory(source.displayId, source.difficulty, source.username)
+  const song = useQuery(() => standardSongDetailQueryOptions(params.displayid))
+  const history = useQuery(() =>
+    ownSongScoreHistoryQueryOptions(
+      authSession.user?.username ?? null,
+      params.displayid,
+      difficulty()
+    )
   )
   const friendRanking = useQuery(() =>
     songFriendRankingQueryOptions(
@@ -52,10 +52,9 @@ const SongScoreHistory = () => {
     )
   )
 
-  /** 楽曲Resourceの失敗時は例外を再度読まず、404またはエラー表示へ進める。 */
-  const currentSong = () => (song.error ? undefined : song())
-  /** スコア履歴Resourceの失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
-  const currentHistory = () => (history.error ? undefined : history())
+  const currentSong = () => song.data
+  /** スコア履歴の取得失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
+  const currentHistory = () => (history.isError ? undefined : history.data)
   const isValidChart = createMemo(() => {
     const songData = currentSong()
     const selectedDifficulty = difficulty()
@@ -85,14 +84,14 @@ const SongScoreHistory = () => {
   return (
     <Show when={difficulty()} fallback={<NotFoundPage />}>
       <Show
-        when={!song.error}
+        when={!song.isError}
         fallback={
           <Show when={isSongNotFound()} fallback={<LoadError error={song.error} />}>
             <NotFoundPage />
           </Show>
         }
       >
-        <Show when={!song.loading} fallback={<Loading />}>
+        <Show when={!song.isPending} fallback={<Loading />}>
           <Show when={isValidChart()} fallback={<NotFoundPage />}>
             <ChartDetailPage
               title={currentSong()?.title ?? '-'}
@@ -100,7 +99,7 @@ const SongScoreHistory = () => {
               badge={<DifficultyBadge difficulty={difficulty() ?? 'MASTER'} />}
               onBack={handleSongDetailReturn}
               historyEntries={currentHistory()?.entries ?? []}
-              isHistoryLoading={history.loading}
+              isHistoryLoading={history.isLoading}
               historyError={history.error}
               friendRankingEntries={friendRanking.data?.ranking ?? []}
               isFriendRankingLoading={friendRanking.isLoading}

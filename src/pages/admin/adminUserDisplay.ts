@@ -1,7 +1,11 @@
 import type { AccountType, AdminUserListResponse } from '../../types/api'
 import { formatJstDateTime } from '../../utils/jstDateTime'
 
-type AdminUserListEditableFields = Pick<AdminUserListResponse, 'account_type' | 'is_suspicious'>
+/** 管理画面のユーザー一覧で、行ごとに変更できる項目。 */
+export type AdminUserListEditableFields = Pick<
+  AdminUserListResponse,
+  'account_type' | 'is_suspicious'
+>
 
 /**
  * 管理画面の日時をJSTの秒まで表示する。

@@ -345,7 +345,10 @@ export const ApiTokenSettingsSection: Component<ApiTokenSettingsSectionProps> = 
       </Show>
 
       <div class="mt-4">
-        <Show when={!settings.tokens.error} fallback={<LoadError error={settings.tokens.error} />}>
+        <Show
+          when={!settings.tokensError()}
+          fallback={<LoadError error={settings.tokensError()} />}
+        >
           <Show when={settings.loadedTokens()} fallback={<Loading />}>
             {(loaded) => (
               <Show

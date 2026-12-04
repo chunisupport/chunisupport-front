@@ -1,12 +1,13 @@
 import { Link } from '@kobalte/core/link'
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import ExternalLink from 'lucide-solid/icons/external-link'
 import Pencil from 'lucide-solid/icons/pencil'
 import Plus from 'lucide-solid/icons/plus'
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
-import { createHonor, fetchAdminHonors, fetchHonorTypes, updateHonor } from '../../api/honors'
-import { Loading } from '../../components'
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
+import { createHonor, updateHonor } from '../../api/honors'
+import { LoadError, Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppDialog } from '../../components/common/AppDialog'
 import { AppSelect, FormSelect } from '../../components/common/AppSelect'
@@ -15,6 +16,7 @@ import { SearchTextField } from '../../components/common/SearchTextField'
 import { SortableTableHeaderCell } from '../../components/common/SortableTableHeader'
 import { getHonorTypeClassName } from '../../constants/honors'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { adminHonorsQueryOptions, adminHonorTypesQueryOptions } from '../../queries/admin'
 import type { AdminHonorDTO, HonorRequestDTO, MasterItemDTO } from '../../types/api'
 import {
   type AdminHonorSort,
@@ -203,7 +205,6 @@ const HonorFormDialog: Component<HonorFormDialogProps> = (props) => {
 const AdminHonorsPage = () => {
   useDocumentTitle(ADMIN_HONORS_COPY.pageTitle)
 
-  const [refreshKey, setRefreshKey] = createSignal(0)
   const [dialogMode, setDialogMode] = createSignal<'create' | 'edit' | null>(null)
   const [editingHonor, setEditingHonor] = createSignal<AdminHonorDTO | null>(null)
   const [saving, setSaving] = createSignal(false)
@@ -212,10 +213,11 @@ const AdminHonorsPage = () => {
   const [selectedType, setSelectedType] = createSignal(ADMIN_HONORS_ALL_TYPE_VALUE)
   const [sort, setSort] = createSignal<AdminHonorSort>('created-at-desc')
 
-  const [honorsResponse] = createResource(() => refreshKey(), fetchAdminHonors)
-  const [honorTypesResponse] = createResource(fetchHonorTypes)
-  const honors = createMemo(() => honorsResponse()?.honors ?? [])
-  const honorTypes = createMemo(() => honorTypesResponse()?.honor_types ?? [])
+  const honorsResponse = createQuery(adminHonorsQueryOptions)
+  const honorTypesResponse = createQuery(adminHonorTypesQueryOptions)
+  const honors = createMemo(() => honorsResponse.data?.honors ?? [])
+  const honorTypes = createMemo(() => honorTypesResponse.data?.honor_types ?? [])
+  const loadError = () => honorsResponse.error ?? honorTypesResponse.error
   const typeFilterOptions = createMemo<HonorTypeFilterOption[]>(() => [
     { value: ADMIN_HONORS_ALL_TYPE_VALUE, label: ADMIN_HONORS_COPY.allTypes },
     ...honorTypes().map((type) => ({ value: type.name, label: type.name })),
@@ -277,7 +279,7 @@ const AdminHonorsPage = () => {
    * @returns なし。
    */
   const refresh = (): void => {
-    setRefreshKey((current) => current + 1)
+    void honorsResponse.refetch()
   }
 
   /**
@@ -400,114 +402,116 @@ const AdminHonorsPage = () => {
         />
       </div>
 
-      <Show when={!honorsResponse.loading} fallback={<Loading />}>
-        <p class="text-sm text-text-muted" aria-live="polite">
-          {ADMIN_HONORS_COPY.resultCount(filteredHonors().length, honors().length)}
-        </p>
-        <div class="overflow-x-auto rounded-lg border border-border bg-surface">
-          <table class="min-w-full text-center text-sm">
-            <thead class="bg-surface-muted">
-              <tr>
-                <SortableTableHeaderCell
-                  label={ADMIN_HONORS_COPY.idColumn}
-                  active={isSortActive('id')}
-                  direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
-                  onClick={() => handleSortChange('id')}
-                  thClass="w-0 whitespace-nowrap text-nowrap"
-                  buttonClass="justify-center px-3 py-2"
-                />
-                <SortableTableHeaderCell
-                  label={ADMIN_HONORS_COPY.honorLabel}
-                  active={isSortActive('name')}
-                  direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
-                  onClick={() => handleSortChange('name')}
-                  buttonClass="justify-center px-3 py-2"
-                />
-                <SortableTableHeaderCell
-                  label={ADMIN_HONORS_COPY.typeLabel}
-                  active={isSortActive('type')}
-                  direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
-                  onClick={() => handleSortChange('type')}
-                  thClass="whitespace-nowrap text-nowrap"
-                  buttonClass="justify-center px-3 py-2"
-                />
-                <SortableTableHeaderCell
-                  label={ADMIN_HONORS_COPY.createdAtColumn}
-                  active={isSortActive('created-at')}
-                  direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
-                  onClick={() => handleSortChange('created-at')}
-                  thClass="whitespace-nowrap text-nowrap"
-                  buttonClass="justify-center px-3 py-2"
-                />
-                <SortableTableHeaderCell
-                  label={ADMIN_HONORS_COPY.imageUrlLabel}
-                  active={isSortActive('image-url')}
-                  direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
-                  onClick={() => handleSortChange('image-url')}
-                  thClass="whitespace-nowrap text-nowrap"
-                  buttonClass="justify-center px-3 py-2"
-                />
-                <th scope="col" class="w-0 whitespace-nowrap px-3 py-2 text-center">
-                  {ADMIN_HONORS_COPY.actionColumn}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              <For each={filteredHonors()}>
-                {(honor) => (
-                  <tr class="border-t border-border">
-                    <td class="whitespace-nowrap px-3 py-2 font-jost tabular-nums text-nowrap">
-                      {honor.id}
-                    </td>
-                    <td class="px-3 py-2">
-                      <span
-                        class={`user-honor-title mx-auto my-0 ${getHonorTypeClassName(honor.type_name)}`}
-                      >
-                        {honor.name}
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap px-3 py-2 text-nowrap">{honor.type_name}</td>
-                    <td class="whitespace-nowrap px-3 py-2 font-jost tabular-nums text-nowrap">
-                      <time datetime={honor.created_at ?? undefined}>
-                        {formatAdminHonorCreatedAt(honor.created_at)}
-                      </time>
-                    </td>
-                    <td class="whitespace-nowrap px-3 py-2 font-mono text-xs text-nowrap">
-                      <Show when={honor.image_url} fallback="-">
-                        {(imageUrl) => (
-                          <Link
-                            href={buildAdminHonorImageHref(imageUrl())}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label={ADMIN_HONORS_COPY.imageLinkAriaLabel(imageUrl())}
-                            class="text-action-primary underline underline-offset-2 hover:text-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
-                          >
-                            {imageUrl()}
-                            <ExternalLink class="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />
-                          </Link>
-                        )}
-                      </Show>
-                    </td>
-                    <td class="w-0 whitespace-nowrap px-3 py-2">
-                      <AppIconButton
-                        aria-label={`${honor.name}を編集`}
-                        title={ADMIN_HONORS_COPY.editAction}
-                        onClick={() => openEditDialog(honor)}
-                      >
-                        <Pencil class="h-4 w-4" aria-hidden="true" />
-                      </AppIconButton>
-                    </td>
-                  </tr>
-                )}
-              </For>
-            </tbody>
-          </table>
-        </div>
-
-        <Show when={filteredHonors().length === 0}>
-          <p class="text-sm text-text-subtle">
-            {honors().length === 0 ? ADMIN_HONORS_COPY.emptyState : ADMIN_HONORS_COPY.noResults}
+      <Show when={!loadError()} fallback={<LoadError error={loadError()} />}>
+        <Show when={!honorsResponse.isPending} fallback={<Loading />}>
+          <p class="text-sm text-text-muted" aria-live="polite">
+            {ADMIN_HONORS_COPY.resultCount(filteredHonors().length, honors().length)}
           </p>
+          <div class="overflow-x-auto rounded-lg border border-border bg-surface">
+            <table class="min-w-full text-center text-sm">
+              <thead class="bg-surface-muted">
+                <tr>
+                  <SortableTableHeaderCell
+                    label={ADMIN_HONORS_COPY.idColumn}
+                    active={isSortActive('id')}
+                    direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
+                    onClick={() => handleSortChange('id')}
+                    thClass="w-0 whitespace-nowrap text-nowrap"
+                    buttonClass="justify-center px-3 py-2"
+                  />
+                  <SortableTableHeaderCell
+                    label={ADMIN_HONORS_COPY.honorLabel}
+                    active={isSortActive('name')}
+                    direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
+                    onClick={() => handleSortChange('name')}
+                    buttonClass="justify-center px-3 py-2"
+                  />
+                  <SortableTableHeaderCell
+                    label={ADMIN_HONORS_COPY.typeLabel}
+                    active={isSortActive('type')}
+                    direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
+                    onClick={() => handleSortChange('type')}
+                    thClass="whitespace-nowrap text-nowrap"
+                    buttonClass="justify-center px-3 py-2"
+                  />
+                  <SortableTableHeaderCell
+                    label={ADMIN_HONORS_COPY.createdAtColumn}
+                    active={isSortActive('created-at')}
+                    direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
+                    onClick={() => handleSortChange('created-at')}
+                    thClass="whitespace-nowrap text-nowrap"
+                    buttonClass="justify-center px-3 py-2"
+                  />
+                  <SortableTableHeaderCell
+                    label={ADMIN_HONORS_COPY.imageUrlLabel}
+                    active={isSortActive('image-url')}
+                    direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
+                    onClick={() => handleSortChange('image-url')}
+                    thClass="whitespace-nowrap text-nowrap"
+                    buttonClass="justify-center px-3 py-2"
+                  />
+                  <th scope="col" class="w-0 whitespace-nowrap px-3 py-2 text-center">
+                    {ADMIN_HONORS_COPY.actionColumn}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <For each={filteredHonors()}>
+                  {(honor) => (
+                    <tr class="border-t border-border">
+                      <td class="whitespace-nowrap px-3 py-2 font-jost tabular-nums text-nowrap">
+                        {honor.id}
+                      </td>
+                      <td class="px-3 py-2">
+                        <span
+                          class={`user-honor-title mx-auto my-0 ${getHonorTypeClassName(honor.type_name)}`}
+                        >
+                          {honor.name}
+                        </span>
+                      </td>
+                      <td class="whitespace-nowrap px-3 py-2 text-nowrap">{honor.type_name}</td>
+                      <td class="whitespace-nowrap px-3 py-2 font-jost tabular-nums text-nowrap">
+                        <time datetime={honor.created_at ?? undefined}>
+                          {formatAdminHonorCreatedAt(honor.created_at)}
+                        </time>
+                      </td>
+                      <td class="whitespace-nowrap px-3 py-2 font-mono text-xs text-nowrap">
+                        <Show when={honor.image_url} fallback="-">
+                          {(imageUrl) => (
+                            <Link
+                              href={buildAdminHonorImageHref(imageUrl())}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={ADMIN_HONORS_COPY.imageLinkAriaLabel(imageUrl())}
+                              class="text-action-primary underline underline-offset-2 hover:text-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                            >
+                              {imageUrl()}
+                              <ExternalLink class="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />
+                            </Link>
+                          )}
+                        </Show>
+                      </td>
+                      <td class="w-0 whitespace-nowrap px-3 py-2">
+                        <AppIconButton
+                          aria-label={`${honor.name}を編集`}
+                          title={ADMIN_HONORS_COPY.editAction}
+                          onClick={() => openEditDialog(honor)}
+                        >
+                          <Pencil class="h-4 w-4" aria-hidden="true" />
+                        </AppIconButton>
+                      </td>
+                    </tr>
+                  )}
+                </For>
+              </tbody>
+            </table>
+          </div>
+
+          <Show when={filteredHonors().length === 0}>
+            <p class="text-sm text-text-subtle">
+              {honors().length === 0 ? ADMIN_HONORS_COPY.emptyState : ADMIN_HONORS_COPY.noResults}
+            </p>
+          </Show>
         </Show>
       </Show>
 

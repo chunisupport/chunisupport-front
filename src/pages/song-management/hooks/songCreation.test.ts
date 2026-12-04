@@ -8,7 +8,7 @@ for (const kind of ['Standard', 'Worldsend']) {
     await runSolidBrowserScript(`
       import assert from 'node:assert/strict'
       import { registerHooks } from 'node:module'
-      import { createRoot } from 'solid-js'
+      import { createQueryRoot } from './src/test/createQueryRoot.ts'
 
       // UIのトーストだけを置き換え、送信から応答処理までは実際のhookを通す。
       registerHooks({
@@ -36,7 +36,7 @@ for (const kind of ['Standard', 'Worldsend']) {
         if (postCount === 1) return firstPost.promise
         return new Response(null, { status: 204 })
       }
-      const management = createRoot(() => create${kind}SongManagement(
+      const management = createQueryRoot(() => create${kind}SongManagement(
         () => ({ genres: [{ id: 1, name: 'ORIGINAL' }], difficulties: [] }),
         () => []
       ))

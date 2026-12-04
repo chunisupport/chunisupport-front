@@ -9,13 +9,13 @@ import {
   batch,
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   ErrorBoundary,
   For,
   on,
   Show,
 } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
 import { AppIconButton, getAppButtonClass } from '../../../components/common/AppButton'
 import { AppSelect } from '../../../components/common/AppSelect'
@@ -30,12 +30,12 @@ import { UNI_FILL_MATRIX_PATH } from '../../../constants/routes'
 import { SITE_NAME } from '../../../constants/site'
 import { getToolLink } from '../../../constants/tools'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../../queries/masterData'
+import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { ownPlayerStatsQueryOptions } from '../../../queries/playerStats'
 import { userLockedSongsQueryOptions } from '../../../queries/users'
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
 import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
-import { fetchOwnPlayerStatsData } from '../../../usecases/playerStats/fetchOwnPlayerStatsData'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
 import { excludeLockedSongRecords } from '../../../utils/lockedSongRecords'
 import { formatInteger } from '../../../utils/numberFormat'
@@ -422,9 +422,13 @@ const UniFillMatrixPage: Component = () => {
       { defer: true }
     )
   )
-  const [pageData] = createResource(fetchOwnPlayerStatsData)
-  const [genres] = createResource(fetchGenres)
-  const [versions] = createResource(fetchVersions)
+  const pageDataQuery = createQuery(ownPlayerStatsQueryOptions)
+  // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
+  const pageData = () => unwrap(pageDataQuery.data)
+  const genresQuery = createQuery(genresQueryOptions)
+  const genres = () => genresQuery.data
+  const versionsQuery = createQuery(versionsQueryOptions)
+  const versions = () => versionsQuery.data
   const lockedSongs = createQuery(() => {
     const username = authSession.status === 'authenticated' ? authSession.user?.username : undefined
     return {

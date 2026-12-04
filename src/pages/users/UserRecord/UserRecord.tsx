@@ -4,7 +4,6 @@ import type { Component } from 'solid-js'
 import {
   createEffect,
   createMemo,
-  createResource,
   createSignal,
   ErrorBoundary,
   onMount,
@@ -14,8 +13,8 @@ import {
 import { addMyFavoriteSong, deleteMyFavoriteSong } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { createRecordViewState } from '../../../hooks/createRecordViewState'
-import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { masterDataQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
 import {
   invalidateOwnFavoriteSongsQuery,
   userFavoriteSongsQueryOptions,
@@ -132,9 +131,12 @@ const saveFavoriteSongChanges = async (requests: readonly Promise<unknown>[]): P
  */
 const UserRecord: Component<Props> = (props) => {
   const { songsResponse: allSongs, ensureSongsLoaded, isSongsLoading } = useSongsData()
-  const [masterData] = createResource(fetchMasterData)
-  const [versionData] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const masterDataQuery = createQuery(masterDataQueryOptions)
+  const masterData = () => masterDataQuery.data
+  const versionDataQuery = createQuery(versionsQueryOptions)
+  const versionData = () => versionDataQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  const nameFolders = () => nameFoldersQuery.data
 
   // フィルターダイアログの開閉状態
   const [filterOpen, setFilterOpen] = createSignal(false)
@@ -287,8 +289,10 @@ const UserRecord: Component<Props> = (props) => {
     <Suspense fallback={<Loading />}>
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!allSongs.error && !masterData.error && !versionData.error}
-          fallback={<LoadError error={allSongs.error ?? masterData.error ?? versionData.error} />}
+          when={!allSongs.error && !masterDataQuery.error && !versionDataQuery.error}
+          fallback={
+            <LoadError error={allSongs.error ?? masterDataQuery.error ?? versionDataQuery.error} />
+          }
         >
           <Show
             when={

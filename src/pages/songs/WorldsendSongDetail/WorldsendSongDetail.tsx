@@ -1,16 +1,19 @@
 import { useParams } from '@solidjs/router'
-import { createMemo, createResource, Show } from 'solid-js'
-import { fetchSongStats, fetchWorldsendSongByDisplayId } from '../../../api/songs'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo, Show } from 'solid-js'
 import { LoadError } from '../../../components'
 import { showErrorToast } from '../../../components/common/AppToast'
 import { joinDocumentTitleParts } from '../../../constants/site'
 import { SONG_DATA_REFRESH_ERROR_MESSAGE } from '../../../constants/songMaster'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import {
+  ownWorldsendSongRecordQueryOptions,
+  songStatsQueryOptions,
+  worldsendSongDetailQueryOptions,
+} from '../../../queries/songDetail'
+import { userRatingQueryOptions } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
-import type { WorldsendSongDTO } from '../../../types/api'
-import { fetchUserRatingWithCache } from '../../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserWorldsendSongRecordWithCache } from '../../../usecases/cache/fetchUserSongRecordWithCache'
 import { isNotFoundOrInvalidDisplayIdApiError } from '../../../utils/apiError'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
 import NotFoundPage from '../../NotFoundPage'
@@ -24,39 +27,6 @@ import { getWorldsendDisplayIdSource, isWorldsendSongDetailNotFound } from './wo
 
 const worldsendDifficulty = [{ label: "WORLD'S END", value: 'worldsend' }]
 
-type WorldsendSongDetailLoadState =
-  | {
-      type: 'loaded'
-      song: WorldsendSongDTO
-    }
-  | {
-      type: 'notFound'
-    }
-  | {
-      type: 'error'
-      error: unknown
-    }
-
-/**
- * WORLD'S END楽曲詳細の初期表示に必要な楽曲情報を取得する。
- *
- * @param displayId - 表示対象の楽曲表示ID。
- * @returns WORLD'S END楽曲詳細の初期表示状態。
- */
-const fetchWorldsendSongDetailLoadState = async (
-  displayId: string
-): Promise<WorldsendSongDetailLoadState> => {
-  try {
-    return { type: 'loaded', song: await fetchWorldsendSongByDisplayId(displayId) }
-  } catch (error) {
-    if (isNotFoundOrInvalidDisplayIdApiError(error)) {
-      return { type: 'notFound' }
-    }
-
-    return { type: 'error', error }
-  }
-}
-
 /**
  * WORLD'S END楽曲詳細を表示する。
  * 不正な表示IDはAPIを呼ばず、Not Found を表示する。
@@ -67,40 +37,28 @@ const WorldsendSongDetail = () => {
   const params = useParams<{ displayid: string }>()
 
   const displayIdSource = () => getWorldsendDisplayIdSource(params.displayid)
+  /** APIに渡す表示ID。不正な表示IDの場合は null。 */
+  const displayId = () => displayIdSource() || null
 
   const songsData = useSongsData()
-  const [songState, { refetch: refetchSongState }] = createResource(
-    displayIdSource,
-    fetchWorldsendSongDetailLoadState
-  )
-  const song = createMemo(() => {
-    const state = songState()
-    return state?.type === 'loaded' ? state.song : undefined
-  })
-  const songLoadError = createMemo(() => {
-    const state = songState()
-    return state?.type === 'error' ? state.error : undefined
-  })
+  const songQuery = createQuery(() => worldsendSongDetailQueryOptions(displayId()))
+  const song = () => songQuery.data
+  /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
+  const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(songQuery.error))
+  const songLoadError = createMemo(() => (isSongNotFound() ? undefined : songQuery.error))
   const { masterData, songVersionName, handleBack } = useSongDetailBase(() => song())
-  const [stats] = createResource(displayIdSource, (displayId) =>
-    fetchSongStats(displayId, worldsendDifficulty[0].value)
+  const ownUsername = () =>
+    authSession.status === 'authenticated' ? (authSession.user?.username ?? null) : null
+  const stats = createQuery(() =>
+    songStatsQueryOptions(displayId(), displayId() ? worldsendDifficulty[0].value : null)
   )
-  const [ownRating] = createResource(
-    () => (authSession.status === 'authenticated' ? authSession.user?.username : null),
-    fetchUserRatingWithCache
+  const ownRating = createQuery(() => userRatingQueryOptions(ownUsername()))
+  const ownRecords = createQuery(() =>
+    ownWorldsendSongRecordQueryOptions(ownUsername(), displayId())
   )
-  const [ownRecords] = createResource(
-    () => {
-      const username =
-        authSession.status === 'authenticated' ? authSession.user?.username : undefined
-      const displayId = displayIdSource()
-      return username && displayId ? { username, displayId } : null
-    },
-    ({ username, displayId }) => fetchUserWorldsendSongRecordWithCache(username, displayId)
-  )
-  const ownBestAverage = createMemo(() => (ownRating.error ? undefined : ownRating())?.best_average)
+  const ownBestAverage = createMemo(() => ownRating.data?.best_average)
   /** 表示中の楽曲に対応するログインユーザーの WORLD'S END レコードを取得する */
-  const ownRecord = createMemo(() => (ownRecords.error ? undefined : ownRecords()))
+  const ownRecord = createMemo(() => (ownRecords.isError ? undefined : ownRecords.data))
   /** WORLD'S END の自己スコアカード表示項目を構築する */
   const ownScoreItems = createMemo<OwnScoreItem[]>(() => [buildWorldsendOwnScoreItem(ownRecord())])
   /** 統計表との比較に使うログインユーザーのプレイ済みスコアを取得する */
@@ -123,7 +81,7 @@ const WorldsendSongDetail = () => {
    */
   const handleSongUpdated = async (): Promise<void> => {
     try {
-      await Promise.all([refetchSongState(), songsData.refreshWorldsendSongs()])
+      await Promise.all([songQuery.refetch(), songsData.refreshWorldsendSongs()])
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, SONG_DATA_REFRESH_ERROR_MESSAGE))
     }
@@ -135,13 +93,13 @@ const WorldsendSongDetail = () => {
 
   return (
     <Show
-      when={!isWorldsendSongDetailNotFound(displayIdSource(), songState()?.type)}
+      when={!isWorldsendSongDetailNotFound(displayIdSource(), isSongNotFound())}
       fallback={<NotFoundPage />}
     >
       <Show when={!songLoadError()} fallback={<LoadError error={songLoadError()} />}>
         <SongDetailLayout
           song={song()}
-          isSongLoading={songState.loading}
+          isSongLoading={songQuery.isPending}
           title={titleMeta().title}
           artist={titleMeta().artist}
           wikiPageTitle={song()?.wiki_page_title}
@@ -163,15 +121,15 @@ const WorldsendSongDetail = () => {
                 <OwnScoreCard
                   displayId={currentSong.id}
                   items={ownScoreItems()}
-                  loading={ownRecords.loading}
+                  loading={ownRecords.isLoading}
                 />
               </Show>
               <SongStatsTabs
                 difficulties={worldsendDifficulty}
                 readonlyDifficulty={worldsendDifficulty[0].value}
-                stats={stats.error ? undefined : stats()}
+                stats={stats.isError ? undefined : stats.data}
                 statsError={stats.error}
-                isStatsLoading={stats.loading}
+                isStatsLoading={stats.isLoading || stats.isPlaceholderData}
                 bestAverage={ownBestAverage()}
                 ratingBands={masterData()?.rating_bands}
                 ownScore={ownScore()}
