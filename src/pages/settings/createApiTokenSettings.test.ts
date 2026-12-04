@@ -1,5 +1,6 @@
 import test from 'node:test'
 import { runSolidBrowserScript } from '../../test/runSolidBrowserScript'
+import { setupTestEnvironment } from '../../test/setupTestEnvironment'
 
 /**
  * ブラウザ向けSolidの実行条件でAPIトークン設定Primitiveを検証する。
@@ -17,8 +18,10 @@ import { runSolidBrowserScript } from '../../test/runSolidBrowserScript'
  * @param script - Primitiveを操作する検証コード。
  * @returns 検証終了時に解決するPromise。
  */
-const runApiTokenSettingsTest = (script: string): Promise<void> =>
-  runSolidBrowserScript(`
+const runApiTokenSettingsTest = (script: string): Promise<void> => {
+  // APIモジュールの読み込みに必要な公開環境変数を、検証用の子プロセスへ引き継ぐ。
+  setupTestEnvironment()
+  return runSolidBrowserScript(`
 import assert from 'node:assert/strict'
 import { createQueryRoot as createRoot } from './src/test/createQueryRoot.ts'
 import { createApiTokenSettings } from './src/pages/settings/createApiTokenSettings.ts'
@@ -81,6 +84,7 @@ const setup = async (overrides = {}) => {
 }
 ${script}
 `)
+}
 
 test('別トークンの名前変更中は削除を実行せず、完了後は削除できること', async () => {
   await runApiTokenSettingsTest(`

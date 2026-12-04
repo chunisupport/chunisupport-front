@@ -1,5 +1,6 @@
 import { fetchAdminUsers, fetchUserProfileSummary, fetchUserRating } from '../../api/users'
-import type { AdminUserListResponse, PlayerDTO, UserRatingDTO } from '../../types/api'
+import type { PlayerDTO, UserRatingDTO } from '../../types/api'
+import { resolveExactAdminUsername } from '../../utils/adminUsername'
 import { isForbiddenApiError, isNotFoundApiError } from '../../utils/apiError'
 
 /** 画像化前DOM確認で検索したユーザーの取得結果。 */
@@ -9,30 +10,6 @@ export type RatingImagePreviewUserResult =
   | { type: 'private' }
   | { type: 'notFound' }
   | { type: 'multiple' }
-
-/**
- * 管理者ユーザー一覧から、検索語と完全一致するユーザー名を1件に絞る。
- *
- * @param users - 管理者向けユーザー一覧。
- * @param query - ユーザー名またはプレイヤー名。
- * @returns 一意なユーザー名。該当なしはnone、複数はmultiple。
- */
-export const resolveExactAdminUsername = (
-  users: readonly Pick<AdminUserListResponse, 'username' | 'player_name'>[],
-  query: string
-): string | 'none' | 'multiple' => {
-  const matchedUsernames = [
-    ...new Set(
-      users
-        .filter((user) => user.username === query || user.player_name === query)
-        .map((user) => user.username)
-    ),
-  ]
-  if (matchedUsernames.length === 0) return 'none'
-  if (matchedUsernames.length > 1) return 'multiple'
-
-  return matchedUsernames[0] ?? 'none'
-}
 
 /**
  * 公開プロフィールとレーティング枠を取得する。
