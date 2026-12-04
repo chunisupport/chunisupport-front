@@ -17,6 +17,8 @@ overrides:
   # node-tar 7 系の脆弱性は 8 系でのみ修正されている（pacote / node-gyp は ^7 を要求）。
   # ライセンス生成は node_modules を読むだけで tar による展開は行わないため、8 系へ上げる。
   tar: ^8.0.2
+  # faye-websocket (@firebase/database 経由) の websocket-driver 脆弱性は 0.8.1 以降で修正。
+  websocket-driver: ^0.8.1
 minimumReleaseAgeExclude:
   - brace-expansion@5.0.7 || 5.0.8 || 5.0.9
   - protobufjs@7.6.5
