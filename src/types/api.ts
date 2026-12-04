@@ -1506,6 +1506,14 @@ export interface AdminUserPermissionsResponse {
   permissions: AccountType[]
 }
 
+/** 管理者向けユーザー集計APIが返す日別新規登録者数 */
+export interface AdminUserDailyRegistrationDTO {
+  /** 集計日（JSTの YYYY-MM-DD 形式） */
+  date: string
+  /** その日の新規登録者数 */
+  count: number
+}
+
 /** 管理者向けユーザー集計APIが返す件数 */
 export interface AdminUserStatisticsResponse {
   /** 全ユーザー数 */
@@ -1514,6 +1522,8 @@ export interface AdminUserStatisticsResponse {
   users_with_player_data: number
   /** 直近30日以内に更新されたプレイヤーデータ数 */
   active_player_data_last_30_days: number
+  /** 日別新規登録者数の推移（古い日付順） */
+  daily_registrations?: AdminUserDailyRegistrationDTO[]
 }
 
 export interface UserRatingMetaDTO {

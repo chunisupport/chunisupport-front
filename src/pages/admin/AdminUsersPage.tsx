@@ -29,6 +29,7 @@ import {
   formatAdminUserDeleteTargetMessage,
   formatAdminUserFlagLabel,
 } from './AdminUsersPage.constants'
+import { AdminUserTotalCard } from './AdminUserTotalCard'
 import {
   canLinkAdminUserProfile,
   formatAccountType,
@@ -246,30 +247,28 @@ const AdminUsersPage = () => {
           >
             <Show when={statisticsResponse()} keyed>
               {(statistics) => (
-                <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <AdminUserTotalCard
+                    totalUsers={statistics.total_users}
+                    dailyRegistrations={statistics.daily_registrations}
+                  />
                   <div class="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                    <dt class="text-sm text-text-muted">{ADMIN_USER_STATISTICS_COPY.totalUsers}</dt>
-                    <dd class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
-                      {formatInteger(statistics.total_users)}
-                    </dd>
-                  </div>
-                  <div class="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                    <dt class="text-sm text-text-muted">
+                    <p class="text-sm text-text-muted">
                       {ADMIN_USER_STATISTICS_COPY.usersWithPlayerData}
-                    </dt>
-                    <dd class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
+                    </p>
+                    <p class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
                       {formatInteger(statistics.users_with_player_data)}
-                    </dd>
+                    </p>
                   </div>
                   <div class="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                    <dt class="text-sm text-text-muted">
+                    <p class="text-sm text-text-muted">
                       {ADMIN_USER_STATISTICS_COPY.activePlayerDataLast30Days}
-                    </dt>
-                    <dd class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
+                    </p>
+                    <p class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
                       {formatInteger(statistics.active_player_data_last_30_days)}
-                    </dd>
+                    </p>
                   </div>
-                </dl>
+                </div>
               )}
             </Show>
           </Show>
