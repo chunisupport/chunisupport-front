@@ -1,6 +1,7 @@
 import { A } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
 import { createMemo, createSignal, For, type JSX, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { Loading } from '../../components'
 import { AppTabContent, SegmentedTabs } from '../../components/common/AppTabs'
 import { createWindowVirtualTable } from '../../components/common/createWindowVirtualTable'
@@ -757,7 +758,8 @@ const AdminDataCoveragePage = () => {
             </p>
           }
         >
-          <Show when={songsResponse.data} keyed>
+          {/* queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで集計する。 */}
+          <Show when={unwrap(songsResponse.data)} keyed>
             {(response) => {
               const chartConstantCoverage = buildChartConstantCoverage(response.songs)
               const notesCoverage = buildChartMetadataCoverage(
