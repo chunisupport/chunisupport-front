@@ -203,7 +203,8 @@ const GoalsList: Component = () => {
     setCopyingGoal(goal)
     try {
       await copyGoalRequest(goal)
-      await goalsListQuery.refetch()
+      // 通信待ちで保存中表示が残らないよう、再取得の完了は待たない。
+      void goalsListQuery.refetch()
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, GOAL_COPY_ERROR_MESSAGE))
     } finally {
@@ -253,7 +254,8 @@ const GoalsList: Component = () => {
     try {
       const goal = editingGoal()
       await saveGoalRequest(goal, payload)
-      await goalsListQuery.refetch()
+      // 通信待ちで保存中表示が残らないよう、再取得の完了は待たない。
+      void goalsListQuery.refetch()
       setFormOpen(false)
       setEditingGoal(undefined)
     } catch (error) {
@@ -273,7 +275,8 @@ const GoalsList: Component = () => {
     setIsDeleting(true)
     try {
       await deleteGoalRequest(goal)
-      await goalsListQuery.refetch()
+      // 通信待ちで保存中表示が残らないよう、再取得の完了は待たない。
+      void goalsListQuery.refetch()
       setDeleteOpen(false)
       setDeletingGoal(undefined)
     } catch (error) {

@@ -15,6 +15,7 @@ import {
 /**
  * 楽曲詳細・譜面詳細queryのkey factory。
  * 表示中の画面を読み込み表示やエラー表示へ戻さないよう、各queryはフォーカス復帰時に再取得しない。
+ * 本人のレコード・スコア履歴はアカウントに依存するため、画面を離れたら保持しない。
  */
 export const songDetailQueryKeys = {
   /**
@@ -112,6 +113,7 @@ export const songStatsQueryOptions = (displayId: string | null, difficulty: stri
 export const ownStandardSongRecordQueryOptions = (username: string | null, displayId: string) =>
   queryOptions({
     queryKey: songDetailQueryKeys.ownRecord(username ?? '', 'standard', displayId),
+    gcTime: 0,
     queryFn:
       username === null
         ? skipToken
@@ -132,6 +134,7 @@ export const ownWorldsendSongRecordQueryOptions = (
 ) =>
   queryOptions({
     queryKey: songDetailQueryKeys.ownRecord(username ?? '', 'worldsend', displayId ?? ''),
+    gcTime: 0,
     queryFn:
       username === null || displayId === null
         ? skipToken
@@ -154,6 +157,7 @@ export const ownSongScoreHistoryQueryOptions = (
 ) =>
   queryOptions({
     queryKey: songDetailQueryKeys.ownScoreHistory(username ?? '', displayId, difficulty ?? ''),
+    gcTime: 0,
     queryFn:
       username === null || difficulty === null
         ? skipToken
@@ -171,6 +175,7 @@ export const ownSongScoreHistoryQueryOptions = (
 export const ownWorldsendScoreHistoryQueryOptions = (username: string | null, displayId: string) =>
   queryOptions({
     queryKey: songDetailQueryKeys.ownScoreHistory(username ?? '', displayId, 'worldsend'),
+    gcTime: 0,
     queryFn:
       username === null ? skipToken : () => fetchOwnWorldsendScoreHistory(displayId, username),
     refetchOnWindowFocus: false,

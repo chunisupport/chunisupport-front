@@ -79,11 +79,13 @@ export const LoginMethodSettingsSection = (props: LoginMethodSettingsSectionProp
   const xAccount = () => xAccountQuery.data
   /**
    * 連携・更新で取得し直した X アカウントを表示に反映する。
+   * 画面を離れて破棄済みの場合は、queryを作り直さないよう何もしない。
    *
    * @param account - API に保存された X アカウント。
    * @returns なし。
    */
   const mutateXAccount = (account: XAccountDTO): void => {
+    if (!queryClient.getQueryState(xAccountQueryKeys.current())) return
     queryClient.setQueryData(xAccountQueryKeys.current(), account)
   }
 

@@ -204,11 +204,16 @@ export const createStandardSongManagement = (
   /**
    * 通常楽曲追加後に管理一覧を差し替え、公開キャッシュを無効化する。
    * 再取得中も取得済みの一覧を表示し続ける。
+   * 追加前に始まった初回取得の結果を採用しないよう、進行中の取得を取り消してから取り直す。
    *
    * @returns 再取得処理完了後に解決される Promise。
    */
   const refreshSongData = async (): Promise<void> => {
     try {
+      await queryClient.cancelQueries({
+        queryKey: managedSongsQueryOptions().queryKey,
+        exact: true,
+      })
       await queryClient.refetchQueries(
         { queryKey: managedSongsQueryOptions().queryKey, exact: true },
         { throwOnError: true }

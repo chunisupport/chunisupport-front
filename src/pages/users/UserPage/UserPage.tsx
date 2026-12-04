@@ -69,7 +69,11 @@ const UserPage: Component = () => {
 
   const queryClient = useQueryClient()
   const profileQuery = createQuery(() => userProfileSummaryQueryOptions(params.username))
-  const ratingQuery = createQuery(() => userRatingQueryOptions(params.username))
+  // 共有のoptionsは変えず、この画面では一度だけ取得していた従来の挙動に合わせる。
+  const ratingQuery = createQuery(() => ({
+    ...userRatingQueryOptions(params.username),
+    refetchOnWindowFocus: false,
+  }))
   const recordQuery = createQuery(() => userProfileRecordQueryOptions(params.username))
   const courseRecordQuery = createQuery(() =>
     userProfileCourseRecordsQueryOptions(

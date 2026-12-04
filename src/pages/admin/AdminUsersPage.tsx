@@ -16,12 +16,13 @@ import { showErrorToast, showSuccessToast } from '../../components/common/AppToa
 import { PaginationNav } from '../../components/common/PaginationNav'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import {
+  adminQueryKeys,
   adminUserPermissionsQueryOptions,
   adminUserStatisticsQueryOptions,
   adminUsersQueryOptions,
 } from '../../queries/admin'
 import { authSession } from '../../stores/authSession'
-import type { AccountType } from '../../types/api'
+import type { AccountType, AdminUserListResponse } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { formatInteger } from '../../utils/numberFormat'
 import { resolvePagedListTotalPages } from '../../utils/pagination'
@@ -97,15 +98,17 @@ const AdminUsersPage = () => {
   }
 
   /**
-   * 表示中のページのユーザー一覧で、指定ユーザーの行だけを更新する。
+   * 取得済みのすべての検索語・ページのユーザー一覧で、指定ユーザーの行だけを更新する。
+   * 検索を切り替えた時に、別の一覧から変更前の値が表示されないようにするため。
    *
    * @param username - 更新するユーザー名。
    * @param patch - 行へ反映する値。
    * @returns なし。
    */
   const patchUserRow = (username: string, patch: Partial<AdminUserListEditableFields>): void => {
-    queryClient.setQueryData(adminUsersQueryOptions(searchName(), page()).queryKey, (current) =>
-      current ? updateAdminUserListRow(current, username, patch) : current
+    queryClient.setQueriesData<AdminUserListResponse[]>(
+      { queryKey: adminQueryKeys.userLists() },
+      (current) => (current ? updateAdminUserListRow(current, username, patch) : current)
     )
   }
 

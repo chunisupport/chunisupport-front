@@ -30,6 +30,18 @@ export interface GoalsListData {
 }
 
 /**
+ * 取得開始時のアカウントでログインし続けているか確かめる。
+ *
+ * @param username - 取得開始時のユーザー名。
+ * @returns なし。アカウントが変わっていた場合は AbortError を送出する。
+ */
+const assertSameAuthenticatedUser = (username: string): void => {
+  if (getAuthenticatedUser()?.username !== username) {
+    throw new DOMException('認証アカウントが変更されました', 'AbortError')
+  }
+}
+
+/**
  * 目標一覧画面で必要なログインユーザー・目標・マスタ・レコード・未解禁曲設定をまとめて取得する。
  * プレイヤー未登録の場合はレコードと未解禁曲設定を取得せず、登録案内用の状態を返す。
  * 取得中に認証アカウントが変わった場合は、旧ユーザーの目標一覧の取得を中断する。
@@ -46,9 +58,7 @@ export const fetchGoalsListData = async (onUnauthorized: () => void): Promise<Go
   })
 
   const profile = await fetchUserProfileSummary(me.username)
-  if (getAuthenticatedUser()?.username !== me.username) {
-    throw new DOMException('認証アカウントが変更されました', 'AbortError')
-  }
+  assertSameAuthenticatedUser(me.username)
 
   const [
     goalsResponse,
@@ -67,6 +77,8 @@ export const fetchGoalsListData = async (onUnauthorized: () => void): Promise<Go
     profile.player ? fetchUserRecordQuery(me.username).then((record) => record.standard) : [],
     profile.player ? fetchUserLockedSongs(me.username) : { items: [] },
   ])
+  // 並列取得中にアカウントが変わった場合も、旧アカウントの目標一覧を返さない。
+  assertSameAuthenticatedUser(me.username)
 
   return {
     username: me.username,

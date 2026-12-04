@@ -37,7 +37,9 @@ export const adminQueryKeys = {
    * @param page - ページ番号。
    * @returns ユーザー一覧のqueryキー。
    */
-  users: (name: string, page: number) => [...adminQueryKeys.all, 'users', name, page] as const,
+  users: (name: string, page: number) => [...adminQueryKeys.userLists(), name, page] as const,
+  /** @returns 検索語・ページごとのユーザー一覧queryをまとめるキー。 */
+  userLists: () => [...adminQueryKeys.all, 'users'] as const,
   /** @returns ユーザー集計のqueryキー。 */
   userStatistics: () => [...adminQueryKeys.all, 'user-statistics'] as const,
   /** @returns 権限候補のqueryキー。 */

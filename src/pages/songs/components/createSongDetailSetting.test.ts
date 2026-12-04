@@ -12,8 +12,15 @@ const runBrowserTest = (script: string): Promise<void> =>
 import assert from 'node:assert/strict'
 import { createSignal } from 'solid-js'
 import { createQueryRoot as createRoot } from './src/test/createQueryRoot.ts'
+import { waitForQueryNotifications } from './src/lib/queryClient.ts'
 import { createSongDetailSetting } from './src/pages/songs/components/createSongDetailSetting.ts'
-const settle = () => new Promise((resolve) => setImmediate(resolve))
+const nextTask = () => new Promise((resolve) => setImmediate(resolve))
+// 応答の処理を待った後、予約済みのquery更新通知が届くまで待つ。
+const settle = async () => {
+  await nextTask()
+  await waitForQueryNotifications()
+  await nextTask()
+}
 const messages = {
   loadError: 'load failed',
   saveError: 'save failed',

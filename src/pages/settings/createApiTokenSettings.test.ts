@@ -24,11 +24,18 @@ const runApiTokenSettingsTest = (script: string): Promise<void> => {
   return runSolidBrowserScript(`
 import assert from 'node:assert/strict'
 import { createQueryRoot as createRoot } from './src/test/createQueryRoot.ts'
+import { waitForQueryNotifications } from './src/lib/queryClient.ts'
 import { createApiTokenSettings } from './src/pages/settings/createApiTokenSettings.ts'
 import { API_TOKEN_SETTINGS_COPY as COPY } from './src/pages/settings/ApiTokenSettings.constants.ts'
 import { errorMessages } from './src/types/api.ts'
 
-const settle = () => new Promise((resolve) => setImmediate(resolve))
+const nextTask = () => new Promise((resolve) => setImmediate(resolve))
+// 応答の処理を待った後、予約済みのquery更新通知が届くまで待つ。
+const settle = async () => {
+  await nextTask()
+  await waitForQueryNotifications()
+  await nextTask()
+}
 const codedError = (code, status) => Object.assign(new Error('raw'), { code, status })
 const token = (id, name, permission = 'read', publicOnly = true) => ({
   id,
@@ -39,7 +46,7 @@ const token = (id, name, permission = 'read', publicOnly = true) => ({
   last_used_at: null,
   created_at: '2026-11-01T00:00:00+09:00',
 })
-// queryのデータ更新は非同期に通知されるため、反映を待ってから一覧を読む。
+// queryの更新通知が届いてから一覧を読む。
 const loaded = async (settings) => {
   await settle()
   return settings.loadedTokens()

@@ -25,9 +25,14 @@ const loadFetchGoalsListData = () => {
  * 目標一覧が利用するAPIの応答と呼び出し履歴を用意する。
  * @param hasPlayer - プレイヤー登録の有無。
  * @param lockedSongsStatus - 未解禁曲一覧APIのHTTPステータス。
+ * @param onGoalGroupsRequest - 目標グループAPIが呼ばれた時に実行する処理。
  * @returns 記録されたfetch呼び出し。
  */
-const installGoalsFetch = (hasPlayer: boolean, lockedSongsStatus = 200) =>
+const installGoalsFetch = (
+  hasPlayer: boolean,
+  lockedSongsStatus = 200,
+  onGoalGroupsRequest: () => void = () => undefined
+) =>
   installFetchRecorder((input) => {
     const path = new URL(String(input)).pathname
     switch (path) {
@@ -38,6 +43,7 @@ const installGoalsFetch = (hasPlayer: boolean, lockedSongsStatus = 200) =>
       case '/internal/me/goals':
         return Response.json({ goals: [] })
       case '/internal/me/goal-groups':
+        onGoalGroupsRequest()
         return Response.json({ groups: [] })
       case '/internal/songs':
         return Response.json({ songs: [] })
@@ -166,4 +172,19 @@ test('プロフィールの応答処理中にアカウントが変わると本�
 
   // Then: 旧アカウントの目標一覧用のリクエストは発行しない。
   assert.equal(calls.length, 2)
+})
+
+test('並列取得中にアカウントが変わると旧アカウントの目標一覧を返さない', async (t) => {
+  // Given: 目標グループの取得中にアカウントが切り替わる。
+  t.after(clearAuthenticatedUser)
+  installGoalsFetch(true, 200, () => setAuthenticatedUser({ ...user, username: 'another-user' }))
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
+
+  // When / Then: 旧アカウントのデータを返さずに中断する。
+  await assert.rejects(
+    fetchGoalsListData(() => assert.fail('認証切れではない')),
+    {
+      name: 'AbortError',
+    }
+  )
 })

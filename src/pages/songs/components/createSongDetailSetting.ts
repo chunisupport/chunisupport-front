@@ -125,6 +125,8 @@ export const createSongDetailSetting = <T>(options: Options<T>) => {
     try {
       await options.save(current.value, next, current.source)
       if (active && isSameSource(current.source, source())) {
+        // 保存前に始まった取得の応答で、保存結果が上書きされないようにする。
+        await queryClient.cancelQueries({ queryKey: options.queryKey(current.source), exact: true })
         queryClient.setQueryData<SettingResult<T>>(
           options.queryKey(current.source),
           (previous) => previous && { ...previous, value: next }

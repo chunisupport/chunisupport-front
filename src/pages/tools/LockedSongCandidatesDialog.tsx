@@ -102,6 +102,11 @@ export const LockedSongCandidatesDialog = (props: {
       if (locked) await deleteMyLockedSong(request)
       else await addMyLockedSong(request)
       if (active && username === props.username) {
+        // 保存前に始まった取得の応答で、保存結果が上書きされないようにする。
+        await queryClient.cancelQueries({
+          queryKey: lockedSongsQueryOptions().queryKey,
+          exact: true,
+        })
         queryClient.setQueryData(lockedSongsQueryOptions().queryKey, (previous) =>
           previous
             ? {

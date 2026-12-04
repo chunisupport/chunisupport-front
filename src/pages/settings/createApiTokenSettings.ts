@@ -109,14 +109,16 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
 
   /**
    * 操作結果を取得済みのAPIトークン一覧へ反映する。
+   * 一覧が未取得、または画面を離れて破棄済みの場合は、不完全な一覧のqueryを作らないよう何もしない。
    *
    * @param update - 取得済みの一覧から新しい一覧を作る関数。
    * @returns なし。
    */
-  const mutateTokens = (
-    update: (current: ApiTokenListResponse | undefined) => ApiTokenListResponse | undefined
-  ): void => {
-    queryClient.setQueryData(apiTokenQueryKeys.list(options.username()), update)
+  const mutateTokens = (update: (current: ApiTokenListResponse) => ApiTokenListResponse): void => {
+    queryClient.setQueryData<ApiTokenListResponse>(
+      apiTokenQueryKeys.list(options.username()),
+      (current) => (current ? update(current) : undefined)
+    )
   }
 
   /**
@@ -195,7 +197,7 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
       setIssueFormOpenSignal(false)
       setIssueSuccess(API_TOKEN_SETTINGS_COPY.issueSuccess)
       mutateTokens((current) => ({
-        tokens: [toApiTokenMetadata(issued), ...(current?.tokens ?? [])],
+        tokens: [toApiTokenMetadata(issued), ...current.tokens],
       }))
     } catch (caught) {
       const message = toUserFriendlyErrorMessage(caught, API_TOKEN_SETTINGS_COPY.issueFailure)
@@ -267,11 +269,9 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
       const renamed = await options.renameToken(tokenId, {
         name: normalizeApiTokenName(editingName()),
       })
-      mutateTokens((current) =>
-        current
-          ? { tokens: current.tokens.map((token) => (token.id === renamed.id ? renamed : token)) }
-          : current
-      )
+      mutateTokens((current) => ({
+        tokens: current.tokens.map((token) => (token.id === renamed.id ? renamed : token)),
+      }))
       cancelRenaming()
       options.onRenamed()
     } catch (caught) {
@@ -321,9 +321,9 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
     setMutatingTokenId(token.id)
     try {
       await options.deleteToken(token.id)
-      mutateTokens((current) =>
-        current ? { tokens: current.tokens.filter((item) => item.id !== token.id) } : current
-      )
+      mutateTokens((current) => ({
+        tokens: current.tokens.filter((item) => item.id !== token.id),
+      }))
       if (generatedToken()?.id === token.id) setGeneratedToken(undefined)
       if (editingTokenId() === token.id) cancelRenaming()
       options.onDeleted()
