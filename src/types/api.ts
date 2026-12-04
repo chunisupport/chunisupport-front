@@ -58,6 +58,22 @@ export interface UpdateMaintenanceRequest {
   comment: string
 }
 
+/** 譜面定数調査サイトへの送信設定 */
+export interface ChartConstantResearchSettingDTO {
+  /** 管理者が送信を有効にしている場合は true */
+  enabled: boolean
+  /** 送信先が設定され、送信できる環境の場合は true。false の間は有効にできない */
+  available: boolean
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 譜面定数調査サイトへの送信設定の更新内容 */
+export interface UpdateChartConstantResearchSettingRequest {
+  /** 送信を有効にする場合は true */
+  enabled: boolean
+}
+
 /** バッチジョブの起動元 */
 export type BatchJobTrigger = 'CLI' | 'ADMIN'
 

@@ -29,6 +29,7 @@ import {
   normalizeMaintenanceComment,
   validateMaintenanceComment,
 } from '../../utils/maintenanceComment'
+import AdminChartConstantResearchPanel from './AdminChartConstantResearchPanel'
 import {
   ADMIN_MAINTENANCE_ACTION_COPY,
   ADMIN_MAINTENANCE_COMMENT_ROWS,
@@ -445,6 +446,8 @@ const AdminMaintenancePage = (): JSX.Element => {
           </Show>
         </AppConfirmDialog>
       </Show>
+
+      <AdminChartConstantResearchPanel />
     </div>
   )
 }
