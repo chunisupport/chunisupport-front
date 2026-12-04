@@ -33,7 +33,7 @@ import {
   type OverPowerSubPage,
   type ProfilePageQuery,
 } from '../../../utils/userProfileRoute'
-import { scrollToUserProfileContent } from '../../../utils/userProfileScroll'
+import { scrollToUserProfileTabsStickyStart } from '../../../utils/userProfileScroll'
 import { ProfileAppAnnouncements } from './components/ProfileAppAnnouncements'
 import { ProfileComment } from './components/ProfileComment'
 import { ProfileFriendAction } from './components/ProfileFriendAction'
@@ -210,6 +210,8 @@ export const UserProfileView: Component<Props> = (props) => {
   const [worldsendReady, setWorldsendReady] = createSignal(false)
   const [courseReady, setCourseReady] = createSignal(false)
   const [pendingSubTabScrollOffset, setPendingSubTabScrollOffset] = createSignal<number>()
+  /** タブ一覧の本来の上端。固定表示が始まるスクロール位置の算出に使う */
+  let tabsAnchor!: HTMLDivElement
   /**
    * 表示中タブのコンテンツがスクロール復元可能かを返す。
    * レコードは非同期設定の復元と仮想テーブルの描画完了を待つ。
@@ -335,16 +337,14 @@ export const UserProfileView: Component<Props> = (props) => {
    * タブ切替前の `#app-main` スクロール位置を現在のパスへ保存する。
    * 同一マウント内のタブ遷移では `useBeforeLeave` が発火しない場合があるため、明示的に保存する。
    *
-   * @returns 保存した縦スクロール位置。
+   * @returns なし。
    */
-  const saveCurrentProfileScrollPosition = (): number => {
-    const offset = getAppMainScrollTop()
-    saveAppMainScrollOffset(location.pathname, offset)
-    return offset
+  const saveCurrentProfileScrollPosition = (): void => {
+    saveAppMainScrollOffset(location.pathname, getAppMainScrollTop())
   }
 
   /**
-   * 上位タブを切り替え、切り替え先のプロフィール内容の先頭へ移動する。
+   * 上位タブを切り替え、タブ一覧が固定表示中なら固定され始める位置まで戻す。
    *
    * @param value - 切り替え先の上位タブ。
    * @returns なし。
@@ -370,20 +370,30 @@ export const UserProfileView: Component<Props> = (props) => {
       navigateToPage(page, buildProfileNavigationTarget(page))
     }
 
-    scrollToUserProfileContent('smooth')
+    scrollToUserProfileTabsStickyStart(tabsAnchor)
   }
 
   /**
-   * 現在のスクロール位置を維持したままレーティング枠を切り替える。
+   * サブタブへ遷移し、タブ一覧が固定表示中なら固定され始める位置まで戻す。
+   *
+   * @param page - 遷移先のページ。
+   * @returns なし。
+   */
+  const navigateToSubTab = (page: ProfilePageQuery) => {
+    saveCurrentProfileScrollPosition()
+    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
+    setPendingSubTabScrollOffset(scrollToUserProfileTabsStickyStart(tabsAnchor))
+  }
+
+  /**
+   * レーティング枠を切り替える。
    *
    * @param value - 切り替え先のレーティング枠。
    * @returns なし。
    */
   const handleRatingTabChange = (value: string) => {
     if (value !== 'best' && value !== 'new') return
-    setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
-    const page = value === 'new' ? 'rating_new' : 'rating_best'
-    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
+    navigateToSubTab(value === 'new' ? 'rating_new' : 'rating_best')
   }
 
   /**
@@ -396,17 +406,16 @@ export const UserProfileView: Component<Props> = (props) => {
   }
 
   /**
-   * 現在のスクロール位置を維持したままレコード種別を切り替える。
+   * レコード種別を切り替える。
    *
    * @param value - 切り替え先のレコード種別。
    * @returns なし。
    */
   const handleRecordTabChange = (value: string) => {
     if (value !== 'standard' && value !== 'worldsend' && value !== 'course') return
-    setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
-    const page =
+    navigateToSubTab(
       value === 'worldsend' ? 'record_we' : value === 'course' ? 'record_course' : 'record_normal'
-    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
+    )
   }
 
   return (
@@ -431,9 +440,11 @@ export const UserProfileView: Component<Props> = (props) => {
         <ProfileFriendAction username={props.username} playerName={playerInfo().name} />
       </div>
 
+      <div ref={tabsAnchor} />
+      {/* 切り替え先の読み込み中にページが縮み、スクロール位置が上へずれないよう画面1つ分の高さを確保する */}
       <UnderlineTabs
         value={selectedPageTab()}
-        class="mb-4"
+        class="mb-4 min-h-dvh"
         onChange={handlePageTabChange}
         options={PAGE_TAB_OPTIONS}
         listClass="sticky top-0 z-10 mb-4 bg-page-pattern px-4 pt-2"

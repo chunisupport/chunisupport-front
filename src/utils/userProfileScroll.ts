@@ -13,3 +13,24 @@ export const scrollToUserProfileContent = (behavior: ScrollBehavior = 'auto'): v
     behavior,
   })
 }
+
+/**
+ * プロフィールのタブ切替時、固定表示中のタブ一覧が固定され始める位置まで戻す。
+ * タブ一覧が固定されていない場合は現在位置を維持する。
+ *
+ * @param tabsAnchor - タブ一覧の本来の上端に置いた目印要素。
+ * @returns 切替後の縦スクロール位置。スクロール対象がなければ 0。
+ */
+export const scrollToUserProfileTabsStickyStart = (tabsAnchor: HTMLElement): number => {
+  const scrollTarget = document.getElementById('app-main')
+  if (!scrollTarget) return 0
+
+  const stickyStart =
+    tabsAnchor.getBoundingClientRect().top -
+    scrollTarget.getBoundingClientRect().top +
+    scrollTarget.scrollTop
+  if (scrollTarget.scrollTop <= stickyStart) return scrollTarget.scrollTop
+
+  scrollTarget.scrollTo({ top: stickyStart, behavior: 'auto' })
+  return stickyStart
+}
