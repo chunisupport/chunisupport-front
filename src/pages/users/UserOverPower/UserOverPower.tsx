@@ -98,10 +98,13 @@ type Props = {
 const UserOverPower: Component<Props> = (props) => {
   const { songsResponse: allSongs, ensureSongsLoaded } = useSongsData()
   const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
   const genres = () => genresQuery.data
   const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versionData = () => versionDataQuery.data
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
   const nameFolders = () => nameFoldersQuery.data
   const [summaryViewMode, setSummaryViewMode] = createSignal<OverPowerSummaryViewMode>(
     DEFAULT_OVER_POWER_SUMMARY_VIEW_MODE

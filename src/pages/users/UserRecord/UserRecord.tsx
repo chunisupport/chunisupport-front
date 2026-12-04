@@ -132,10 +132,13 @@ const saveFavoriteSongChanges = async (requests: readonly Promise<unknown>[]): P
 const UserRecord: Component<Props> = (props) => {
   const { songsResponse: allSongs, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const masterDataQuery = createQuery(masterDataQueryOptions)
+  /** @returns 取得済みのマスターデータ。未取得の場合は undefined。 */
   const masterData = () => masterDataQuery.data
   const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versionData = () => versionDataQuery.data
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
   const nameFolders = () => nameFoldersQuery.data
 
   // フィルターダイアログの開閉状態

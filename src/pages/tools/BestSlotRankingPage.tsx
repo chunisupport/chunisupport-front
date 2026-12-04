@@ -225,9 +225,7 @@ const BestSlotRankingPage = () => {
   const ownBestChartKeys = createMemo(
     () =>
       new Set(
-        (ownRating.data?.best ?? []).map((record) =>
-          createChartKey(record.id, record.difficulty)
-        ) ?? []
+        (ownRating.data?.best ?? []).map((record) => createChartKey(record.id, record.difficulty))
       )
   )
 

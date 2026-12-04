@@ -12,7 +12,10 @@ import {
   fetchUserWorldsendSongRecordWithCache,
 } from '../usecases/cache/fetchUserSongRecordWithCache'
 
-/** 楽曲詳細・譜面詳細queryのkey factory。 */
+/**
+ * 楽曲詳細・譜面詳細queryのkey factory。
+ * 表示中の画面を読み込み表示やエラー表示へ戻さないよう、各queryはフォーカス復帰時に再取得しない。
+ */
 export const songDetailQueryKeys = {
   /**
    * 通常楽曲の詳細キーを生成する。
@@ -64,6 +67,7 @@ export const standardSongDetailQueryOptions = (displayId: string) =>
   queryOptions({
     queryKey: songDetailQueryKeys.standard(displayId),
     queryFn: () => fetchSongByDisplayId(displayId),
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -76,6 +80,7 @@ export const worldsendSongDetailQueryOptions = (displayId: string | null) =>
   queryOptions({
     queryKey: songDetailQueryKeys.worldsend(displayId ?? ''),
     queryFn: displayId === null ? skipToken : () => fetchWorldsendSongByDisplayId(displayId),
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -94,6 +99,7 @@ export const songStatsQueryOptions = (displayId: string | null, difficulty: stri
         ? skipToken
         : () => fetchSongStats(displayId, difficulty),
     placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -110,6 +116,7 @@ export const ownStandardSongRecordQueryOptions = (username: string | null, displ
       username === null
         ? skipToken
         : () => fetchUserStandardSongRecordWithCache(username, displayId),
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -129,6 +136,7 @@ export const ownWorldsendSongRecordQueryOptions = (
       username === null || displayId === null
         ? skipToken
         : () => fetchUserWorldsendSongRecordWithCache(username, displayId),
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -150,6 +158,7 @@ export const ownSongScoreHistoryQueryOptions = (
       username === null || difficulty === null
         ? skipToken
         : () => fetchOwnSongScoreHistory(displayId, difficulty, username),
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -164,4 +173,5 @@ export const ownWorldsendScoreHistoryQueryOptions = (username: string | null, di
     queryKey: songDetailQueryKeys.ownScoreHistory(username ?? '', displayId, 'worldsend'),
     queryFn:
       username === null ? skipToken : () => fetchOwnWorldsendScoreHistory(displayId, username),
+    refetchOnWindowFocus: false,
   })

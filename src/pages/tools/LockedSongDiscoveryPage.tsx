@@ -274,10 +274,13 @@ const LockedSongDiscoveryPage: Component = () => {
   const { songsResponse, ensureSongsLoaded } = useSongsData()
   const record = createQuery(() => userRecordQueryOptions(username() ?? null))
   const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
   const genres = () => genresQuery.data
   const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versions = () => versionsQuery.data
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
   const nameFolders = () => nameFoldersQuery.data
   const [selectedAxis, setSelectedAxis] = createSignal<LockedSongDiscoveryAxis>('genre')
   const [observations, setObservations] = createSignal<Record<string, LockedSongObservation>>({})

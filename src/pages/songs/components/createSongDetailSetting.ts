@@ -1,5 +1,6 @@
 import { createQuery, type QueryKey, skipToken, useQueryClient } from '@tanstack/solid-query'
 import { type Accessor, createMemo, createSignal, onCleanup } from 'solid-js'
+import { waitForQueryNotifications } from '../../../lib/queryClient'
 import { isPlayerNotLinkedApiError } from '../../../utils/apiError'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
 
@@ -128,6 +129,8 @@ export const createSongDetailSetting = <T>(options: Options<T>) => {
           options.queryKey(current.source),
           (previous) => previous && { ...previous, value: next }
         )
+        // 反映前に保存中を解除すると、古い値の表示と操作ができる瞬間ができる。
+        await waitForQueryNotifications()
       }
     } catch (error) {
       if (active && isSameSource(current.source, source())) {

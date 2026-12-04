@@ -9,6 +9,7 @@ import { LockedSongToggle } from '../../components/common/LockedSongToggle'
 import { RecordDifficultyBadge } from '../../components/common/record/RecordBadges'
 import { RecordLampDots } from '../../components/common/record/RecordDisplayParts'
 import Loading from '../../components/Loading/Loading'
+import { waitForQueryNotifications } from '../../lib/queryClient'
 import { userLockedSongsQueryOptions, userProfileSummaryQueryOptions } from '../../queries/users'
 import type { PlayerRecordDTO, SongDTO, VersionSummaryDTO } from '../../types/api'
 import {
@@ -43,8 +44,17 @@ export const LockedSongCandidatesDialog = (props: {
     () => new Set(props.candidates.map((candidate) => candidate.song.id)).size
   )
   const queryClient = useQueryClient()
+  /**
+   * 本人の未解禁楽曲一覧のquery optionsを返す。
+   *
+   * @returns 閲覧者を本人とした未解禁楽曲のquery options。
+   */
   const lockedSongsQueryOptions = () => userLockedSongsQueryOptions(props.username, props.username)
-  const lockedSongs = createQuery(lockedSongsQueryOptions)
+  // 保存結果を反映した一覧を、フォーカス復帰時の再取得で読み込み表示や保存前の値へ戻さない。
+  const lockedSongs = createQuery(() => ({
+    ...lockedSongsQueryOptions(),
+    refetchOnWindowFocus: false,
+  }))
   const lockedKeys = createMemo(() => {
     const response = lockedSongs.data
     return response
@@ -103,6 +113,7 @@ export const LockedSongCandidatesDialog = (props: {
               }
             : previous
         )
+        await waitForQueryNotifications()
       }
     } catch (error) {
       if (active && username === props.username) {

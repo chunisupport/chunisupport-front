@@ -426,8 +426,10 @@ const UniFillMatrixPage: Component = () => {
   // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
   const pageData = () => unwrap(pageDataQuery.data)
   const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
   const genres = () => genresQuery.data
   const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versions = () => versionsQuery.data
   const lockedSongs = createQuery(() => {
     const username = authSession.status === 'authenticated' ? authSession.user?.username : undefined

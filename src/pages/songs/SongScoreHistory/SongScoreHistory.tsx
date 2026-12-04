@@ -52,6 +52,7 @@ const SongScoreHistory = () => {
     )
   )
 
+  /** @returns 取得済みの楽曲詳細。未取得の場合は undefined。 */
   const currentSong = () => song.data
   /** スコア履歴の取得失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
   const currentHistory = () => (history.isError ? undefined : history.data)

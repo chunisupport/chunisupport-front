@@ -79,8 +79,10 @@ const WorldsendRecord = (props: Props) => {
     isWorldsendSongsLoading,
   } = useSongsData()
   const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versionData = () => versionDataQuery.data
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
   const nameFolders = () => nameFoldersQuery.data
   const [filterOpen, setFilterOpen] = createSignal(false)
   const [sortSettingsOpen, setSortSettingsOpen] = createSignal(false)

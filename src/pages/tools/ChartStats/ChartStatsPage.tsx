@@ -69,8 +69,10 @@ const ChartStatsContent = (props: {
   const { songsResponse, worldsendSongsResponse, ensureSongsLoaded, ensureWorldsendSongsLoaded } =
     useSongsData()
   const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versions = () => versionsQuery.data
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
   const nameFolders = () => nameFoldersQuery.data
 
   onMount(() => {

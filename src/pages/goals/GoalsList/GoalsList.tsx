@@ -75,7 +75,12 @@ const GoalsList: Component = () => {
   const goalsListQuery = createQuery(() =>
     goalsListQueryOptions(() => navigate('/login', { replace: true }))
   )
-  // queryのデータはstoreのプロキシになるため、大量の楽曲・レコードは追跡しない素のオブジェクトで読む。
+  /**
+   * 目標一覧画面の表示データを返す。
+   * queryのデータはstoreのプロキシになるため、大量の楽曲・レコードは追跡しない素のオブジェクトで読む。
+   *
+   * @returns 取得済みの表示データ。未取得の場合は undefined。
+   */
   const resource = () => unwrap(goalsListQuery.data)
 
   const goalWithProgress = createMemo(() => buildGoalsWithProgress(resource()))

@@ -7,7 +7,10 @@ import { fetchAdminUserPermissions, fetchAdminUserStatistics, fetchAdminUsers } 
 import { fetchAdminVersions } from '../api/versions'
 import { fetchRatingImagePreviewUser } from '../usecases/admin/fetchRatingImagePreviewUser'
 
-/** 管理画面queryのkey factory。 */
+/**
+ * 管理画面queryのkey factory。
+ * 表示中の画面を読み込み表示やエラー表示へ戻さないよう、各queryはフォーカス復帰時に再取得しない。
+ */
 export const adminQueryKeys = {
   all: ['admin'] as const,
   /** @returns APIのビルド情報のqueryキー。 */
@@ -57,6 +60,7 @@ export const adminApiVersionQueryOptions = () =>
   queryOptions({
     queryKey: adminQueryKeys.apiVersion(),
     queryFn: fetchApiVersion,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -70,6 +74,7 @@ export const adminChartRankingQueryOptions = (displayId: string, difficulty: str
   queryOptions({
     queryKey: adminQueryKeys.chartRanking(displayId, difficulty),
     queryFn: ({ signal }) => fetchAdminChartRanking({ displayId, difficulty, signal }),
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -106,6 +111,7 @@ export const adminVersionsQueryOptions = () =>
   queryOptions({
     queryKey: adminQueryKeys.versions(),
     queryFn: fetchAdminVersions,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -117,6 +123,7 @@ export const adminHonorsQueryOptions = () =>
   queryOptions({
     queryKey: adminQueryKeys.honors(),
     queryFn: fetchAdminHonors,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -128,6 +135,7 @@ export const adminHonorTypesQueryOptions = () =>
   queryOptions({
     queryKey: adminQueryKeys.honorTypes(),
     queryFn: fetchHonorTypes,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -143,6 +151,7 @@ export const adminUsersQueryOptions = (name: string, page: number) =>
     queryKey: adminQueryKeys.users(name, page),
     queryFn: () => fetchAdminUsers({ name, page }),
     placeholderData: keepPreviousData,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -154,6 +163,7 @@ export const adminUserStatisticsQueryOptions = () =>
   queryOptions({
     queryKey: adminQueryKeys.userStatistics(),
     queryFn: fetchAdminUserStatistics,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -165,6 +175,7 @@ export const adminUserPermissionsQueryOptions = () =>
   queryOptions({
     queryKey: adminQueryKeys.userPermissions(),
     queryFn: fetchAdminUserPermissions,
+    refetchOnWindowFocus: false,
   })
 
 /**

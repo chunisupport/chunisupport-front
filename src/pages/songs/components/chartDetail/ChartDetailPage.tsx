@@ -51,6 +51,7 @@ type Props = {
  */
 const ChartDetailPage = (props: Props) => {
   const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versions = () => versionsQuery.data
   const [showVersions, setShowVersions] = createSignal(true)
   const availableVersions = createMemo(() =>

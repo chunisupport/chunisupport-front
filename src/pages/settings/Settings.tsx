@@ -2,7 +2,7 @@ import { TextField } from '@kobalte/core/text-field'
 import { A, useNavigate, useParams } from '@solidjs/router'
 import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import UserRound from 'lucide-solid/icons/user-round'
-import { For, Show } from 'solid-js'
+import { For, onCleanup, Show } from 'solid-js'
 import { unwrap } from 'solid-js/store'
 import { deleteAccount, deletePlayerData, fetchPrivacy, updatePrivacy } from '../../api/settings'
 import { LoadError, Loading } from '../../components'
@@ -79,6 +79,13 @@ const Settings = () => {
   }
 
   const summary = createQuery(() => settingsSummaryQueryOptions(authSession.user?.username ?? null))
+  // ユーザーネーム変更時に先回りして作ったqueryは既定の保持期間になるため、画面を離れたら破棄する。
+  onCleanup(() => {
+    const username = authSession.user?.username
+    if (username) {
+      queryClient.removeQueries({ queryKey: settingsQueryKeys.summary(username), exact: true })
+    }
+  })
   /**
    * 取得済みの設定画面データを返す。
    *

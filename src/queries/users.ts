@@ -137,6 +137,7 @@ export const myRankNeighborsQueryOptions = (username: string, metric: 'rating' |
 /**
  * ユーザーのプロフィール概要のquery optionsを生成する。
  * 公開設定と閲覧者の権限で内容が変わるため、画面を離れたら保持しない。
+ * 表示中の画面をエラー表示へ戻さないよう、フォーカス復帰時は再取得しない。
  *
  * @param username - 対象ユーザー名。取得不要なら null。
  * @returns プロフィール概要のquery options。
@@ -147,6 +148,7 @@ export const userProfileSummaryQueryOptions = (username: string | null) =>
     queryFn: () => fetchUserProfileSummary(username ?? ''),
     enabled: username !== null,
     gcTime: 0,
+    refetchOnWindowFocus: false,
   })
 
 /**

@@ -632,10 +632,13 @@ const PlayerStatsDashboardPage: Component = () => {
   // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
   const pageData = () => unwrap(pageDataQuery.data)
   const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
   const genres = () => genresQuery.data
   const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
   const versions = () => versionsQuery.data
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
   const nameFolders = () => nameFoldersQuery.data
   const genreOptions = createMemo(() => (genres() ?? []).map((genre) => genre.name))
   const versionOptions = createMemo(() =>

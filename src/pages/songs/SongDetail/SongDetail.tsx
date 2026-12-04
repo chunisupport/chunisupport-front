@@ -59,6 +59,7 @@ const SongDetail = () => {
 
   const songsData = useSongsData()
   const songQuery = createQuery(() => standardSongDetailQueryOptions(params.displayid))
+  /** @returns 取得済みの楽曲詳細。未取得の場合は undefined。 */
   const song = () => songQuery.data
   /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
   const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(songQuery.error))
@@ -96,6 +97,7 @@ const SongDetail = () => {
     })
   )
 
+  /** @returns ログイン中のユーザー名。未ログインの場合は null。 */
   const ownUsername = () =>
     authSession.status === 'authenticated' ? (authSession.user?.username ?? null) : null
   const stats = createQuery(() =>

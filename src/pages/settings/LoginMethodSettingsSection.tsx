@@ -75,6 +75,7 @@ export const LoginMethodSettingsSection = (props: LoginMethodSettingsSectionProp
   // X でのログインが無効な環境では X の行を出さないため、取得もしない。
   const queryClient = useQueryClient()
   const xAccountQuery = createQuery(() => xAccountQueryOptions(isFeatureEnabled('x_login')))
+  /** @returns 取得済みの連携中の X アカウント。未取得の場合は undefined。 */
   const xAccount = () => xAccountQuery.data
   /**
    * 連携・更新で取得し直した X アカウントを表示に反映する。

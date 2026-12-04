@@ -86,14 +86,21 @@ const UserPage: Component = () => {
    */
   const handleLockedSongsSaved = async (username: string): Promise<void> => {
     const profile = await fetchUserProfileSummary(username)
-    queryClient.setQueryData(userQueryKeys.profileSummary(username), profile)
+    // 保存中に別のユーザーへ移動した場合は、破棄済みのqueryを作り直さない。
+    if (params.username === username) {
+      queryClient.setQueryData(userQueryKeys.profileSummary(username), profile)
+    }
   }
 
   /** @returns プロフィールまたはレーティングが存在しない場合は true。 */
   const isNotFound = () =>
     isNotFoundApiError(profileQuery.error) || isNotFoundApiError(ratingQuery.error)
-  /** @returns プロフィールとレーティングの両方を取得済みの場合は true。 */
-  const isLoaded = () => profileQuery.isSuccess && ratingQuery.isSuccess
+  /**
+   * 再取得に失敗しても表示済みのデータは表示し続けるため、取得状態ではなくデータの有無で判定する。
+   *
+   * @returns プロフィールとレーティングの両方を取得済みの場合は true。
+   */
+  const isLoaded = () => profileQuery.data !== undefined && ratingQuery.data !== undefined
 
   const linkedRatingProfile = createMemo<UserPageRatingProfile | undefined>(() => {
     const profile = profileQuery.data
@@ -134,8 +141,9 @@ const UserPage: Component = () => {
    */
   const pageLoadError = createMemo(() => {
     if (isNotFound()) return undefined
-    const initialError = profileQuery.error ?? ratingQuery.error
-    if (initialError) return initialError
+    // 表示済みのデータがある場合は、再取得の失敗で画面全体をエラー表示にしない。
+    if (profileQuery.isLoadingError) return profileQuery.error
+    if (ratingQuery.isLoadingError) return ratingQuery.error
     const selectedPage = resolveProfilePageQuery(params.page, searchParams.page)
     if (
       selectedPage === 'record_normal' ||

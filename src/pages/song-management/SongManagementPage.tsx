@@ -30,10 +30,13 @@ const SongManagementPage = (props: SongManagementPageProps) => {
   useDocumentTitle(props.title)
 
   const masterDataQuery = createQuery(masterDataQueryOptions)
+  /** @returns 取得済みのマスターデータ。未取得の場合は undefined。 */
   const masterData = () => masterDataQuery.data
   const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は空配列。 */
   const versions = () => versionsQuery.data?.versions ?? []
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は空配列。 */
   const nameFolders = () => nameFoldersQuery.data ?? []
   const standard = createStandardSongManagement(masterData, versions)
   const worldsend = createWorldsendSongManagement(masterData, versions)

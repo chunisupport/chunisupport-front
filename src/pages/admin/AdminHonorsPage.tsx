@@ -217,6 +217,7 @@ const AdminHonorsPage = () => {
   const honorTypesResponse = createQuery(adminHonorTypesQueryOptions)
   const honors = createMemo(() => honorsResponse.data?.honors ?? [])
   const honorTypes = createMemo(() => honorTypesResponse.data?.honor_types ?? [])
+  /** @returns 称号一覧または称号種別の取得失敗。失敗していない場合は null。 */
   const loadError = () => honorsResponse.error ?? honorTypesResponse.error
   const typeFilterOptions = createMemo<HonorTypeFilterOption[]>(() => [
     { value: ADMIN_HONORS_ALL_TYPE_VALUE, label: ADMIN_HONORS_COPY.allTypes },
