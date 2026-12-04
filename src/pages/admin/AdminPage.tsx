@@ -1,11 +1,12 @@
-import { createResource, Show } from 'solid-js'
-import { fetchApiVersion } from '../../api/root'
+import { createQuery } from '@tanstack/solid-query'
+import { Show } from 'solid-js'
 import { StaffMenuPage } from '../../components/common/StaffMenuPage'
 import {
   FRONTEND_APP_NAME,
   FRONTEND_BUILD_DATE,
   FRONTEND_COMMIT_HASH,
 } from '../../constants/appBuild'
+import { adminApiVersionQueryOptions } from '../../queries/admin'
 import { formatBuildRevisionLabel } from '../../utils/appVersionLabel'
 import { ADMIN_PAGE_COPY, ADMIN_PAGE_LINKS } from './adminPage.constants'
 
@@ -15,7 +16,7 @@ import { ADMIN_PAGE_COPY, ADMIN_PAGE_LINKS } from './adminPage.constants'
  * @returns 管理メニューに表示するビルド情報。
  */
 const AdminBuildInfo = () => {
-  const [apiVersion] = createResource(fetchApiVersion)
+  const apiVersion = createQuery(adminApiVersionQueryOptions)
   const frontendBuildLabel = formatBuildRevisionLabel({
     appName: FRONTEND_APP_NAME,
     buildDate: FRONTEND_BUILD_DATE,
@@ -25,7 +26,7 @@ const AdminBuildInfo = () => {
   return (
     <div class="rounded-md border border-border bg-surface p-3 text-sm text-text-muted">
       <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-        <Show when={apiVersion.error ? undefined : apiVersion()} keyed>
+        <Show when={apiVersion.data} keyed>
           {(version) => (
             <span>
               {formatBuildRevisionLabel({

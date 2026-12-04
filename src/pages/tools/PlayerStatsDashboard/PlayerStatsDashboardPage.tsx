@@ -1,4 +1,5 @@
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import Award from 'lucide-solid/icons/award'
 import BadgeCheck from 'lucide-solid/icons/badge-check'
 import ChartNoAxesCombined from 'lucide-solid/icons/chart-no-axes-combined'
@@ -9,7 +10,8 @@ import Sigma from 'lucide-solid/icons/sigma'
 import Target from 'lucide-solid/icons/target'
 import Trophy from 'lucide-solid/icons/trophy'
 import type { Component, JSX } from 'solid-js'
-import { createMemo, createResource, createSignal, ErrorBoundary, For, Show } from 'solid-js'
+import { createMemo, createSignal, ErrorBoundary, For, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
 import { AppIconButton } from '../../../components/common/AppButton'
 import {
@@ -29,10 +31,10 @@ import {
 import { buildSongDetailPath, DASHBOARD_PATH } from '../../../constants/routes'
 import { getToolLink } from '../../../constants/tools'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
+import { ownPlayerStatsQueryOptions } from '../../../queries/playerStats'
 import type { PlayerRecordDTO } from '../../../types/api'
-import { fetchOwnPlayerStatsData } from '../../../usecases/playerStats/fetchOwnPlayerStatsData'
 import { formatChartConst } from '../../../utils/chartConstFormat'
 import { createFullChartConstRange } from '../../../utils/chartLevel'
 import { getConstDisplay } from '../../../utils/constDisplay'
@@ -626,10 +628,18 @@ const PlayerStatsDashboardPage: Component = () => {
     nameFolders: null,
   })
   const [filterOpen, setFilterOpen] = createSignal(false)
-  const [pageData] = createResource(fetchOwnPlayerStatsData)
-  const [genres] = createResource(fetchGenres)
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const pageDataQuery = createQuery(ownPlayerStatsQueryOptions)
+  // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
+  const pageData = () => unwrap(pageDataQuery.data)
+  const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
+  const genres = () => genresQuery.data
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versions = () => versionsQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const genreOptions = createMemo(() => (genres() ?? []).map((genre) => genre.name))
   const versionOptions = createMemo(() =>
     sortVersionsNewestFirst(filterReleasedVersions(versions()?.versions ?? [])).map((version) =>

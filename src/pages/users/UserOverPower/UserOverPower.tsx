@@ -5,15 +5,7 @@ import ImageDown from 'lucide-solid/icons/image-down'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
 import Table2 from 'lucide-solid/icons/table-2'
 import type { Component } from 'solid-js'
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  ErrorBoundary,
-  onMount,
-  Show,
-  Suspense,
-} from 'solid-js'
+import { createMemo, createSignal, ErrorBoundary, onMount, Show, Suspense } from 'solid-js'
 import { updateMyLockedSongsBatch } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { AppButton, getAppButtonClass } from '../../../components/common/AppButton'
@@ -22,8 +14,8 @@ import { CheckboxField } from '../../../components/common/CheckboxField'
 import LockedSongsDialog from '../../../components/common/lockedSongs/LockedSongsDialog'
 import { SingleImagePreviewDialog } from '../../../components/common/SingleImagePreviewDialog'
 import { LOCKED_SONG_CALCULATION_EXCLUSION_LABEL } from '../../../constants/lockedSongs'
-import { fetchGenres, fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
 import { userLockedSongsQueryOptions, userQueryKeys } from '../../../queries/users'
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
@@ -105,9 +97,15 @@ type Props = {
  */
 const UserOverPower: Component<Props> = (props) => {
   const { songsResponse: allSongs, ensureSongsLoaded } = useSongsData()
-  const [genres] = createResource(fetchGenres)
-  const [versionData] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
+  const genres = () => genresQuery.data
+  const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versionData = () => versionDataQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const [summaryViewMode, setSummaryViewMode] = createSignal<OverPowerSummaryViewMode>(
     DEFAULT_OVER_POWER_SUMMARY_VIEW_MODE
   )
@@ -376,13 +374,15 @@ const UserOverPower: Component<Props> = (props) => {
         <Show
           when={
             !allSongs.error &&
-            !genres.error &&
-            !versionData.error &&
+            !genresQuery.error &&
+            !versionDataQuery.error &&
             (!lockedSongs.error || (isLockedSongsDialogOpen() && lockedSongs.data))
           }
           fallback={
             <LoadError
-              error={allSongs.error ?? genres.error ?? versionData.error ?? lockedSongs.error}
+              error={
+                allSongs.error ?? genresQuery.error ?? versionDataQuery.error ?? lockedSongs.error
+              }
             />
           }
         >

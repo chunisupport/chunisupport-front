@@ -5,6 +5,7 @@ import type {
   GoalDTO,
   PlayerRecordDTO,
 } from '../../../types/api'
+import type { GoalsListData } from '../../../usecases/goals/fetchGoalsListData'
 import { buildOverPowerChartEntries } from '../../../usecases/overpower/aggregation'
 import { filterRatingReachableRecords } from '../../../utils/goalRatingCount'
 import {
@@ -18,7 +19,6 @@ import {
   type GoalProgressResult,
 } from '../utils/goalProgress'
 import { calculateRainbowGoalProgress, filterRainbowTargetSongs } from '../utils/goalRainbow'
-import type { GoalsListData } from './goalsListResource'
 
 export interface GoalWithProgress {
   goal: GoalDTO

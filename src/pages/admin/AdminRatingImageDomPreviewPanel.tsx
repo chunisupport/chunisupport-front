@@ -1,22 +1,13 @@
 import { Slider } from '@kobalte/core/slider'
+import { createQuery } from '@tanstack/solid-query'
 import ImageDown from 'lucide-solid/icons/image-down'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  on,
-  onCleanup,
-  Show,
-} from 'solid-js'
-import { fetchAdminUsers, fetchUserProfileSummary, fetchUserRating } from '../../api/users'
+import { createEffect, createMemo, createSignal, on, onCleanup, Show } from 'solid-js'
 import { Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import { AppSelect } from '../../components/common/AppSelect'
 import { CheckboxField } from '../../components/common/CheckboxField'
 import { SearchTextField } from '../../components/common/SearchTextField'
-import type { PlayerDTO, UserRatingDTO } from '../../types/api'
-import { isForbiddenApiError, isNotFoundApiError } from '../../utils/apiError'
+import { adminRatingImagePreviewUserQueryOptions } from '../../queries/admin'
 import { captureElementAsImage } from '../../utils/domImageCapture'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { downloadBlobFile } from '../../utils/fileDownload'
@@ -42,61 +33,7 @@ import {
   RATING_IMAGE_DOM_PREVIEW_SAMPLE,
   RATING_IMAGE_DOM_PREVIEW_SCALE_PERCENT,
   type RatingImageDomPreviewModel,
-  resolveExactAdminUsername,
 } from './adminRatingImageDomPreview'
-
-type UserPreviewResult =
-  | { type: 'ready'; player: PlayerDTO; rating: UserRatingDTO; username: string }
-  | { type: 'noPlayer' }
-  | { type: 'private' }
-  | { type: 'notFound' }
-  | { type: 'multiple' }
-
-/**
- * 公開プロフィールとレーティング枠を取得する。
- *
- * @param username - 公開ユーザー名。
- * @returns 確認用データ。プレイヤー未登録の場合はその旨。
- */
-const loadPublicPreview = async (username: string): Promise<UserPreviewResult> => {
-  const [profile, rating] = await Promise.all([
-    fetchUserProfileSummary(username),
-    fetchUserRating(username),
-  ])
-  if (!profile.player) return { type: 'noPlayer' }
-
-  return { type: 'ready', player: profile.player, rating, username }
-}
-
-/**
- * ユーザー名またはプレイヤー名から画像化前DOM確認用データを取得する。
- *
- * 非公開プレイヤーは管理者でも公開APIから取得できない。
- *
- * @param query - ユーザー名またはプレイヤー名。
- * @returns 確認用データ、または非公開・未検出などの結果。
- */
-const fetchUserPreview = async (query: string): Promise<UserPreviewResult> => {
-  try {
-    return await loadPublicPreview(query)
-  } catch (error) {
-    if (isForbiddenApiError(error)) return { type: 'private' }
-    if (!isNotFoundApiError(error)) throw error
-  }
-
-  const users = await fetchAdminUsers({ name: query, page: 1 })
-  const resolved = resolveExactAdminUsername(users, query)
-  if (resolved === 'none') return { type: 'notFound' }
-  if (resolved === 'multiple') return { type: 'multiple' }
-
-  try {
-    return await loadPublicPreview(resolved)
-  } catch (error) {
-    if (isForbiddenApiError(error)) return { type: 'private' }
-    if (isNotFoundApiError(error)) return { type: 'notFound' }
-    throw error
-  }
-}
 
 /**
  * 管理者向けにベスト枠・新曲枠の画像化前DOMを画面上へ表示する。
@@ -127,7 +64,7 @@ const AdminRatingImageDomPreviewPanel = () => {
   const readyJacketKeys = new Set<string>()
   let captureRevision = 0
 
-  const [userPreview] = createResource(requestedQuery, fetchUserPreview)
+  const userPreview = createQuery(() => adminRatingImagePreviewUserQueryOptions(requestedQuery()))
 
   /**
    * 検索語を確定し、空欄ならサンプル表示へ戻す。
@@ -195,7 +132,7 @@ const AdminRatingImageDomPreviewPanel = () => {
     const error = userPreview.error
     if (requestedQuery() && error) return toUserFriendlyErrorMessage(error)
 
-    const result = userPreview()
+    const result = userPreview.data
     if (!requestedQuery() || !result) return undefined
     if (result.type === 'notFound') return ADMIN_RATING_IMAGE_DOM_PREVIEW_COPY.userNotFound
     if (result.type === 'noPlayer') return ADMIN_RATING_IMAGE_DOM_PREVIEW_COPY.noPlayerData
@@ -208,9 +145,9 @@ const AdminRatingImageDomPreviewPanel = () => {
   const previewModel = createMemo((): RatingImageDomPreviewModel | undefined => {
     const query = requestedQuery()
     if (!query) return RATING_IMAGE_DOM_PREVIEW_SAMPLE
-    if (userPreview.loading) return undefined
+    if (userPreview.isPending) return undefined
 
-    const result = userPreview()
+    const result = userPreview.data
     if (result?.type !== 'ready') return RATING_IMAGE_DOM_PREVIEW_SAMPLE
 
     return {
@@ -418,7 +355,7 @@ const AdminRatingImageDomPreviewPanel = () => {
       </div>
 
       <Show
-        when={!requestedQuery() || !userPreview.loading}
+        when={!requestedQuery() || !userPreview.isPending}
         fallback={
           <div class="h-40">
             <Loading ariaLabel={ADMIN_RATING_IMAGE_DOM_PREVIEW_COPY.loadingLabel} />

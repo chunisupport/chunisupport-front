@@ -24,18 +24,18 @@ const RequirePlayerData = (props: RequirePlayerDataProps) => {
 
   return (
     <Switch fallback={<Loading />}>
-      <Match when={status.error}>
+      <Match when={status.isError}>
         <div class="mx-auto w-full max-w-3xl p-4">
           <LoadError error={status.error} />
         </div>
       </Match>
-      <Match when={status.state === 'ready' && status() === 'unauthenticated'}>
+      <Match when={status.data === 'unauthenticated'}>
         <LoginRequiredState />
       </Match>
-      <Match when={status.state === 'ready' && status() === 'unregistered'}>
+      <Match when={status.data === 'unregistered'}>
         <PlayerDataEmptyState />
       </Match>
-      <Match when={status.state === 'ready' && status() === 'registered'}>{props.children}</Match>
+      <Match when={status.data === 'registered'}>{props.children}</Match>
     </Switch>
   )
 }
