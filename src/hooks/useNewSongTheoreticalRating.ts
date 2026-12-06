@@ -1,7 +1,8 @@
+import { createQuery } from '@tanstack/solid-query'
 import type { Accessor } from 'solid-js'
-import { createEffect, createMemo, createResource, createSignal, onCleanup } from 'solid-js'
+import { createEffect, createMemo, createSignal, onCleanup } from 'solid-js'
 import { RATING_SLOT_COUNT } from '../constants/rating'
-import { fetchVersions } from '../queries/masterData'
+import { versionsQueryOptions } from '../queries/masterData'
 import { useSongsData } from '../stores/songsData'
 import {
   calculateBestTheoreticalRating,
@@ -47,7 +48,7 @@ export type RatingTheoreticalState = {
 export const useRatingTheoretical = (): RatingTheoreticalState => {
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const [referenceDate, setReferenceDate] = createSignal(getCurrentChunithmDate())
-  const [versionsResponse] = createResource(fetchVersions)
+  const versionsQuery = createQuery(versionsQueryOptions)
 
   // ツールページのマウント時に共有楽曲マスタを取得する。
   createEffect(ensureSongsLoaded)
@@ -63,21 +64,20 @@ export const useRatingTheoretical = (): RatingTheoreticalState => {
   })
 
   const bestTheoreticalRating = createMemo(() => {
-    if (songsResponse.error || versionsResponse.error) return undefined
+    if (songsResponse.error || versionsQuery.isError) return undefined
 
     const songs = songsResponse()?.songs
-    const versions = versionsResponse()?.versions
+    const versions = versionsQuery.data?.versions
     return songs && versions
       ? calculateBestTheoreticalRating(songs, versions, referenceDate(), RATING_SLOT_COUNT.best)
       : undefined
   })
 
   const newTheoreticalRating = createMemo(() => {
-    // Resource失敗時は値Accessorを読まず、ツールページへの例外伝播を防ぐ。
-    if (songsResponse.error || versionsResponse.error) return undefined
+    if (songsResponse.error || versionsQuery.isError) return undefined
 
     const songs = songsResponse()?.songs
-    const versions = versionsResponse()?.versions
+    const versions = versionsQuery.data?.versions
     return songs && versions
       ? calculateNewSongTheoreticalRating(songs, versions, referenceDate(), RATING_SLOT_COUNT.new)
       : undefined
@@ -91,9 +91,9 @@ export const useRatingTheoretical = (): RatingTheoreticalState => {
     bestTheoreticalRating,
     newTheoreticalRating,
     overallTheoreticalRating,
-    isBestLoading: () => isSongsLoading() || versionsResponse.loading,
-    isNewLoading: () => isSongsLoading() || versionsResponse.loading,
-    bestError: () => songsResponse.error ?? versionsResponse.error,
-    newError: () => songsResponse.error ?? versionsResponse.error,
+    isBestLoading: () => isSongsLoading() || versionsQuery.isPending,
+    isNewLoading: () => isSongsLoading() || versionsQuery.isPending,
+    bestError: () => songsResponse.error ?? versionsQuery.error ?? undefined,
+    newError: () => songsResponse.error ?? versionsQuery.error ?? undefined,
   }
 }

@@ -1,17 +1,10 @@
 import { useSearchParams } from '@solidjs/router'
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  ErrorBoundary,
-  onMount,
-  Show,
-  Suspense,
-} from 'solid-js'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo, createSignal, ErrorBoundary, onMount, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { createRecordViewState } from '../../../hooks/createRecordViewState'
-import { fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
 import {
   readWorldsendRecordColumnsSetting,
   saveWorldsendRecordColumnsSetting,
@@ -85,8 +78,12 @@ const WorldsendRecord = (props: Props) => {
     ensureWorldsendSongsLoaded,
     isWorldsendSongsLoading,
   } = useSongsData()
-  const [versionData] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versionData = () => versionDataQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const [filterOpen, setFilterOpen] = createSignal(false)
   const [sortSettingsOpen, setSortSettingsOpen] = createSignal(false)
   const [columnSettingsOpen, setColumnSettingsOpen] = createSignal(false)
@@ -177,8 +174,8 @@ const WorldsendRecord = (props: Props) => {
     <Suspense fallback={<Loading />}>
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!worldsendSongs.error && !versionData.error}
-          fallback={<LoadError error={worldsendSongs.error ?? versionData.error} />}
+          when={!worldsendSongs.error && !versionDataQuery.error}
+          fallback={<LoadError error={worldsendSongs.error ?? versionDataQuery.error} />}
         >
           <Show
             when={!isWorldsendSongsLoading() && versionData() && ready()}

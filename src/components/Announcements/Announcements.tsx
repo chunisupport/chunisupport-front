@@ -1,5 +1,5 @@
-import { createResource, For, Show } from 'solid-js'
-import { fetchAnnouncements } from '../../api/announcements'
+import { createQuery } from '@tanstack/solid-query'
+import { For, Show } from 'solid-js'
 import {
   ANNOUNCEMENT_CARD_FRAME_CLASS,
   ANNOUNCEMENT_CARD_MIN_HEIGHT_CLASS,
@@ -13,6 +13,7 @@ import {
   ANNOUNCEMENTS_LIST_URL,
   ANNOUNCEMENTS_LOADING_LABEL,
 } from '../../constants/announcements'
+import { announcementsQueryOptions } from '../../queries/announcements'
 import { formatAnnouncementDate } from '../../utils/announcementFeed'
 import LoadError from '../LoadError/LoadError'
 import Loading from '../Loading/Loading'
@@ -30,7 +31,7 @@ const ANNOUNCEMENT_SKELETON_IDS = Array.from(
  * @returns 読み込み状態を含むトップページのお知らせ欄。
  */
 const Announcements = () => {
-  const [announcements] = createResource(fetchAnnouncements)
+  const announcements = createQuery(announcementsQueryOptions)
 
   return (
     <section class="min-w-0">
@@ -46,7 +47,7 @@ const Announcements = () => {
 
       <div class={ANNOUNCEMENT_LIST_MIN_HEIGHT_CLASS}>
         <Show
-          when={!announcements.loading}
+          when={!announcements.isPending}
           fallback={
             <div class="relative">
               <div class="space-y-2" aria-hidden="true">
@@ -64,13 +65,13 @@ const Announcements = () => {
             </div>
           }
         >
-          <Show when={!announcements.error} fallback={<LoadError error={announcements.error} />}>
+          <Show when={!announcements.isError} fallback={<LoadError error={announcements.error} />}>
             <Show
-              when={(announcements()?.length ?? 0) > 0}
+              when={(announcements.data?.length ?? 0) > 0}
               fallback={<p class="text-sm text-text-muted">{ANNOUNCEMENTS_EMPTY_MESSAGE}</p>}
             >
               <ul class="space-y-2">
-                <For each={announcements()}>
+                <For each={announcements.data}>
                   {(announcement) => (
                     <li>
                       <a

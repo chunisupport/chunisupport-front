@@ -1,9 +1,10 @@
 import { useParams } from '@solidjs/router'
-import { createMemo, createResource, Show } from 'solid-js'
-import { fetchAdminChartRanking } from '../../api/adminChartRankings'
+import { createQuery } from '@tanstack/solid-query'
+import { Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { DefaultRecordLampBadges } from '../../components/common/record/RecordDisplayParts'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { adminChartRankingQueryOptions } from '../../queries/admin'
 import { formatInteger } from '../../utils/numberFormat'
 import AdminRankingTable from './AdminRankingTable'
 import { ADMIN_RANKING_COPY } from './adminRanking.constants'
@@ -20,11 +21,9 @@ type AdminChartRankingRouteParams = {
  */
 const AdminChartRankingPage = () => {
   const params = useParams<AdminChartRankingRouteParams>()
-  const request = createMemo(() => ({
-    displayId: params.displayid,
-    difficulty: params.difficulty?.toUpperCase(),
-  }))
-  const [ranking] = createResource(request, fetchAdminChartRanking)
+  const ranking = createQuery(() =>
+    adminChartRankingQueryOptions(params.displayid, params.difficulty?.toUpperCase())
+  )
 
   useDocumentTitle(ADMIN_RANKING_COPY.chartTitle)
 
@@ -33,15 +32,15 @@ const AdminChartRankingPage = () => {
       <h1 class="text-2xl font-semibold">{ADMIN_RANKING_COPY.chartTitle}</h1>
 
       <Show
-        when={!ranking.loading}
+        when={!ranking.isPending}
         fallback={
           <div class="h-40">
             <Loading />
           </div>
         }
       >
-        <Show when={!ranking.error} fallback={<LoadError error={ranking.error} />}>
-          <Show when={ranking()} keyed>
+        <Show when={!ranking.isError} fallback={<LoadError error={ranking.error} />}>
+          <Show when={ranking.data} keyed>
             {(data) => (
               <>
                 <section class="rounded-lg border border-border bg-surface p-4">

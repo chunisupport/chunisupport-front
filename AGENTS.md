@@ -41,7 +41,8 @@
 - 新規実装・改修するデータ取得には TanStack Query を使い、`src/queries/` に key factory と `queryOptions` を定義してください。コンポーネントでは `createQuery`、コンポーネント外では `appQueryClient.fetchQuery` を利用してください。
 - 同時リクエスト共有、キャッシュ、TTL、再試行、無効化を、手書きの Map やモジュールレベルの `let` 変数で実装しないでください。
 - Dexie の更新日時キャッシュが必要な場合は、`queryFn` 内から `src/usecases/cache` を呼び出してください。
-- 既存の `createResource` は一括置換せず、変更する箇所から段階的に移行してください。
+- データ取得に `createResource` を使わないでください（ルート単位のコード分割など、データ取得以外の非同期読み込みは除きます）。
+- query のデータは Solid の store のプロキシになります。全楽曲レコードなど大量のデータは `solid-js/store` の `unwrap` で素のオブジェクトとして読み、参照の同一性ではなく値で比較してください。
 
 ### コンポーネントの共通化
 - ボタン、入力フォーム、ダイアログなどのUI要素で、2回以上同様のデザイン・機能が登場する場合は、個別に実装せず `src/components/common` 等の共通コンポーネントとして定義、または Kobalte を拡張して一元管理してください。

@@ -1,6 +1,7 @@
-import { createMemo, createResource, createSignal, onMount } from 'solid-js'
-import { fetchGenres, fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo, createSignal, onMount } from 'solid-js'
+import { genresQueryOptions, versionsQueryOptions } from '../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../queries/nameFolders'
 import {
   type SongsQueryResource,
   sortSongsByReleaseDescAndIdxDesc,
@@ -31,9 +32,9 @@ type SongsListSource<T extends ListableSong> = {
  * @returns 読み込み状態、フィルタ状態、絞り込み済み楽曲。
  */
 const createSongsListQuery = <T extends ListableSong>(source: SongsListSource<T>) => {
-  const [genres] = createResource(fetchGenres)
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const genresQuery = createQuery(genresQueryOptions)
+  const versionsQuery = createQuery(versionsQueryOptions)
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
   const [filters, setFilters] = createSignal<SongFilters>(createSongFilters())
   const [searchQuery, setSearchQuery] = createSignal('')
 
@@ -41,7 +42,9 @@ const createSongsListQuery = <T extends ListableSong>(source: SongsListSource<T>
     source.ensureLoaded()
   })
 
-  const loadError = createMemo(() => source.songsResponse.error ?? genres.error ?? versions.error)
+  const loadError = createMemo(
+    () => source.songsResponse.error ?? genresQuery.error ?? versionsQuery.error ?? undefined
+  )
 
   const defaultSortedSongs = createMemo(() =>
     sortSongsByReleaseDescAndIdxDesc(source.songsResponse()?.songs ?? [])
@@ -53,8 +56,8 @@ const createSongsListQuery = <T extends ListableSong>(source: SongsListSource<T>
     const currentFilters = filters()
     return filterSongs(
       filterSearchableItems(searchableSongs(), searchQuery()),
-      nameFolders.error ? { ...currentFilters, nameFolders: null } : currentFilters,
-      versions()?.versions ?? []
+      nameFoldersQuery.isError ? { ...currentFilters, nameFolders: null } : currentFilters,
+      versionsQuery.data?.versions ?? []
     )
   })
 
@@ -66,13 +69,13 @@ const createSongsListQuery = <T extends ListableSong>(source: SongsListSource<T>
     ),
   ])
 
-  const versionOptions = createMemo(() => versions()?.versions ?? [])
-  const nameFolderOptions = createMemo(() => (nameFolders.error ? [] : (nameFolders() ?? [])))
+  const versionOptions = createMemo(() => versionsQuery.data?.versions ?? [])
+  const nameFolderOptions = createMemo(() => nameFoldersQuery.data ?? [])
 
   return {
     isLoading: source.isLoading,
     loadError,
-    genres,
+    genres: () => genresQuery.data,
     versionOptions,
     nameFolderOptions,
     genreFilterOptions,

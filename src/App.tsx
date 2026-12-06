@@ -1,4 +1,5 @@
 import { A, Navigate, Route, Router, useLocation, usePreloadRoute } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import Calculator from 'lucide-solid/icons/calculator'
 import ChartColumnStacked from 'lucide-solid/icons/chart-column-stacked'
 import ChartNoAxesCombined from 'lucide-solid/icons/chart-no-axes-combined'
@@ -16,7 +17,6 @@ import Trophy from 'lucide-solid/icons/trophy'
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createMemo, createResource, ErrorBoundary, For, lazy, Show } from 'solid-js'
 
-import { fetchMe } from './api/users'
 import {
   Announcements,
   AppToastRegion,
@@ -96,8 +96,8 @@ import { useRememberAppMainScrollNavigationType } from './hooks/useAppMainScroll
 import { useDocumentTitle } from './hooks/useDocumentTitle'
 import { useRobotsMeta } from './hooks/useRobotsMeta'
 import NotFoundPage from './pages/NotFoundPage'
+import { currentAuthResolutionQueryOptions } from './queries/authResolution'
 import { authSession, getAuthenticatedUser } from './stores/authSession'
-import { resolveAuthSession } from './usecases/auth/resolveAuthSession'
 import { resolveHomeView } from './usecases/auth/resolveHomeView'
 
 const Login = lazy(() => import('./pages/auth/Login/Login'))
@@ -303,13 +303,11 @@ const LandingFooter = () => {
 const LandingPage = () => {
   useDocumentTitle()
 
-  const [authStatus] = createResource(async () =>
-    resolveAuthSession(() => fetchMe({ redirectOnUnauthorized: false }))
-  )
+  const authStatus = createQuery(currentAuthResolutionQueryOptions)
 
   const homeView = createMemo(() => {
     return resolveHomeView({
-      authStatus: authStatus() ?? 'unknown',
+      authStatus: authStatus.data ?? 'unknown',
       username: getAuthenticatedUser()?.username ?? null,
     })
   })

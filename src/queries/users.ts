@@ -6,12 +6,17 @@ import {
   fetchMyRatingNeighbors,
   fetchUserFavoriteSongs,
   fetchUserLockedSongs,
+  fetchUserProfileSummary,
+  fetchUserRecord,
   requestUserUpdatedAt,
 } from '../api/users'
 import { appQueryClient } from '../lib/queryClient'
 import type { MyOverPowerNeighborsDTO, MyRatingNeighborsDTO, UserRecordDTO } from '../types/api'
+import { fetchLandingProfile } from '../usecases/auth/fetchLandingProfile'
+import { fetchUserCourseRecordsWithCache } from '../usecases/cache/fetchUserCourseRecordsWithCache'
 import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithCache'
 import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
+import { isAuthenticatedOwnUser } from '../usecases/cache/userApiCache'
 import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval'
 
 /** 全楽曲レコードを画面間で再利用する期間。 */
@@ -58,11 +63,53 @@ export const userQueryKeys = {
    * @returns 未解禁楽曲キーの共通部分。
    */
   lockedSongs: (username: string) => ['users', username, 'locked-songs'] as const,
+  /**
+   * 楽曲詳細のお気に入りボタンが参照する、本人の楽曲ごとの登録状態キーを生成する。
+   * 閲覧者のお気に入りqueryと同じ接頭辞にし、ログアウト時にまとめて破棄する。
+   * @param username - ログイン本人のユーザー名。
+   * @param songId - 対象楽曲ID。
+   * @returns 楽曲ごとのお気に入り登録状態キー。
+   */
+  songFavoriteSetting: (username: string, songId: string) =>
+    [...userQueryKeys.favoriteSongsByViewer(username), 'song-detail', songId] as const,
+  /**
+   * 楽曲詳細の未解禁ボタンが参照する、本人の楽曲ごとの未解禁状態キーを生成する。
+   * @param username - ログイン本人のユーザー名。
+   * @param songId - 対象楽曲ID。
+   * @returns 楽曲ごとの未解禁状態キー。
+   */
+  songLockedSetting: (username: string, songId: string) =>
+    [...userQueryKeys.lockedSongs(username), 'song-detail', songId] as const,
   /** 本人の近傍順位をアカウントごとに分けるキー。 */
   ratingNeighbors: (username: string) => ['users', username, 'rating-rank-neighbors'] as const,
   /** 本人の計算OVER POWER近傍順位をアカウントごとに分けるキー。 */
   overPowerNeighbors: (username: string) =>
     ['users', username, 'overpower-rank-neighbors'] as const,
+  /**
+   * ユーザー別のプロフィール概要キーを生成する。
+   * @param username - 対象ユーザー名。
+   * @returns ユーザー別のプロフィール概要キー。
+   */
+  profileSummary: (username: string) => ['users', username, 'profile-summary'] as const,
+  /**
+   * トップページの名札表示用キーを生成する。
+   * @param username - ログイン中のユーザー名。
+   * @returns 名札表示用のプロフィールキー。
+   */
+  landingProfile: (username: string) => ['users', username, 'landing-profile'] as const,
+  /**
+   * プロフィールページのレコードタブ用キーを生成する。
+   * @param username - プロフィールの所有者。
+   * @returns プロフィールページの全楽曲レコードキー。
+   */
+  profileRecord: (username: string) => ['users', username, 'profile-record'] as const,
+  /**
+   * プロフィールページのコースタブ用キーを生成する。
+   * @param username - プロフィールの所有者。
+   * @returns プロフィールページのコースレコードキー。
+   */
+  profileCourseRecords: (username: string) =>
+    ['users', username, 'profile-course-records'] as const,
   /** 本人のスコア更新履歴。 */
   recentUpdates: (username?: string) => ['users', username ?? '', 'recent-score-updates'] as const,
 }
@@ -85,6 +132,43 @@ export const myRankNeighborsQueryOptions = (username: string, metric: 'rating' |
         : fetchMyRatingNeighbors(signal),
     gcTime: 0,
     retry: false,
+  })
+
+/**
+ * ユーザーのプロフィール概要のquery optionsを生成する。
+ * 公開設定と閲覧者の権限で内容が変わるため、画面を離れたら保持しない。
+ * 表示中の画面をエラー表示へ戻さないよう、フォーカス復帰時は再取得しない。
+ *
+ * @param username - 対象ユーザー名。取得不要なら null。
+ * @returns プロフィール概要のquery options。
+ */
+export const userProfileSummaryQueryOptions = (username: string | null) =>
+  queryOptions({
+    queryKey: userQueryKeys.profileSummary(username ?? ''),
+    queryFn: () => fetchUserProfileSummary(username ?? ''),
+    enabled: username !== null,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  })
+
+/**
+ * トップページの名札に表示するプロフィールのquery optionsを生成する。
+ * 取得失敗は結果の種類で表し、画面を離れたら保持しない。
+ * 名札を読み込み表示へ戻さないよう、フォーカス復帰時は再取得しない。
+ *
+ * @param username - ログイン中のユーザー名。
+ * @returns 未登録・名札表示用データ・取得失敗のいずれかを返すquery options。
+ */
+export const landingProfileQueryOptions = (username: string) =>
+  queryOptions({
+    queryKey: userQueryKeys.landingProfile(username),
+    queryFn: () =>
+      fetchLandingProfile(username, {
+        fetchProfile: fetchUserProfileSummary,
+        fetchRating: fetchUserRatingWithCache,
+      }),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
   })
 
 /**
@@ -241,6 +325,43 @@ export const userRecordQueryOptions = (username: string | null) =>
  */
 export const fetchUserRecordQuery = (username: string): Promise<UserRecordDTO> =>
   fetchQueryWithRestartOnRemoval(userRecordQueryOptions(username))
+
+/**
+ * プロフィールページのレコードタブ用query optionsを生成する。
+ * 本人のレコードは他画面と共有し、他のユーザーのレコードは閲覧権限をAPIで確認する。
+ * 公開設定と閲覧者の権限で内容が変わるため、画面を離れたら保持しない。
+ *
+ * @param username - プロフィールの所有者。
+ * @returns 全楽曲レコードのquery options。
+ */
+export const userProfileRecordQueryOptions = (username: string) =>
+  queryOptions({
+    queryKey: userQueryKeys.profileRecord(username),
+    queryFn: async (): Promise<UserRecordDTO> =>
+      (await isAuthenticatedOwnUser(username))
+        ? fetchUserRecordQuery(username)
+        : fetchUserRecord(username),
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
+
+/**
+ * プロフィールページのコースタブ用query optionsを生成する。
+ * 公開設定と閲覧者の権限で内容が変わるため、画面を離れたら保持しない。
+ *
+ * @param username - プロフィールの所有者。コースタブを開くまでは null。
+ * @returns 未プレイを含むコースレコードのquery options。
+ */
+export const userProfileCourseRecordsQueryOptions = (username: string | null) =>
+  queryOptions({
+    queryKey: userQueryKeys.profileCourseRecords(username ?? ''),
+    queryFn: () => fetchUserCourseRecordsWithCache(username ?? ''),
+    enabled: username !== null,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    retry: false,
+  })
 
 /**
  * ユーザーの全楽曲レコードqueryを進行中の取得ごと破棄する。

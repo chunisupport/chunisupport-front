@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { clearAuthenticatedUser, setAuthenticatedUser } from '../../../stores/authSession'
-import { installFetchRecorder, loadTestModule } from '../../../test/setupTestEnvironment'
+import { clearAuthenticatedUser, setAuthenticatedUser } from '../../stores/authSession'
+import { installFetchRecorder, loadTestModule } from '../../test/setupTestEnvironment'
 
 const user = {
   username: 'test-user',
@@ -14,9 +14,9 @@ const user = {
  * 認証済みの目標一覧データ取得処理を読み込む。
  * @returns テスト対象のデータ取得モジュール。
  */
-const loadGoalsListResource = () => {
+const loadFetchGoalsListData = () => {
   setAuthenticatedUser(user)
-  return loadTestModule((cacheKey) => import(`./goalsListResource.ts?cache=${cacheKey}`), {
+  return loadTestModule((cacheKey) => import(`./fetchGoalsListData.ts?cache=${cacheKey}`), {
     authenticate: true,
   })
 }
@@ -25,9 +25,14 @@ const loadGoalsListResource = () => {
  * 目標一覧が利用するAPIの応答と呼び出し履歴を用意する。
  * @param hasPlayer - プレイヤー登録の有無。
  * @param lockedSongsStatus - 未解禁曲一覧APIのHTTPステータス。
+ * @param onGoalGroupsRequest - 目標グループAPIが呼ばれた時に実行する処理。
  * @returns 記録されたfetch呼び出し。
  */
-const installGoalsFetch = (hasPlayer: boolean, lockedSongsStatus = 200) =>
+const installGoalsFetch = (
+  hasPlayer: boolean,
+  lockedSongsStatus = 200,
+  onGoalGroupsRequest: () => void = () => undefined
+) =>
   installFetchRecorder((input) => {
     const path = new URL(String(input)).pathname
     switch (path) {
@@ -38,6 +43,7 @@ const installGoalsFetch = (hasPlayer: boolean, lockedSongsStatus = 200) =>
       case '/internal/me/goals':
         return Response.json({ goals: [] })
       case '/internal/me/goal-groups':
+        onGoalGroupsRequest()
         return Response.json({ groups: [] })
       case '/internal/songs':
         return Response.json({ songs: [] })
@@ -66,7 +72,7 @@ const installGoalsFetch = (hasPlayer: boolean, lockedSongsStatus = 200) =>
 test('プレイヤー未登録では依存APIを呼ばず登録案内用の状態を返す', async () => {
   // Given
   const calls = installGoalsFetch(false, 404)
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When
   const data = await fetchGoalsListData(() => assert.fail('認証エラーではない'))
@@ -84,7 +90,7 @@ test('プレイヤー未登録では依存APIを呼ばず登録案内用の状�
 test('プレイヤー登録済みではレコードと未解禁曲設定を取得する', async () => {
   // Given
   installGoalsFetch(true)
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When
   const data = await fetchGoalsListData(() => assert.fail('認証エラーではない'))
@@ -98,7 +104,7 @@ test('プレイヤー登録済みではレコードと未解禁曲設定を取�
 test('プレイヤー登録済みの未解禁曲取得エラーは未登録として扱わない', async () => {
   // Given
   installGoalsFetch(true, 500)
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When / Then
   await assert.rejects(
@@ -122,7 +128,7 @@ test('認証切れでは認証エラー処理を実行して例外を投げる',
     }
     throw new Error(`Unexpected request: ${path}`)
   })
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When
   await assert.rejects(
@@ -154,7 +160,7 @@ test('プロフィールの応答処理中にアカウントが変わると本�
     }
     throw new Error(`Unexpected request: ${path}`)
   })
-  const { fetchGoalsListData } = await loadGoalsListResource()
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
 
   // When: プロフィールの本文を読む途中でアカウントが変わる。
   await assert.rejects(
@@ -166,4 +172,19 @@ test('プロフィールの応答処理中にアカウントが変わると本�
 
   // Then: 旧アカウントの目標一覧用のリクエストは発行しない。
   assert.equal(calls.length, 2)
+})
+
+test('並列取得中にアカウントが変わると旧アカウントの目標一覧を返さない', async (t) => {
+  // Given: 目標グループの取得中にアカウントが切り替わる。
+  t.after(clearAuthenticatedUser)
+  installGoalsFetch(true, 200, () => setAuthenticatedUser({ ...user, username: 'another-user' }))
+  const { fetchGoalsListData } = await loadFetchGoalsListData()
+
+  // When / Then: 旧アカウントのデータを返さずに中断する。
+  await assert.rejects(
+    fetchGoalsListData(() => assert.fail('認証切れではない')),
+    {
+      name: 'AbortError',
+    }
+  )
 })

@@ -199,7 +199,7 @@ test('不正なパーセントエンコードの表示IDは例外にせず取得
     assert.equal(routerParam, displayIdParam)
     assert.equal(decoded, null)
     assert.equal(source, false)
-    assert.equal(isWorldsendSongDetailNotFound(source, 'loaded'), true)
+    assert.equal(isWorldsendSongDetailNotFound(source, false), true)
   }
 })
 
@@ -215,7 +215,7 @@ test('正常な表示IDはルーター経由でも1回のデコードで戻り�
 
     // Then: 元の表示IDに戻り、API取得を止めない。
     assert.equal(source, displayId)
-    assert.equal(isWorldsendSongDetailNotFound(source, undefined), false)
+    assert.equal(isWorldsendSongDetailNotFound(source, false), false)
   }
 })
 
@@ -231,13 +231,11 @@ test('パーセント列を含まない表示IDはデコードしても変わら
 })
 
 test('無効な表示IDと404は Not Found に収束し、取得中や取得失敗は詳細表示を続ける', () => {
-  // Given / When / Then: 無効IDは過去の取得結果が残っていても Not Found。
-  assert.equal(isWorldsendSongDetailNotFound(false, undefined), true)
-  assert.equal(isWorldsendSongDetailNotFound(false, 'loaded'), true)
+  // Given / When / Then: 無効IDは取得結果によらず Not Found。
+  assert.equal(isWorldsendSongDetailNotFound(false, false), true)
+  assert.equal(isWorldsendSongDetailNotFound(false, true), true)
 
-  // 有効IDの404は Not Found。未取得と取得失敗は詳細側でローディングまたはエラーを出す。
-  assert.equal(isWorldsendSongDetailNotFound('song-id', 'notFound'), true)
-  assert.equal(isWorldsendSongDetailNotFound('song-id', undefined), false)
-  assert.equal(isWorldsendSongDetailNotFound('song-id', 'error'), false)
-  assert.equal(isWorldsendSongDetailNotFound('song-id', 'loaded'), false)
+  // 有効IDの404は Not Found。取得中・取得失敗・取得済みは詳細側でローディングやエラーを出す。
+  assert.equal(isWorldsendSongDetailNotFound('song-id', true), true)
+  assert.equal(isWorldsendSongDetailNotFound('song-id', false), false)
 })
