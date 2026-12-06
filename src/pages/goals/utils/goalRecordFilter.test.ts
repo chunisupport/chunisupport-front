@@ -273,18 +273,19 @@ test('コンボランプ目標では要求ランプ未満の譜面だけに一�
   assert.equal(isRecordMatched(createRecord({ combo_lamp: 'ALL JUSTICE' }), filter), false)
 })
 
-test('FULL CHAIN目標では指定種別以外の譜面だけに一致する', () => {
+test('FULL CHAIN PLATINUM目標ではPLATINUM未満の譜面だけに一致する', () => {
   // Given
   const goal = createGoal({
     achievement_type: 'fullchain_count',
-    achievement_params: { lamp: 'GOLD', count: 1 },
+    achievement_params: { lamp: 'PLATINUM', count: 1 },
   })
   const filter = buildGoalRecordFilter(goal, MASTER_DATA, VERSIONS)
 
   // When & Then
   assert.equal(isGoalRecordNavigationEnabled(goal), true)
-  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN GOLD' }), filter), false)
-  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN PLATINUM' }), filter), true)
+  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN GOLD' }), filter), true)
+  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN PLATINUM' }), filter), false)
+  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN RAINBOW' }), filter), false)
   assert.equal(isRecordMatched(createRecord({ full_chain: null }), filter), true)
 })
 

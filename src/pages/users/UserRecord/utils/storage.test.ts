@@ -25,7 +25,7 @@ const loadStorageModule = async () => {
   return import('./storage.ts')
 }
 
-test('現行スキーマ11の保存フィルターは選択条件を変更せず復元する', async () => {
+test('現行スキーマ12の保存フィルターは選択条件を変更せず復元する', async () => {
   // Given: 旧形式への補完を必要としない現行の保存値。
   const { toSavedFilter } = await loadStorageModule()
   const filter = {
@@ -33,13 +33,14 @@ test('現行スキーマ11の保存フィルターは選択条件を変更せず
     title: '現行条件',
     difficulties: ['MASTER' as const],
     combo_lamp: ['ALL JUSTICE' as const],
+    chain_lamp: ['FULL CHAIN PLATINUM' as const],
     unplayedOnly: true,
   }
   const dto: RecordFilterDTO = {
     id: 'current-standard',
     name: '現行通常',
     filter_type: 'standard',
-    schema_version: 11,
+    schema_version: 12,
     filter,
     created_at: '2026-11-12T00:00:00Z',
     updated_at: '2026-11-12T00:00:00Z',
@@ -65,7 +66,7 @@ test('buildSavedFilterRequest は通常レコード用の保存リクエスト�
   // Then
   assert.equal(result.name, '高難度FC狙い')
   assert.equal(result.filter_type, 'standard')
-  assert.equal(result.schema_version, 11)
+  assert.equal(result.schema_version, 12)
   assert.deepEqual(result.filter, filter)
 })
 
@@ -234,6 +235,35 @@ test('toSavedFilter はschema 10へ未プレイのみの既定値を補完する
   assert.deepEqual(result.filter?.combo_lamp, legacyFilter.combo_lamp)
 })
 
+test('toSavedFilter はschema 11のFULL CHAIN PLATINUM選択にRAINBOWを補完する', async () => {
+  // Given: RAINBOWの選択肢がなかったschema 11の全選択条件。
+  const { toSavedFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: 'schema-11-standard',
+    name: 'schema 11',
+    filter_type: 'standard',
+    schema_version: 11,
+    filter: {
+      ...getDefaultFilter(),
+      chain_lamp: ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null],
+    },
+    created_at: '2026-11-12T00:00:00Z',
+    updated_at: '2026-11-12T00:00:00Z',
+  }
+
+  // When: APIの保存値を画面用に変換する。
+  const result = toSavedFilter(dto)
+
+  // Then: RAINBOWも選択済みになる。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.chain_lamp, [
+    'FULL CHAIN PLATINUM',
+    'FULL CHAIN GOLD',
+    null,
+    'FULL CHAIN RAINBOW',
+  ])
+})
+
 test('toSavedFilter は旧スキーマのDTOを古くて無効な保存フィルターとして残す', async () => {
   // Given
   const { toSavedFilter } = await loadStorageModule()
@@ -265,7 +295,7 @@ test('toSavedFilter は現行スキーマでも非オブジェクトの保存値
     id: '77777777-7777-7777-7777-777777777777',
     name: '壊れた値',
     filter_type: 'standard',
-    schema_version: 11,
+    schema_version: 12,
     filter: 'broken',
     created_at: '2026-06-15T12:00:00Z',
     updated_at: '2026-06-15T12:00:00Z',

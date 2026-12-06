@@ -1,3 +1,4 @@
+import { FULL_CHAIN_ORDER } from '../../../utils/goalLamp'
 import { MAX_SCORE } from '../../../utils/scoreRank'
 
 export type HardLampKey =
@@ -140,13 +141,19 @@ export const compareHardLamp = (
   }
 }
 
-export type FullChainLampKey = 'NONE' | 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | 'UNPLAYED'
+/** ソートで扱うFULL CHAINランプのキー。未設定はNONE、未プレイはUNPLAYED */
+export type FullChainLampKey =
+  | 'NONE'
+  | 'FULL CHAIN GOLD'
+  | 'FULL CHAIN PLATINUM'
+  | 'FULL CHAIN RAINBOW'
+  | 'UNPLAYED'
 
+/** FULL CHAINランプの昇順。ランプなしを先頭、未プレイを末尾に置く */
 export const FULL_CHAIN_LAMP_ORDER: Record<FullChainLampKey, number> = {
   NONE: 0,
-  'FULL CHAIN GOLD': 1,
-  'FULL CHAIN PLATINUM': 2,
-  UNPLAYED: 3,
+  ...FULL_CHAIN_ORDER,
+  UNPLAYED: Object.keys(FULL_CHAIN_ORDER).length + 1,
 }
 
 /**
@@ -161,7 +168,12 @@ export const getFullChainLampKey = (
 ): FullChainLampKey => {
   if (!isPlayed) return 'UNPLAYED'
   if (fullChain === null || fullChain === undefined) return 'NONE'
-  if (fullChain === 'FULL CHAIN GOLD' || fullChain === 'FULL CHAIN PLATINUM') return fullChain
+  if (
+    fullChain === 'FULL CHAIN GOLD' ||
+    fullChain === 'FULL CHAIN PLATINUM' ||
+    fullChain === 'FULL CHAIN RAINBOW'
+  )
+    return fullChain
   return 'NONE'
 }
 

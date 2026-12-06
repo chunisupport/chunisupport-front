@@ -121,3 +121,17 @@ test('compareFullChainLamp は片方のみ未プレイの場合に未プレイ�
   assert.equal(missingVsPlayed.comparison, 1)
   assert.equal(missingVsPlayed.skipDirection, true)
 })
+
+test('compareFullChainLamp はGOLD < PLATINUM < RAINBOWの順に並べる', () => {
+  // Given: GOLD・PLATINUM・RAINBOWのプレイ済み記録
+  const gold = { is_played: true, full_chain: 'FULL CHAIN GOLD' }
+  const platinum = { is_played: true, full_chain: 'FULL CHAIN PLATINUM' }
+  const rainbow = { is_played: true, full_chain: 'FULL CHAIN RAINBOW' }
+  // When: 隣り合うランプ同士を比較する
+  const goldVsPlatinum = compareFullChainLamp(gold, platinum)
+  const platinumVsRainbow = compareFullChainLamp(platinum, rainbow)
+  // Then: 上位のランプほど後ろになる
+  assert.ok(goldVsPlatinum.comparison < 0)
+  assert.ok(platinumVsRainbow.comparison < 0)
+  assert.equal(getFullChainLampKey(true, 'FULL CHAIN RAINBOW'), 'FULL CHAIN RAINBOW')
+})

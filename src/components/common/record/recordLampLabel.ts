@@ -56,21 +56,5 @@ export const getDefaultRecordHardLampLabel = (lamp: SharedClearLamp): string => 
  * @param fullChain - APIのFULL CHAINランプ値。
  * @returns FULL CHAINバッジの短縮ラベル。表示対象外の場合は空文字。
  */
-export const getDefaultRecordFullChainLabel = (fullChain: SharedFullChain): string => {
-  if (fullChain === 'FULL CHAIN GOLD' || fullChain === 'FULL CHAIN PLATINUM') return 'FCH'
-  return ''
-}
-
-/**
- * FULL CHAINバッジの色分けに使うコンボランプ種別を返す。
- *
- * @param fullChain - APIのFULL CHAINランプ値。
- * @returns GOLDはFULL COMBO、PLATINUMはALL JUSTICE。表示対象外の場合は null。
- */
-export const getDefaultRecordFullChainBadgeLamp = (
-  fullChain: SharedFullChain
-): NonNullable<SharedComboLamp> | null => {
-  if (fullChain === 'FULL CHAIN GOLD') return 'FULL COMBO'
-  if (fullChain === 'FULL CHAIN PLATINUM') return 'ALL JUSTICE'
-  return null
-}
+export const getDefaultRecordFullChainLabel = (fullChain: SharedFullChain): string =>
+  fullChain ? 'FCH' : ''

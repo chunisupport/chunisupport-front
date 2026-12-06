@@ -86,6 +86,13 @@ export const getComboLampBadgeClass = (
   return `${COMBO_LAMP_BADGE_BACKGROUND_CLASS[lamp]} ${COMBO_LAMP_BADGE_TEXT_CLASS[lamp]}`
 }
 
+/** FULL CHAINバッジの色クラス。GOLDはFC、PLATINUMはAJ、RAINBOWはAJCと同じ配色にする */
+export const FULL_CHAIN_BADGE_COLOR_CLASS: Record<NonNullable<SharedFullChain>, string> = {
+  'FULL CHAIN GOLD': getComboLampBadgeClass('FULL COMBO', undefined),
+  'FULL CHAIN PLATINUM': getComboLampBadgeClass('ALL JUSTICE', undefined),
+  'FULL CHAIN RAINBOW': ALL_JUSTICE_CRITICAL_BADGE_CLASS,
+}
+
 /** 分布バーのランプ帯に重ねる、横長の帯向けの縦方向光沢グラデーションクラス */
 export const LAMP_BAR_GLOSS_CLASS = '[background-image:var(--cs-gradient-record-lamp-bar-gloss)]'
 

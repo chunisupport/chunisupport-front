@@ -25,20 +25,21 @@ const loadStorageModule = async () => {
   return import('./storage.ts')
 }
 
-test('現行スキーマ5のWORLD END保存フィルターは選択条件を変更せず復元する', async () => {
+test('現行スキーマ6のWORLD END保存フィルターは選択条件を変更せず復元する', async () => {
   // Given: AJCを選択しない現行スキーマの保存値。
   const { toSavedWorldsendFilter } = await loadStorageModule()
   const filter = {
     ...DEFAULT_WORLDSEND_FILTER,
     title: '現行WE',
     combo_lamp: ['ALL JUSTICE' as const],
+    chain_lamp: ['FULL CHAIN PLATINUM' as const],
     nameFolders: ['SA'],
   }
   const dto: RecordFilterDTO = {
     id: 'current-worldsend',
     name: '現行WE',
     filter_type: 'worldsend',
-    schema_version: 5,
+    schema_version: 6,
     filter,
     created_at: '2026-11-12T00:00:00Z',
     updated_at: '2026-11-12T00:00:00Z',
@@ -64,7 +65,7 @@ test("buildSavedWorldsendFilterRequest は WORLD'S END 用の保存リクエス�
   // Then
   assert.equal(result.name, 'WE高難度')
   assert.equal(result.filter_type, 'worldsend')
-  assert.equal(result.schema_version, 5)
+  assert.equal(result.schema_version, 6)
   assert.deepEqual(result.filter, filter)
 })
 
@@ -136,6 +137,35 @@ test('スキーマ4のALL JUSTICE単独選択にはAJCを追加しない', async
   // Then: 旧スキーマの移行処理を適用せず単独選択を維持する。
   assert.equal(result.isValid, true)
   assert.deepEqual(result.filter?.combo_lamp, ['ALL JUSTICE'])
+})
+
+test('toSavedWorldsendFilter はスキーマ5のFULL CHAIN PLATINUM選択にRAINBOWを補完する', async () => {
+  // Given: RAINBOWの選択肢がなかったスキーマ5の全選択条件。
+  const { toSavedWorldsendFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: 'schema-5-worldsend',
+    name: 'スキーマ5',
+    filter_type: 'worldsend',
+    schema_version: 5,
+    filter: {
+      ...DEFAULT_WORLDSEND_FILTER,
+      chain_lamp: ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null],
+    },
+    created_at: '2026-11-12T00:00:00Z',
+    updated_at: '2026-11-12T00:00:00Z',
+  }
+
+  // When: 保存値を画面用に変換する。
+  const result = toSavedWorldsendFilter(dto)
+
+  // Then: RAINBOWも選択済みになる。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.chain_lamp, [
+    'FULL CHAIN PLATINUM',
+    'FULL CHAIN GOLD',
+    null,
+    'FULL CHAIN RAINBOW',
+  ])
 })
 
 test('toSavedWorldsendFilter は旧スキーマのDTOを古くて無効な保存フィルターとして残す', async () => {

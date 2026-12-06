@@ -6,12 +6,13 @@ import {
 } from '../../../../api/recordFilters'
 import type { RecordFilterDTO, RecordFilterRequest } from '../../../../types/api'
 import type { FilterState } from '../../../../types/recordFilter'
+import { migrateLegacyChainLampFilters } from '../../../../utils/chainLampFilter'
 import { migrateLegacyComboLampFilters } from '../../../../utils/comboLampFilter'
 import { normalizeFilterState } from '../../../../utils/recordFilterDefaults'
 import type { SavedRecordFilterItem } from '../../components/SavedRecordFiltersDialog'
 import { isValidSavedStandardFilter } from '../../components/savedRecordFilters'
 
-export const SAVED_FILTER_SCHEMA_VERSION = 11
+export const SAVED_FILTER_SCHEMA_VERSION = 12
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION = 3
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_4 = 4
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_5 = 5
@@ -20,6 +21,8 @@ const LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 = 7
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 = 8
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 = 9
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_10 = 10
+/** FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
+const LEGACY_SAVED_FILTER_SCHEMA_VERSION_11 = 11
 const STANDARD_RECORD_FILTER_TYPE = 'standard'
 const INVALID_SCHEMA_MESSAGE = '古い形式のため無効です。'
 const INVALID_FILTER_MESSAGE = '保存値が壊れているため無効です。'
@@ -52,7 +55,8 @@ export function toSavedFilter(dto: RecordFilterDTO<unknown>): SavedFilter {
     dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 ||
     dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 ||
     dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_10
+    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_10 ||
+    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_11
   const filter =
     validSchema && isObjectRecord(dto.filter) && isValidSavedStandardFilter(dto.filter)
       ? dto.filter
@@ -71,9 +75,14 @@ export function toSavedFilter(dto: RecordFilterDTO<unknown>): SavedFilter {
             dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 ||
             dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 ||
             dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 ||
-            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_10
+            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_10 ||
+            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_11
               ? filter.combo_lamp
               : migrateLegacyComboLampFilters(filter.combo_lamp),
+          chain_lamp:
+            dto.schema_version === SAVED_FILTER_SCHEMA_VERSION
+              ? filter.chain_lamp
+              : migrateLegacyChainLampFilters(filter.chain_lamp),
         })
       : null,
     isValid: Boolean(filter),
