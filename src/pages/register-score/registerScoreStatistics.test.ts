@@ -111,6 +111,22 @@ test('表に表示しない統計項目だけの差分は行の更新として�
   assert.equal(result, false)
 })
 
+test('FULL CHAIN件数の差分はFCH列として行の更新に含めること', () => {
+  // Given: BASICのFCHだけに差分がある。
+  const positiveDiff: PlayerDataNumberDiff = { before: 2, after: 3, delta: 1 }
+  const statistics = createStatistics({
+    basic: createStatisticsGroup({ recordStatistics: { fch: positiveDiff } }),
+  })
+  const basicRow = toRegisterScoreStatisticRows(statistics).find((row) => row.key === 'BASIC')
+
+  // When: BASIC行に表示対象の更新があるか判定する。
+  const result = basicRow ? hasRegisterScoreStatisticRowUpdate(basicRow) : false
+
+  // Then: FCH列に差分が載り、更新行として扱われる。
+  assert.deepEqual(basicRow?.values.FCH, positiveDiff)
+  assert.equal(result, true)
+})
+
 test('TOTAL HIGH SCOREは差分がある行だけをデフォルト表示にすること', () => {
   // Given: ALL、ADVANCED、ULTIMA、WORLD'S ENDのTOTAL HIGH SCOREに差分がある。
   const positiveDiff: PlayerDataNumberDiff = { before: 10, after: 11, delta: 1 }

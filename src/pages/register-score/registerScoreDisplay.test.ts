@@ -289,12 +289,14 @@ test('集計行の難易度ラベルは難易度ごとの文字色にし、全�
   assert.equal(overall, '')
 })
 
-test('RECORD STATISTICSはMAX列の左側だけに区切り線を引くこと', () => {
+test('RECORD STATISTICSはFCH列とMAX列の左側だけに区切り線を引くこと', () => {
   // Given / When
+  const fch = getRegisterScoreStatisticColumnDividerClass('FCH')
   const max = getRegisterScoreStatisticColumnDividerClass('MAX')
   const fc = getRegisterScoreStatisticColumnDividerClass('FC')
 
   // Then
+  assert.equal(fch, 'border-l border-border')
   assert.equal(max, 'border-l border-border')
   assert.equal(fc, '')
 })
