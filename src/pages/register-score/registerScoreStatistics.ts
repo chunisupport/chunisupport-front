@@ -10,6 +10,7 @@ import type {
 export const REGISTER_SCORE_STAT_COLUMNS = [
   'AJ',
   'FC',
+  'FCH',
   'MAX',
   'SSS+',
   'SSS',
@@ -19,8 +20,9 @@ export const REGISTER_SCORE_STAT_COLUMNS = [
   'S',
 ] as const
 
-/** RECORD STATISTICSでFC列の後ろに区切り線を設ける列 */
-export const REGISTER_SCORE_STATISTIC_DIVIDER_START_COLUMN = 'MAX' as const
+/** RECORD STATISTICSで左側に区切り線を設ける列（AJ・FC | FCH | MAX以降の区切り） */
+export const REGISTER_SCORE_STATISTIC_DIVIDER_COLUMNS: readonly (typeof REGISTER_SCORE_STAT_COLUMNS)[number][] =
+  ['FCH', 'MAX']
 
 /** 更新差分レポートで扱う固定難易度 */
 export const REGISTER_SCORE_DIFFICULTIES: readonly PlayerDataStatisticsDifficulty[] =
@@ -98,6 +100,7 @@ const toRegisterScoreStatisticRow = (
   values: {
     AJ: group.record_statistics.aj,
     FC: group.record_statistics.fc,
+    FCH: group.record_statistics.fch,
     MAX: group.record_statistics.max,
     'SSS+': group.record_statistics.sss_plus,
     SSS: group.record_statistics.sss,
