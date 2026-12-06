@@ -833,8 +833,9 @@
   --cs-color-lamp-brave-text: var(--color-yellow-900);
   --cs-color-lamp-absolute-bg: #fdf5a7;
   --cs-color-lamp-absolute-text: var(--color-yellow-900);
-  --cs-color-lamp-catastrophy-bg: var(--color-green-200);
-  --cs-color-lamp-catastrophy-text: var(--color-green-900);
+  /* CATASTROPHYはハードランプの最上位として、AJC・FULL CHAIN RAINBOWと同じ虹色で表示する */
+  --cs-color-lamp-catastrophy-bg: var(--cs-color-lamp-all-justice-critical-rainbow-1);
+  --cs-color-lamp-catastrophy-text: var(--cs-color-lamp-all-justice-critical-text);
   --cs-color-lamp-failed-bg: var(--color-gray-100);
   --cs-color-lamp-failed-text: var(--color-gray-300);
   --cs-color-lamp-none-bg: var(--color-gray-100);
@@ -1147,8 +1148,7 @@
     .bg-lamp-full-combo-bg,
     .bg-lamp-all-justice-bg,
     .bg-lamp-brave-bg,
-    .bg-lamp-absolute-bg,
-    .bg-lamp-catastrophy-bg
+    .bg-lamp-absolute-bg
   ) {
     background-image: var(--cs-gradient-record-lamp-badge-gloss);
   }
