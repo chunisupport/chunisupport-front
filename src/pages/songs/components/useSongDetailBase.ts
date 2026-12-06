@@ -1,6 +1,7 @@
 import { useNavigate } from '@solidjs/router'
-import { createMemo, createResource } from 'solid-js'
-import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo } from 'solid-js'
+import { masterDataQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
 import {
   getShortVersionName,
   resolveVersionNameByReleaseDate,
@@ -18,12 +19,12 @@ type ReleaseSong = {
  */
 export const useSongDetailBase = (song: () => ReleaseSong | undefined) => {
   const navigate = useNavigate()
-  const [masterData] = createResource(fetchMasterData)
-  const [versionData] = createResource(fetchVersions)
+  const masterData = createQuery(masterDataQueryOptions)
+  const versionData = createQuery(versionsQueryOptions)
 
   const songVersionName = createMemo(() => {
     const currentSong = song()
-    const versions = versionData.error ? undefined : versionData()?.versions
+    const versions = versionData.data?.versions
     if (!currentSong || !versions) return '不明'
 
     return getShortVersionName(resolveVersionNameByReleaseDate(currentSong.release, versions))
@@ -38,7 +39,7 @@ export const useSongDetailBase = (song: () => ReleaseSong | undefined) => {
   }
 
   return {
-    masterData: () => (masterData.error ? undefined : masterData()),
+    masterData: () => masterData.data,
     songVersionName,
     handleBack,
   }

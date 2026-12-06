@@ -1,35 +1,33 @@
-import assert from 'node:assert/strict'
-import { execFile } from 'node:child_process'
 import test from 'node:test'
-import { promisify } from 'node:util'
-
-const execFileAsync = promisify(execFile)
+import { runSolidBrowserScript } from '../../../test/runSolidBrowserScript'
 
 /**
- * ブラウザ向けSolidで非同期の楽曲設定を検証する。
+ * ブラウザ向けSolidとQueryClientで非同期の楽曲設定を検証する。
  *
  * @param script - Signalと保存処理を操作する検証コード。
  * @returns 検証終了時に解決するPromise。
  */
-const runBrowserTest = async (script: string): Promise<void> => {
-  const { stderr } = await execFileAsync(process.execPath, [
-    '--conditions=browser',
-    '--import',
-    './scripts/register-ts-extension-loader.mjs',
-    '--disable-warning=ExperimentalWarning',
-    '--input-type=module',
-    '--eval',
-    `
+const runBrowserTest = (script: string): Promise<void> =>
+  runSolidBrowserScript(`
 import assert from 'node:assert/strict'
-import { createRoot, createSignal } from 'solid-js'
+import { createSignal } from 'solid-js'
+import { createQueryRoot as createRoot } from './src/test/createQueryRoot.ts'
+import { waitForQueryNotifications } from './src/lib/queryClient.ts'
 import { createSongDetailSetting } from './src/pages/songs/components/createSongDetailSetting.ts'
-const settle = () => new Promise((resolve) => setImmediate(resolve))
-const messages = { loadError: 'load failed', saveError: 'save failed' }
-${script}
-`,
-  ])
-  assert.equal(stderr, '')
+const nextTask = () => new Promise((resolve) => setImmediate(resolve))
+// 応答の処理を待った後、予約済みのquery更新通知が届くまで待つ。
+const settle = async () => {
+  await nextTask()
+  await waitForQueryNotifications()
+  await nextTask()
 }
+const messages = {
+  loadError: 'load failed',
+  saveError: 'save failed',
+  queryKey: ({ username, songId }) => ['song-setting', username, songId],
+}
+${script}
+`)
 
 test('未ログイン中は取得せず、保存完了まで状態を維持して連打を防ぐ', async () => {
   await runBrowserTest(`
@@ -58,6 +56,7 @@ assert.equal(view.setting.busy(), true)
 assert.equal(saves, 1)
 finishSave()
 await saving
+await settle()
 assert.equal(view.setting.value(), true)
 assert.equal(view.setting.busy(), false)
 view.dispose()
@@ -148,6 +147,7 @@ assert.equal(view.setting.errorMessage(), messages.saveError)
 assert.equal(view.setting.disabled(), false)
 fail = false
 await view.setting.save({ normal: true, ultima: true })
+await settle()
 assert.deepEqual(view.setting.value(), { normal: true, ultima: true })
 assert.equal(view.setting.errorMessage(), undefined)
 view.dispose()

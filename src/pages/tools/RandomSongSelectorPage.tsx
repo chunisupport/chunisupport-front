@@ -1,5 +1,6 @@
+import { createQuery } from '@tanstack/solid-query'
 import Dices from 'lucide-solid/icons/dices'
-import { createMemo, createResource, ErrorBoundary, type JSX, onMount, Show } from 'solid-js'
+import { createMemo, ErrorBoundary, type JSX, onMount, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { OwnDataNotice } from '../../components/LoginRequiredState'
 import { RANDOM_SONG_SELECTOR_PATH } from '../../constants/routes'
@@ -7,8 +8,8 @@ import { getToolLink } from '../../constants/tools'
 import { createRandomSongSelectorModel } from '../../hooks/createRandomSongSelectorModel'
 import { createRandomSongSelectorUserData } from '../../hooks/createRandomSongSelectorUserData'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
+import { versionsQueryOptions } from '../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../queries/nameFolders'
 import { sortSongsByReleaseDescAndIdxDesc, useSongsData } from '../../stores/songsData'
 import { RandomSongGoalDialog } from './RandomSongGoalDialog'
 import { RandomSongActions } from './RandomSongSelector/RandomSongActions'
@@ -25,15 +26,15 @@ import { RANDOM_SONG_SELECTOR_COPY } from './randomSongSelector.constants'
  */
 const RandomSongSelectorPage = (): JSX.Element => {
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
-  const [versionsResponse] = createResource(fetchVersions)
-  const [nameFoldersResponse] = createResource(fetchNameFolders)
+  const versionsQuery = createQuery(versionsQueryOptions)
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
   const userData = createRandomSongSelectorUserData()
   const sortedSongs = createMemo(() =>
     sortSongsByReleaseDescAndIdxDesc(songsResponse()?.songs ?? [])
   )
   const model = createRandomSongSelectorModel({
     songs: sortedSongs,
-    versions: () => (versionsResponse.error ? undefined : versionsResponse()?.versions),
+    versions: () => versionsQuery.data?.versions,
     recordData: userData.recordData,
     favoriteSongIds: userData.favoriteSongIds,
     goalData: userData.goalData,
@@ -91,17 +92,17 @@ const RandomSongSelectorPage = (): JSX.Element => {
 
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!songsResponse.error && !versionsResponse.error}
-          fallback={<LoadError error={songsResponse.error ?? versionsResponse.error} />}
+          when={!songsResponse.error && !versionsQuery.isError}
+          fallback={<LoadError error={songsResponse.error ?? versionsQuery.error} />}
         >
           <section class="rounded-lg border border-border bg-surface p-4 sm:p-6">
-            <Show when={!isSongsLoading() && !versionsResponse.loading} fallback={<Loading />}>
+            <Show when={!isSongsLoading() && !versionsQuery.isPending} fallback={<Loading />}>
               <form class="space-y-4" onSubmit={(event) => event.preventDefault()}>
                 <RandomSongBasicFilters
                   model={model.basic}
                   goalFilterActive={model.goal.isGoalFilterActive()}
                   favoriteLoadFailed={userData.favoriteLoadFailed()}
-                  nameFolders={nameFoldersResponse() ?? []}
+                  nameFolders={nameFoldersQuery.data ?? []}
                 />
 
                 <div class="flex flex-col gap-5 lg:flex-row lg:justify-between lg:gap-2 lg:items-end">

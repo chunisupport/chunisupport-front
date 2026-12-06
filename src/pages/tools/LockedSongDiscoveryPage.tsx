@@ -13,16 +13,7 @@ import SearchX from 'lucide-solid/icons/search-x'
 import Ticket from 'lucide-solid/icons/ticket'
 import TriangleAlert from 'lucide-solid/icons/triangle-alert'
 import type { Component, JSX } from 'solid-js'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  on,
-  onMount,
-  Show,
-} from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { LoadError, Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
@@ -31,8 +22,8 @@ import { LOCKED_SONG_DISCOVERY_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
+import { genresQueryOptions, versionsQueryOptions } from '../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../queries/nameFolders'
 import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
@@ -282,9 +273,15 @@ const LockedSongDiscoveryPage: Component = () => {
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
   const { songsResponse, ensureSongsLoaded } = useSongsData()
   const record = createQuery(() => userRecordQueryOptions(username() ?? null))
-  const [genres] = createResource(fetchGenres)
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
+  const genres = () => genresQuery.data
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versions = () => versionsQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const [selectedAxis, setSelectedAxis] = createSignal<LockedSongDiscoveryAxis>('genre')
   const [observations, setObservations] = createSignal<Record<string, LockedSongObservation>>({})
   const [sortDirections, setSortDirections] = createSignal<
@@ -309,21 +306,26 @@ const LockedSongDiscoveryPage: Component = () => {
     () =>
       !record.isLoading &&
       !songsResponse.loading &&
-      !genres.loading &&
-      !versions.loading &&
-      !nameFolders.loading
+      !genresQuery.isPending &&
+      !versionsQuery.isPending &&
+      !nameFoldersQuery.isPending
   )
 
   const loadError = createMemo(
-    () => record.error ?? songsResponse.error ?? genres.error ?? versions.error ?? nameFolders.error
+    () =>
+      record.error ??
+      songsResponse.error ??
+      genresQuery.error ??
+      versionsQuery.error ??
+      nameFoldersQuery.error
   )
   const loading = createMemo(
     () =>
       record.isLoading ||
       songsResponse.loading ||
-      genres.loading ||
-      versions.loading ||
-      nameFolders.loading
+      genresQuery.isPending ||
+      versionsQuery.isPending ||
+      nameFoldersQuery.isPending
   )
   const recordsComplete = createMemo(() =>
     hasCompleteLockedSongDiscoveryRecords(songsResponse()?.songs ?? [], record.data?.standard ?? [])

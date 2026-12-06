@@ -1,4 +1,4 @@
-import { QueryClient } from '@tanstack/solid-query'
+import { notifyManager, QueryClient } from '@tanstack/solid-query'
 
 type HttpErrorLike = {
   status?: unknown
@@ -38,6 +38,15 @@ export const createAppQueryClient = (): QueryClient =>
       },
     },
   })
+
+/**
+ * `setQueryData` などで予約済みのquery更新通知が、購読中の画面へ届くまで待つ。
+ * 通知は次のタスクで届くため、保存中表示を先に解除すると古い値で操作できる瞬間ができる。
+ *
+ * @returns 予約済みの更新通知が届いた後に解決するPromise。
+ */
+export const waitForQueryNotifications = (): Promise<void> =>
+  new Promise((resolve) => notifyManager.schedule(resolve))
 
 /** アプリケーション全体で共有するQueryClient。 */
 export const appQueryClient = createAppQueryClient()

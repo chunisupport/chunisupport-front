@@ -1,15 +1,13 @@
 import { A } from '@solidjs/router'
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import {
   ADMIN_USER_LIST_PAGE_SIZE,
   deleteUserByUsername,
-  fetchAdminUserPermissions,
-  fetchAdminUserStatistics,
-  fetchAdminUsers,
   updateUserPermission,
   updateUserSuspicious,
 } from '../../api/users'
-import { Loading } from '../../components'
+import { LoadError, Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { AppSelect } from '../../components/common/AppSelect'
@@ -17,8 +15,14 @@ import { AppSwitch } from '../../components/common/AppSwitch'
 import { showErrorToast, showSuccessToast } from '../../components/common/AppToast'
 import { PaginationNav } from '../../components/common/PaginationNav'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import {
+  adminQueryKeys,
+  adminUserPermissionsQueryOptions,
+  adminUserStatisticsQueryOptions,
+  adminUsersQueryOptions,
+} from '../../queries/admin'
 import { authSession } from '../../stores/authSession'
-import type { AccountType } from '../../types/api'
+import type { AccountType, AdminUserListResponse } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { formatInteger } from '../../utils/numberFormat'
 import { resolvePagedListTotalPages } from '../../utils/pagination'
@@ -31,6 +35,7 @@ import {
 } from './AdminUsersPage.constants'
 import { AdminUserTotalCard } from './AdminUserTotalCard'
 import {
+  type AdminUserListEditableFields,
   canLinkAdminUserProfile,
   formatAccountType,
   formatAdminUserDateTime,
@@ -54,7 +59,6 @@ const AdminUsersPage = () => {
   const [searchInput, setSearchInput] = createSignal('')
   const [searchName, setSearchName] = createSignal('')
   const [page, setPage] = createSignal(1)
-  const [refreshKey, setRefreshKey] = createSignal(0)
   const [updatingPermissionUsernames, setUpdatingPermissionUsernames] = createSignal<
     ReadonlySet<string>
   >(new Set())
@@ -70,29 +74,43 @@ const AdminUsersPage = () => {
   const [deleteTargetUsername, setDeleteTargetUsername] = createSignal<string | null>(null)
   const [deleting, setDeleting] = createSignal(false)
 
-  const [usersResponse, { mutate: mutateUsers }] = createResource(
-    () => ({ name: searchName(), page: page(), refresh: refreshKey() }),
-    ({ name, page: currentPage }) => fetchAdminUsers({ name, page: currentPage })
-  )
-  const [statisticsResponse] = createResource(
-    () => ({ refresh: refreshKey() }),
-    fetchAdminUserStatistics
-  )
-  const [permissionsResponse] = createResource(fetchAdminUserPermissions)
+  const queryClient = useQueryClient()
+  const usersResponse = createQuery(() => adminUsersQueryOptions(searchName(), page()))
+  const statisticsResponse = createQuery(adminUserStatisticsQueryOptions)
+  const permissionsResponse = createQuery(adminUserPermissionsQueryOptions)
 
-  const users = createMemo(() => usersResponse() ?? [])
-  const permissions = createMemo(() => permissionsResponse()?.permissions ?? [])
+  const users = createMemo(() => usersResponse.data ?? [])
+  const permissions = createMemo(() => permissionsResponse.data?.permissions ?? [])
   const hasRows = createMemo(() => users().length > 0)
   const totalPages = createMemo(() =>
     resolvePagedListTotalPages({
       currentPage: page(),
       pageSize: ADMIN_USER_LIST_PAGE_SIZE,
       itemCount: users().length,
-      totalCount: searchName() ? undefined : statisticsResponse()?.total_users,
+      totalCount: searchName() ? undefined : statisticsResponse.data?.total_users,
     })
   )
 
-  const refresh = () => setRefreshKey((prev) => prev + 1)
+  /** ユーザー一覧と集計を再取得する。 */
+  const refresh = () => {
+    void usersResponse.refetch()
+    void statisticsResponse.refetch()
+  }
+
+  /**
+   * 取得済みのすべての検索語・ページのユーザー一覧で、指定ユーザーの行だけを更新する。
+   * 検索を切り替えた時に、別の一覧から変更前の値が表示されないようにするため。
+   *
+   * @param username - 更新するユーザー名。
+   * @param patch - 行へ反映する値。
+   * @returns なし。
+   */
+  const patchUserRow = (username: string, patch: Partial<AdminUserListEditableFields>): void => {
+    queryClient.setQueriesData<AdminUserListResponse[]>(
+      { queryKey: adminQueryKeys.userLists() },
+      (current) => (current ? updateAdminUserListRow(current, username, patch) : current)
+    )
+  }
 
   /**
    * 入力中の検索語で1ページ目から再検索する。
@@ -109,7 +127,7 @@ const AdminUsersPage = () => {
    * 最終ページが空になった場合は前のページへ戻す。
    */
   createEffect(() => {
-    if (usersResponse.loading || usersResponse.error) return
+    if (usersResponse.isFetching || usersResponse.isError) return
     if (users().length === 0 && page() > 1) {
       setPage(page() - 1)
     }
@@ -165,9 +183,7 @@ const AdminUsersPage = () => {
     setUpdatingPermissionUsernames((current) => new Set(current).add(username))
     try {
       await updateUserPermission(username, permission)
-      mutateUsers((current) =>
-        current ? updateAdminUserListRow(current, username, { account_type: permission }) : current
-      )
+      patchUserRow(username, { account_type: permission })
       showSuccessToast(ADMIN_USER_LIST_COPY.permissionUpdateSuccess)
     } catch (error) {
       setPermissionErrorMessages((current) => ({
@@ -195,11 +211,7 @@ const AdminUsersPage = () => {
     setUpdatingSuspiciousUsernames((current) => new Set(current).add(username))
     try {
       await updateUserSuspicious(username, isSuspicious)
-      mutateUsers((current) =>
-        current
-          ? updateAdminUserListRow(current, username, { is_suspicious: isSuspicious })
-          : current
-      )
+      patchUserRow(username, { is_suspicious: isSuspicious })
       showSuccessToast(ADMIN_USER_LIST_COPY.suspiciousUpdateSuccess)
     } catch (error) {
       setSuspiciousErrorMessages((current) => ({
@@ -227,7 +239,7 @@ const AdminUsersPage = () => {
           {ADMIN_USER_STATISTICS_COPY.heading}
         </h2>
         <Show
-          when={!statisticsResponse.loading}
+          when={!statisticsResponse.isPending}
           fallback={
             <div class="h-28 rounded-lg border border-border bg-surface p-4">
               <Loading ariaLabel={ADMIN_USER_STATISTICS_COPY.loadingLabel} />
@@ -235,7 +247,7 @@ const AdminUsersPage = () => {
           }
         >
           <Show
-            when={!statisticsResponse.error}
+            when={!statisticsResponse.isError}
             fallback={
               <p
                 class="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger"
@@ -245,7 +257,7 @@ const AdminUsersPage = () => {
               </p>
             }
           >
-            <Show when={statisticsResponse()} keyed>
+            <Show when={statisticsResponse.data} keyed>
               {(statistics) => (
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <AdminUserTotalCard
@@ -297,14 +309,18 @@ const AdminUsersPage = () => {
           <PaginationNav
             currentPage={page()}
             totalPages={totalPages()}
-            disabled={usersResponse.loading}
+            disabled={usersResponse.isFetching}
             onPageChange={setPage}
           />
         </div>
       </div>
 
+      <Show when={usersResponse.isError}>
+        <LoadError error={usersResponse.error} />
+      </Show>
+
       <Show
-        when={!usersResponse.loading || hasRows()}
+        when={!usersResponse.isPending || hasRows()}
         fallback={
           <div class="h-40 rounded-lg border border-border bg-surface p-4">
             <Loading ariaLabel={ADMIN_USER_LIST_COPY.loadingLabel} />
@@ -363,7 +379,7 @@ const AdminUsersPage = () => {
                     </td>
                     <td class="whitespace-nowrap px-3 py-2">
                       <Show
-                        when={!permissionsResponse.loading}
+                        when={!permissionsResponse.isPending}
                         fallback={
                           <div class="h-8 w-28">
                             <Loading
@@ -374,7 +390,7 @@ const AdminUsersPage = () => {
                         }
                       >
                         <Show
-                          when={!permissionsResponse.error}
+                          when={!permissionsResponse.isError}
                           fallback={
                             <p class="text-xs text-danger" role="alert">
                               {ADMIN_USER_LIST_COPY.permissionLoadError}
@@ -470,7 +486,9 @@ const AdminUsersPage = () => {
         </div>
       </Show>
 
-      <Show when={!usersResponse.loading && !hasRows() && page() === 1}>
+      <Show
+        when={!usersResponse.isFetching && !usersResponse.isError && !hasRows() && page() === 1}
+      >
         <p class="text-sm text-text-subtle">{ADMIN_USER_LIST_COPY.empty}</p>
       </Show>
 

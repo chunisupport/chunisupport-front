@@ -1,17 +1,21 @@
 import { useParams, useSearchParams } from '@solidjs/router'
-import { createEffect, createMemo, createResource, createSignal, on, Show, untrack } from 'solid-js'
-import { fetchSongByDisplayId, fetchSongStats } from '../../../api/songs'
+import { createQuery } from '@tanstack/solid-query'
+import { createEffect, createMemo, createSignal, on, Show, untrack } from 'solid-js'
 import { LoadError } from '../../../components'
 import { showErrorToast } from '../../../components/common/AppToast'
 import { normalizePlayerDataDifficulty } from '../../../constants/difficulty'
 import { joinDocumentTitleParts } from '../../../constants/site'
 import { SONG_DATA_REFRESH_ERROR_MESSAGE } from '../../../constants/songMaster'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import {
+  ownStandardSongRecordQueryOptions,
+  songStatsQueryOptions,
+  standardSongDetailQueryOptions,
+} from '../../../queries/songDetail'
+import { userRatingQueryOptions } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import type { PlayerRecordDTO, SongDTO } from '../../../types/api'
-import { fetchUserRatingWithCache } from '../../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserStandardSongRecordWithCache } from '../../../usecases/cache/fetchUserSongRecordWithCache'
 import { isNotFoundOrInvalidDisplayIdApiError } from '../../../utils/apiError'
 import { normalizeDifficultyQueryValue } from '../../../utils/difficultyUtils'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
@@ -22,37 +26,6 @@ import OwnScoreCard, { type OwnScoreItem } from './components/OwnScoreCard'
 import SongInfoCard from './components/SongInfoCard'
 import SongStatsTabs from './components/SongStatsTabs'
 import { OWN_SCORE_DIFFICULTIES, supportsScoreHistory } from './scoreHistory.constants'
-
-type SongDetailLoadState =
-  | {
-      type: 'loaded'
-      song: SongDTO
-    }
-  | {
-      type: 'notFound'
-    }
-  | {
-      type: 'error'
-      error: unknown
-    }
-
-/**
- * 通常楽曲詳細の初期表示に必要な楽曲情報を取得する。
- *
- * @param displayId - 表示対象の楽曲表示ID。
- * @returns 通常楽曲詳細の初期表示状態。
- */
-const fetchSongDetailLoadState = async (displayId: string): Promise<SongDetailLoadState> => {
-  try {
-    return { type: 'loaded', song: await fetchSongByDisplayId(displayId) }
-  } catch (error) {
-    if (isNotFoundOrInvalidDisplayIdApiError(error)) {
-      return { type: 'notFound' }
-    }
-
-    return { type: 'error', error }
-  }
-}
 
 /**
  * 楽曲に存在する全譜面の自己スコア表示項目を構築する。
@@ -85,18 +58,12 @@ const SongDetail = () => {
   const [searchParams] = useSearchParams()
 
   const songsData = useSongsData()
-  const [songState, { refetch: refetchSongState }] = createResource(
-    () => params.displayid,
-    fetchSongDetailLoadState
-  )
-  const song = createMemo(() => {
-    const state = songState()
-    return state?.type === 'loaded' ? state.song : undefined
-  })
-  const songLoadError = createMemo(() => {
-    const state = songState()
-    return state?.type === 'error' ? state.error : undefined
-  })
+  const songQuery = createQuery(() => standardSongDetailQueryOptions(params.displayid))
+  /** @returns 取得済みの楽曲詳細。未取得の場合は undefined。 */
+  const song = () => songQuery.data
+  /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
+  const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(songQuery.error))
+  const songLoadError = createMemo(() => (isSongNotFound() ? undefined : songQuery.error))
   const [selectedDifficulty, setSelectedDifficulty] = createSignal<string>('')
   const requestedDifficulty = createMemo(() => normalizeDifficultyQueryValue(searchParams.diff))
   const { masterData, songVersionName, handleBack } = useSongDetailBase(() => song())
@@ -130,35 +97,23 @@ const SongDetail = () => {
     })
   )
 
-  const [stats] = createResource(
-    () => {
-      const displayId = params.displayid
-      const difficulty = selectedDifficulty()
-      if (!displayId || !difficulty) return null
-      return { displayId, difficulty }
-    },
-    (source) => fetchSongStats(source.displayId, source.difficulty)
+  /** @returns ログイン中のユーザー名。未ログインの場合は null。 */
+  const ownUsername = () =>
+    authSession.status === 'authenticated' ? (authSession.user?.username ?? null) : null
+  const stats = createQuery(() =>
+    songStatsQueryOptions(params.displayid || null, selectedDifficulty() || null)
   )
-  const [ownRating] = createResource(
-    () => (authSession.status === 'authenticated' ? authSession.user?.username : null),
-    fetchUserRatingWithCache
+  const ownRating = createQuery(() => userRatingQueryOptions(ownUsername()))
+  const ownRecords = createQuery(() =>
+    ownStandardSongRecordQueryOptions(ownUsername(), params.displayid)
   )
-  const [ownRecords] = createResource(
-    () => {
-      const username =
-        authSession.status === 'authenticated' ? authSession.user?.username : undefined
-      const displayId = params.displayid
-      return username && displayId ? { username, displayId } : null
-    },
-    ({ username, displayId }) => fetchUserStandardSongRecordWithCache(username, displayId)
-  )
-  const ownBestAverage = createMemo(() => (ownRating.error ? undefined : ownRating())?.best_average)
+  const ownBestAverage = createMemo(() => ownRating.data?.best_average)
   /** 統計再取得中も直前の表示データを残し、画面高さの急変を防ぐ */
-  const displayedStats = createMemo(() => (stats.error ? undefined : (stats.latest ?? stats())))
+  const displayedStats = createMemo(() => (stats.isError ? undefined : stats.data))
   const ownScoreItems = createMemo(() => {
     const currentSong = song()
     if (!currentSong) return []
-    return buildOwnScoreItems(currentSong, ownRecords.error ? [] : (ownRecords() ?? []))
+    return buildOwnScoreItems(currentSong, ownRecords.isError ? [] : (ownRecords.data ?? []))
   })
   /** 選択中の難易度に対応するログインユーザーのプレイ済みスコアを取得する */
   const selectedOwnScore = createMemo(() => {
@@ -176,7 +131,7 @@ const SongDetail = () => {
    */
   const handleSongUpdated = async (): Promise<void> => {
     try {
-      await Promise.all([refetchSongState(), songsData.refreshSongs()])
+      await Promise.all([songQuery.refetch(), songsData.refreshSongs()])
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, SONG_DATA_REFRESH_ERROR_MESSAGE))
     }
@@ -185,11 +140,11 @@ const SongDetail = () => {
   useDocumentTitle(() => joinDocumentTitleParts(song()?.title ?? '楽曲', '楽曲詳細'))
 
   return (
-    <Show when={songState()?.type !== 'notFound'} fallback={<NotFoundPage />}>
+    <Show when={!isSongNotFound()} fallback={<NotFoundPage />}>
       <Show when={!songLoadError()} fallback={<LoadError error={songLoadError()} />}>
         <SongDetailLayout
           song={song()}
-          isSongLoading={songState.loading}
+          isSongLoading={songQuery.isPending}
           favoriteSongId={song()?.id}
           hasUltima={Boolean(song()?.charts.ULTIMA)}
           title={song()?.title ?? '-'}
@@ -220,7 +175,7 @@ const SongDetail = () => {
                 <OwnScoreCard
                   displayId={currentSong.id}
                   items={ownScoreItems()}
-                  loading={ownRecords.loading}
+                  loading={ownRecords.isLoading}
                 />
               </Show>
               <SongStatsTabs
@@ -229,7 +184,7 @@ const SongDetail = () => {
                 onDifficultyChange={setSelectedDifficulty}
                 stats={displayedStats()}
                 statsError={stats.error}
-                isStatsLoading={stats.loading}
+                isStatsLoading={stats.isLoading || stats.isPlaceholderData}
                 bestAverage={ownBestAverage()}
                 ratingBands={masterData()?.rating_bands}
                 ownScore={selectedOwnScore()}

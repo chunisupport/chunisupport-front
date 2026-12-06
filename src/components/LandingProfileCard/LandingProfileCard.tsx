@@ -1,13 +1,12 @@
 import { Link } from '@kobalte/core/link'
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowRight from 'lucide-solid/icons/arrow-right'
 import ExternalLink from 'lucide-solid/icons/external-link'
 import RefreshCw from 'lucide-solid/icons/refresh-cw'
 import UserRound from 'lucide-solid/icons/user-round'
-import { createResource, Match, Show, Switch } from 'solid-js'
-import { fetchUserProfileSummary } from '../../api/users'
-import { fetchLandingProfile } from '../../usecases/auth/fetchLandingProfile'
-import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
+import { Match, Show, Switch } from 'solid-js'
+import { landingProfileQueryOptions } from '../../queries/users'
 import { buildUserProfilePagePath } from '../../utils/userProfileRoute'
 import { AppButton, getAppButtonClass } from '../common/AppButton'
 import { UserNameplate } from '../common/profile/UserNameplate'
@@ -26,20 +25,13 @@ import { LANDING_PROFILE_COPY } from './constants'
  * @returns 称号・指標を含む名札、または未登録・取得失敗のカード。
  */
 export const LandingProfileCard = (props: { username: string }) => {
-  const [profile, { refetch }] = createResource(
-    () => props.username,
-    (username) =>
-      fetchLandingProfile(username, {
-        fetchProfile: fetchUserProfileSummary,
-        fetchRating: fetchUserRatingWithCache,
-      })
-  )
+  const profile = createQuery(() => landingProfileQueryOptions(props.username))
   /**
    * 名札を描画できる取得結果を返す。
    * @returns 登録済みデータ。未登録または取得失敗の場合は undefined。
    */
   const loadedProfile = () => {
-    const result = profile()
+    const result = profile.data
     return result?.type === 'loaded' ? result : undefined
   }
   /**
@@ -62,7 +54,7 @@ export const LandingProfileCard = (props: { username: string }) => {
       aria-label={LANDING_PROFILE_COPY.heading}
     >
       <Show
-        when={!profile.loading}
+        when={!profile.isFetching}
         fallback={
           <div class="rounded-lg border border-border bg-surface p-6">
             <Loading />
@@ -82,7 +74,7 @@ export const LandingProfileCard = (props: { username: string }) => {
                 </h1>
               </div>
               <Switch>
-                <Match when={profile()?.type === 'empty'}>
+                <Match when={profile.data?.type === 'empty'}>
                   <p class="mb-4 text-sm font-medium text-text-muted">
                     {LANDING_PROFILE_COPY.empty}
                   </p>
@@ -96,14 +88,14 @@ export const LandingProfileCard = (props: { username: string }) => {
                     <ExternalLink class="h-4 w-4" aria-hidden="true" />
                   </Link>
                 </Match>
-                <Match when={profile()?.type === 'error'}>
+                <Match when={profile.data?.type === 'error'}>
                   <p class="mb-3 text-sm text-danger" role="alert">
                     {LANDING_PROFILE_COPY.failed}
                   </p>
                   <AppButton
                     variant="surface"
                     fullWidth
-                    onClick={() => void refetch()}
+                    onClick={() => void profile.refetch()}
                     leftIcon={<RefreshCw class="h-4 w-4" aria-hidden="true" />}
                   >
                     {LANDING_PROFILE_COPY.retry}

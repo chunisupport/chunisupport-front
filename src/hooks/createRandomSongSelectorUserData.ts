@@ -81,7 +81,7 @@ export const createRandomSongSelectorUserData = () => {
     (username() !== null &&
       (shouldShowLoadError(goals.error) || shouldShowLoadError(goalOptions.error)))
   const isGoalLoading = () =>
-    status.loading ||
+    status.isPending ||
     (username() !== null &&
       (goals.isPending || goalOptions.isPending || records.isPending || rating.isPending))
 

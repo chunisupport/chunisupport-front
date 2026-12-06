@@ -1,6 +1,7 @@
 import { A } from '@solidjs/router'
-import { createMemo, createResource, createSignal, For, type JSX, Show } from 'solid-js'
-import { fetchAllSongs, fetchWorldsendSongs } from '../../api/songs'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo, createSignal, For, type JSX, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { Loading } from '../../components'
 import { AppTabContent, SegmentedTabs } from '../../components/common/AppTabs'
 import { createWindowVirtualTable } from '../../components/common/createWindowVirtualTable'
@@ -14,6 +15,7 @@ import { getSortAriaValue } from '../../components/common/SortableTableHeader'
 import { PLAYER_DATA_DIFFICULTIES } from '../../constants/difficulty'
 import { buildSongDetailPath, buildWorldsendSongDetailPath } from '../../constants/routes'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { adminDataCoverageSongsQueryOptions } from '../../queries/admin'
 import type { PlayerDataDifficulty } from '../../types/api'
 import { formatInteger, formatTruncatedFixed } from '../../utils/numberFormat'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
@@ -155,23 +157,6 @@ const buildMissingChartHref = (chart: MissingChartMetadataEntry): string =>
   chart.difficulty === 'WORLDS_END'
     ? buildWorldsendSongDetailPath(chart.songId)
     : buildSongDetailPath(chart.songId, chart.difficulty)
-
-/**
- * HTTPキャッシュを利用せず有効な通常楽曲とWORLD'S END楽曲を取得する。
- *
- * @returns APIから取得した最新の通常楽曲一覧とWORLD'S END楽曲一覧。
- */
-const fetchFreshCoverageSongs = async () => {
-  const [standardResponse, worldsendResponse] = await Promise.all([
-    fetchAllSongs({ cache: 'no-store' }),
-    fetchWorldsendSongs({ cache: 'no-store' }),
-  ])
-
-  return {
-    songs: standardResponse.songs,
-    worldsendSongs: worldsendResponse.songs,
-  }
-}
 
 type CoverageValueProps = {
   /** 表示する判明数、総数、充足率 */
@@ -755,15 +740,15 @@ const MetadataCoverageView = (props: MetadataCoverageViewProps) => {
 const AdminDataCoveragePage = () => {
   useDocumentTitle(ADMIN_DATA_COVERAGE_COPY.pageTitle)
 
-  const [songsResponse] = createResource(fetchFreshCoverageSongs)
+  const songsResponse = createQuery(adminDataCoverageSongsQueryOptions)
 
   return (
     <div class="mx-auto w-full max-w-7xl space-y-6 p-4">
       <h1 class="text-2xl font-semibold text-text">{ADMIN_DATA_COVERAGE_COPY.heading}</h1>
 
-      <Show when={!songsResponse.loading} fallback={<Loading />}>
+      <Show when={!songsResponse.isPending} fallback={<Loading />}>
         <Show
-          when={!songsResponse.error}
+          when={!songsResponse.isError}
           fallback={
             <p
               class="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger"
@@ -773,7 +758,8 @@ const AdminDataCoveragePage = () => {
             </p>
           }
         >
-          <Show when={songsResponse()} keyed>
+          {/* queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで集計する。 */}
+          <Show when={unwrap(songsResponse.data)} keyed>
             {(response) => {
               const chartConstantCoverage = buildChartConstantCoverage(response.songs)
               const notesCoverage = buildChartMetadataCoverage(

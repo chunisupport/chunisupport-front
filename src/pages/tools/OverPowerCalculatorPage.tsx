@@ -2,6 +2,7 @@ import { I18nProvider } from '@kobalte/core/i18n'
 import { NumberField } from '@kobalte/core/number-field'
 import { RadioGroup } from '@kobalte/core/radio-group'
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowRight from 'lucide-solid/icons/arrow-right'
 import CornerLeftUp from 'lucide-solid/icons/corner-left-up'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
@@ -9,12 +10,9 @@ import Percent from 'lucide-solid/icons/percent'
 import Plus from 'lucide-solid/icons/plus'
 import Slash from 'lucide-solid/icons/slash'
 import type { Component, JSX } from 'solid-js'
-import { createMemo, createResource, createSignal, For, onMount, Show } from 'solid-js'
-import {
-  fetchUserLockedSongs,
-  fetchUserProfileSummary,
-  updateMyLockedSongsBatch,
-} from '../../api/users'
+import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
+import { updateMyLockedSongsBatch } from '../../api/users'
 import { LoadError, Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppTabContent, UnderlineTabs } from '../../components/common/AppTabs'
@@ -29,9 +27,7 @@ import { getToolLink } from '../../constants/tools'
 import { createOverPowerCalculatorInputs } from '../../hooks/createOverPowerCalculatorInputs'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
-import { fetchUserRecordQuery } from '../../queries/users'
+import { overPowerCalculatorImportedBaseQueryOptions } from '../../queries/overPowerCalculator'
 import { useSongsData } from '../../stores/songsData'
 import type { PlayerLockedSongRequest } from '../../types/api'
 import { buildOverPowerCalculatorData } from '../../usecases/overpower/calculator'
@@ -214,30 +210,12 @@ const OverPowerCalculatorPage = (): JSX.Element => {
 
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
 
-  const [importedData, { refetch: refetchImportedBase }] = createResource(
-    ownUsername,
-    async (username) => {
-      const [record, versions, lockedSongs, genres, nameFolders, profile] = await Promise.all([
-        fetchUserRecordQuery(username),
-        fetchVersions(),
-        fetchUserLockedSongs(username),
-        fetchGenres(),
-        fetchNameFolders(),
-        fetchUserProfileSummary(username),
-      ])
-      return {
-        username,
-        record,
-        versions: versions.versions,
-        lockedSongs: lockedSongs.items,
-        genres,
-        nameFolders,
-        player: profile.player,
-      }
-    }
+  const importedData = createQuery(() =>
+    overPowerCalculatorImportedBaseQueryOptions(ownUsername() ?? null)
   )
   const currentData = createMemo(() => {
-    const data = importedData.error ? undefined : importedData()
+    // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
+    const data = importedData.isError ? undefined : unwrap(importedData.data)
     return data?.username === ownUsername() ? data : undefined
   })
   const importedBase = createMemo(() => {
@@ -251,7 +229,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
       excludeLockedSongs() ? data.lockedSongs : []
     )
   })
-  const importLoading = createMemo(() => importedData.loading || songsResponse.loading)
+  const importLoading = createMemo(() => importedData.isFetching || songsResponse.loading)
   const importError = createMemo(() => importedData.error ?? songsResponse.error)
 
   const lockedSongsSelectionKey = createMemo(() =>
@@ -353,7 +331,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
     if (!payload.add && !payload.delete) return
 
     await updateMyLockedSongsBatch(payload)
-    await refetchImportedBase()
+    await importedData.refetch()
   }
 
   return (
@@ -392,7 +370,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
           />
         </Show>
       </header>
-      <Show when={playerDataStatus.loading || (importLoading() && ownUsername())}>
+      <Show when={playerDataStatus.isPending || (importLoading() && ownUsername())}>
         <Loading />
       </Show>
       <Show when={importError() && ownUsername()}>
@@ -632,7 +610,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
           <Show
             when={ownUsername()}
             fallback={
-              <Show when={!playerDataStatus.loading} fallback={<Loading />}>
+              <Show when={!playerDataStatus.isPending} fallback={<Loading />}>
                 <OwnDataNotice status={noticeStatus()} />
               </Show>
             }
