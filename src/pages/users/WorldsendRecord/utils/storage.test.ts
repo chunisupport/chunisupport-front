@@ -168,6 +168,28 @@ test('toSavedWorldsendFilter はスキーマ5のFULL CHAIN PLATINUM選択にRAIN
   ])
 })
 
+test('スキーマ6以降のFULL CHAIN PLATINUM単独選択にはRAINBOWを補完しない', async () => {
+  // Given: RAINBOW選択肢の追加後に、意図してPLATINUMだけを選んだスキーマ6の保存値。
+  // 保存形式が今後上がっても、スキーマ6は補完対象（5以前）に含めない。
+  const { toSavedWorldsendFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: 'schema-6-worldsend',
+    name: 'スキーマ6',
+    filter_type: 'worldsend',
+    schema_version: 6,
+    filter: { ...DEFAULT_WORLDSEND_FILTER, chain_lamp: ['FULL CHAIN PLATINUM'] },
+    created_at: '2026-12-07T00:00:00Z',
+    updated_at: '2026-12-07T00:00:00Z',
+  }
+
+  // When: 保存値を画面用に変換する。
+  const result = toSavedWorldsendFilter(dto)
+
+  // Then: PLATINUMだけの選択がそのまま残る。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.chain_lamp, ['FULL CHAIN PLATINUM'])
+})
+
 test('toSavedWorldsendFilter は旧スキーマのDTOを古くて無効な保存フィルターとして残す', async () => {
   // Given
   const { toSavedWorldsendFilter } = await loadStorageModule()

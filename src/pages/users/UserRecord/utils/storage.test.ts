@@ -264,6 +264,28 @@ test('toSavedFilter はschema 11のFULL CHAIN PLATINUM選択にRAINBOWを補完�
   ])
 })
 
+test('schema 12以降のFULL CHAIN PLATINUM単独選択にはRAINBOWを補完しない', async () => {
+  // Given: RAINBOW選択肢の追加後に、意図してPLATINUMだけを選んだschema 12の保存値。
+  // 保存形式が今後上がっても、schema 12は補完対象（11以前）に含めない。
+  const { toSavedFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: 'schema-12-standard',
+    name: 'schema 12',
+    filter_type: 'standard',
+    schema_version: 12,
+    filter: { ...getDefaultFilter(), chain_lamp: ['FULL CHAIN PLATINUM'] },
+    created_at: '2026-12-07T00:00:00Z',
+    updated_at: '2026-12-07T00:00:00Z',
+  }
+
+  // When: APIの保存値を画面用に変換する。
+  const result = toSavedFilter(dto)
+
+  // Then: PLATINUMだけの選択がそのまま残る。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.chain_lamp, ['FULL CHAIN PLATINUM'])
+})
+
 test('toSavedFilter は旧スキーマのDTOを古くて無効な保存フィルターとして残す', async () => {
   // Given
   const { toSavedFilter } = await loadStorageModule()

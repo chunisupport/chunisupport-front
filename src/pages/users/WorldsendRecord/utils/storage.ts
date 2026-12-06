@@ -66,9 +66,9 @@ export function toSavedWorldsendFilter(dto: RecordFilterDTO<unknown>): SavedWorl
               ? filter.combo_lamp
               : migrateLegacyComboLampFilters(filter.combo_lamp),
           chain_lamp:
-            dto.schema_version === SAVED_WORLDSEND_FILTER_SCHEMA_VERSION
-              ? filter.chain_lamp
-              : migrateLegacyChainLampFilters(filter.chain_lamp),
+            dto.schema_version <= LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5
+              ? migrateLegacyChainLampFilters(filter.chain_lamp)
+              : filter.chain_lamp,
         })
       : null,
     isValid: Boolean(filter),
