@@ -88,6 +88,42 @@ export interface UpdateSongBatchScheduleSettingRequest {
   paused: boolean
 }
 
+/** 楽曲バッチのデータソースの種類 */
+export type SongBatchDatasourceType =
+  | 'official'
+  | 'additional_songs'
+  | 'st1027'
+  | 'mainframe'
+  | 'otoge_db'
+
+/** 楽曲バッチのデータソースの取得先の形式 */
+export type SongBatchDatasourceLocationKind = 'URL' | 'SHEET_ID'
+
+/** 楽曲バッチのデータソース設定 */
+export interface SongBatchDatasourceDTO {
+  type: SongBatchDatasourceType
+  /** 楽曲バッチで使う場合は true */
+  enabled: boolean
+  /** 止められる場合は true。公式データと追加楽曲は必須のため false */
+  can_disable: boolean
+  location_kind: SongBatchDatasourceLocationKind
+  /** 取得先のURLまたはスプレッドシートID。未設定は null */
+  location: string | null
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 楽曲バッチのデータソース設定一覧 */
+export interface SongBatchDatasourceListDTO {
+  datasources: SongBatchDatasourceDTO[]
+}
+
+/** 楽曲バッチのデータソース設定の更新内容 */
+export interface UpdateSongBatchDatasourceRequest {
+  enabled: boolean
+  location: string
+}
+
 /** バッチジョブの起動元 */
 export type BatchJobTrigger = 'CLI' | 'ADMIN'
 
@@ -276,6 +312,9 @@ export type ErrorCode =
   | 'song_batch_job_not_found'
   | 'invalid_song_batch_job_id'
   | 'invalid_song_batch_mode'
+  | 'song_batch_datasource_not_found'
+  | 'invalid_song_batch_datasource_location'
+  | 'song_batch_datasource_cannot_be_disabled'
   // 譜面統計バッチ
   | 'chart_stats_batch_already_running'
   | 'chart_stats_batch_job_not_found'
@@ -391,6 +430,9 @@ export const errorMessages: Record<ErrorCode, string> = {
   song_batch_job_not_found: '対象の楽曲バッチジョブが見つかりません',
   invalid_song_batch_job_id: '楽曲バッチジョブのIDが不正です',
   invalid_song_batch_mode: '楽曲バッチの実行モードが不正です',
+  song_batch_datasource_not_found: '楽曲バッチのデータソースが見つかりません',
+  invalid_song_batch_datasource_location: 'データソースの取得先の形式が正しくありません',
+  song_batch_datasource_cannot_be_disabled: 'このデータソースは必須のため止められません',
   chart_stats_batch_already_running: '譜面統計バッチが実行中です。終了してから再度実行してください',
   chart_stats_batch_job_not_found: '対象の譜面統計バッチジョブが見つかりません',
   invalid_chart_stats_batch_job_id: '譜面統計バッチジョブのIDが不正です',

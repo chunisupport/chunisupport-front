@@ -1,5 +1,9 @@
 import { queryOptions } from '@tanstack/solid-query'
-import { fetchSongBatchJobs, fetchSongBatchScheduleSetting } from '../api/songBatch'
+import {
+  fetchSongBatchDatasources,
+  fetchSongBatchJobs,
+  fetchSongBatchScheduleSetting,
+} from '../api/songBatch'
 import { BATCH_JOB_RUNNING_POLL_INTERVAL_MS } from '../constants/batchJob'
 import { findRunningBatchJob } from '../utils/batchJob'
 
@@ -7,6 +11,7 @@ import { findRunningBatchJob } from '../utils/batchJob'
 export const songBatchQueryKeys = {
   jobs: ['song-batch', 'jobs'] as const,
   schedule: ['song-batch', 'schedule'] as const,
+  datasources: ['song-batch', 'datasources'] as const,
 }
 
 /**
@@ -34,4 +39,17 @@ export const songBatchScheduleSettingQueryOptions = () =>
   queryOptions({
     queryKey: songBatchQueryKeys.schedule,
     queryFn: ({ signal }) => fetchSongBatchScheduleSetting(signal),
+  })
+
+/**
+ * 楽曲バッチのデータソース設定のquery optionsを生成する。
+ *
+ * @returns データソース設定一覧用query options。
+ */
+export const songBatchDatasourcesQueryOptions = () =>
+  queryOptions({
+    queryKey: songBatchQueryKeys.datasources,
+    queryFn: async ({ signal }) => (await fetchSongBatchDatasources(signal)).datasources,
+    // 再取得で各行の編集フォームが作り直され、別タブで取得先をコピーしている間に入力が消えるのを防ぐ
+    refetchOnWindowFocus: false,
   })

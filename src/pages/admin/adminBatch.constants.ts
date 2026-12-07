@@ -1,5 +1,11 @@
 import type { AppTabOption } from '../../components/common/AppTabs'
-import type { BatchJobStatus, BatchJobTrigger, SongBatchMode } from '../../types/api'
+import type {
+  BatchJobStatus,
+  BatchJobTrigger,
+  SongBatchDatasourceLocationKind,
+  SongBatchDatasourceType,
+  SongBatchMode,
+} from '../../types/api'
 import type { AdminSettingSwitchCopy } from './AdminSettingSwitchPanel'
 import type { AdminBatchTabValue } from './adminBatchTab'
 
@@ -178,3 +184,40 @@ export const SONG_BATCH_SCHEDULE_COPY = {
     failure: '定期実行の再開に失敗しました。',
   },
 } as const satisfies AdminSettingSwitchCopy
+
+/** 楽曲バッチのデータソース名の表示名 */
+export const SONG_BATCH_DATASOURCE_LABELS: Record<SongBatchDatasourceType, string> = {
+  official: '公式',
+  additional_songs: '追加楽曲',
+  st1027: 'st1027',
+  mainframe: 'mainframe（譜面定数）',
+  otoge_db: 'otoge-db',
+}
+
+/** 楽曲バッチのデータソースの取得先入力欄のラベル */
+export const SONG_BATCH_DATASOURCE_LOCATION_LABELS: Record<
+  SongBatchDatasourceLocationKind,
+  string
+> = {
+  URL: 'URL',
+  SHEET_ID: 'スプレッドシートID',
+}
+
+/** 楽曲バッチのデータソース設定パネルに表示する文言 */
+export const SONG_BATCH_DATASOURCE_COPY = {
+  heading: 'データソース',
+  description: '変更は次の実行から反映されます。止めたデータソースは取得せず、今の値を維持します。',
+  loading: 'データソース設定を読み込んでいます',
+  loadFailed: 'データソース設定を取得できませんでした。',
+  retryButton: '再取得',
+  switchLabel: (name: string) => `${name}を使う`,
+  enabled: '使う',
+  disabled: '停止中',
+  required: '必須のため止められません',
+  locationNotSet: '取得先が未設定です',
+  updatedAt: '最終更新 (JST)',
+  saveButton: '保存',
+  saving: '保存中...',
+  saveSuccess: (name: string) => `${name}の設定を保存しました。`,
+  saveFailure: '設定を保存できませんでした。',
+} as const
