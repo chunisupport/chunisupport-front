@@ -2,11 +2,11 @@
 
 内部APIのプロフィールは `PlayerDTO` で扱います。`GET /internal/users/:username/profile` および `GET /internal/users/:username` の各表示形式で共通です。
 
-| フィールド | 型 | 内容 |
-| --- | --- | --- |
-| `class_emblem` | `string \| null` | 解決済みのクラスエンブレムのマスタ名 |
-| `class_emblem_base` | `string \| null` | 解決済みのクラスエンブレムベースのマスタ名 |
-| `possession` | `PossessionName` | ポゼッション名（`"normal"` / `"silver"` / `"gold"` / `"platina"` / `"rainbow"`） |
+| フィールド          | 型               | 内容                                                                             |
+| ------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| `class_emblem`      | `string \| null` | 解決済みのクラスエンブレムのマスタ名                                             |
+| `class_emblem_base` | `string \| null` | 解決済みのクラスエンブレムベースのマスタ名                                       |
+| `possession`        | `PossessionName` | ポゼッション名（`"normal"` / `"silver"` / `"gold"` / `"platina"` / `"rainbow"`） |
 
 エンブレムの値は `"1"`〜`"5"`、`"inf"` の文字列です。未設定または解決不能の場合は `null` です。内部APIはDBの数値IDを公開しないため、`class_emblem_id`、`class_emblem_base_id`、`possession_id` は含まれません。
 

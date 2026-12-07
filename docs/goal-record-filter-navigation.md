@@ -35,33 +35,33 @@
 
 フィルターは `buildDefaultFilter(masterData, versions)` を起点とし、目標属性の意味が目標進捗の絞り込みと一致するように次の値を設定します。
 
-| フィールド | 設定値 |
-| --- | --- |
-| `title` | `''` |
-| `difficulties` | 指定された難易度。未指定時は全難易度 |
-| `genres` | 指定されたジャンル。未指定時は `[]`（全ジャンル） |
-| `versions` | 指定されたバージョン。未指定時は `[]`（全バージョン） |
-| `nameFolders` | 指定された楽曲名順フォルダのコード。未指定時は `null`（全フォルダ） |
-| `const.min` | 指定値。未指定時は `CONST_MIN` |
-| `const.max` | 指定値。未指定時は `CONST_MAX` |
-| `constFilterMode` | `'number'` |
-| `score.min` | `0` |
-| `score.max` | `MAX_SCORE`。スコア条件を持つ目標では後述の上限へ変更 |
-| `scoreFilterMode` | `'number'` |
-| `excludeNoPlay` | `false` |
+| フィールド        | 設定値                                                              |
+| ----------------- | ------------------------------------------------------------------- |
+| `title`           | `''`                                                                |
+| `difficulties`    | 指定された難易度。未指定時は全難易度                                |
+| `genres`          | 指定されたジャンル。未指定時は `[]`（全ジャンル）                   |
+| `versions`        | 指定されたバージョン。未指定時は `[]`（全バージョン）               |
+| `nameFolders`     | 指定された楽曲名順フォルダのコード。未指定時は `null`（全フォルダ） |
+| `const.min`       | 指定値。未指定時は `CONST_MIN`                                      |
+| `const.max`       | 指定値。未指定時は `CONST_MAX`                                      |
+| `constFilterMode` | `'number'`                                                          |
+| `score.min`       | `0`                                                                 |
+| `score.max`       | `MAX_SCORE`。スコア条件を持つ目標では後述の上限へ変更               |
+| `scoreFilterMode` | `'number'`                                                          |
+| `excludeNoPlay`   | `false`                                                             |
 
 `justiceCount`、`overPower`、`combo_lamp`、`chain_lamp`、`hard_lamp` は、目標種別固有の変更がない限り `buildDefaultFilter` の値を維持します。
 
 ### 属性の変換
 
-| 目標属性 | 変換先 | 変換規則 |
-| --- | --- | --- |
-| `diff` | `difficulties` | マスターデータの ID から難易度名へ変換し、大文字に統一する |
-| `genre` | `genres` | マスターデータの ID からジャンル名へ変換する |
-| `ver` | `versions` | リリース日順の 1 始まり番号として解釈し、`buildGoalVersionNameMap` で短縮バージョン名へ変換する |
-| `name_folder` | `nameFolders` | 楽曲名順フォルダのコードをそのまま使用する |
-| `const.min` / `const.max` | `const.min` / `const.max` | 指定値をそのまま使用する |
-| `const_filter_mode` | なし | 使用しない。目標作成時の入力方法の復元用であり、単曲レート目標では下限を引き上げてレベル境界と一致しなくなるため、遷移先は常に数値指定（`constFilterMode: 'number'`）にする |
+| 目標属性                  | 変換先                    | 変換規則                                                                                                                                                                    |
+| ------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `diff`                    | `difficulties`            | マスターデータの ID から難易度名へ変換し、大文字に統一する                                                                                                                  |
+| `genre`                   | `genres`                  | マスターデータの ID からジャンル名へ変換する                                                                                                                                |
+| `ver`                     | `versions`                | リリース日順の 1 始まり番号として解釈し、`buildGoalVersionNameMap` で短縮バージョン名へ変換する                                                                             |
+| `name_folder`             | `nameFolders`             | 楽曲名順フォルダのコードをそのまま使用する                                                                                                                                  |
+| `const.min` / `const.max` | `const.min` / `const.max` | 指定値をそのまま使用する                                                                                                                                                    |
+| `const_filter_mode`       | なし                      | 使用しない。目標作成時の入力方法の復元用であり、単曲レート目標では下限を引き上げてレベル境界と一致しなくなるため、遷移先は常に数値指定（`constFilterMode: 'number'`）にする |
 
 `diff`、`genre`、`ver` は単一値と配列の両方を受け付け、有効な整数 ID の配列へ正規化します。`name_folder` も単一コードと配列の両方を受け付け、コード配列へ正規化します。`diff`、`genre`、`ver`、`name_folder` のいずれかが空配列の目標は対象譜面がないため、タイトルを操作できないテキストとして表示します。難易度は `BASIC`、`ADVANCED`、`EXPERT`、`MASTER`、`ULTIMA` のような大文字のドメイン値として扱います。
 
@@ -87,21 +87,21 @@ score.max = achievement_params.score - 1
 
 要求クリアランプ未満の譜面だけを `hard_lamp` に設定します。
 
-| 要求値 | 表示対象の `hard_lamp` |
-| --- | --- |
-| `HRD` | `CLEAR`, `FAILED`, `null` |
-| `BRV` | `HARD`, `CLEAR`, `FAILED`, `null` |
-| `ABS` | `BRAVE`, `HARD`, `CLEAR`, `FAILED`, `null` |
-| `CTS` | `ABSOLUTE`, `BRAVE`, `HARD`, `CLEAR`, `FAILED`, `null` |
+| 要求値 | 表示対象の `hard_lamp`                                 |
+| ------ | ------------------------------------------------------ |
+| `HRD`  | `CLEAR`, `FAILED`, `null`                              |
+| `BRV`  | `HARD`, `CLEAR`, `FAILED`, `null`                      |
+| `ABS`  | `BRAVE`, `HARD`, `CLEAR`, `FAILED`, `null`             |
+| `CTS`  | `ABSOLUTE`, `BRAVE`, `HARD`, `CLEAR`, `FAILED`, `null` |
 
 ### `combolamp_count`
 
 要求コンボランプ未満の譜面だけを `combo_lamp` に設定します。
 
 | 要求値 | 表示対象の `combo_lamp` |
-| --- | --- |
-| `FC` | `null` |
-| `AJ` | `FULL COMBO`, `null` |
+| ------ | ----------------------- |
+| `FC`   | `null`                  |
+| `AJ`   | `FULL COMBO`, `null`    |
 
 ### `rainbow_count`
 
@@ -116,14 +116,14 @@ score.max = achievement_params.score - 1
 
 ## 基準実装
 
-| ファイル | 役割 |
-| --- | --- |
-| `src/pages/goals/utils/goalRecordFilter.ts` | 目標からフィルターへの変換と遷移可否判定 |
-| `src/pages/goals/utils/goalRecordFilter.test.ts` | 属性変換、未達成条件、遷移可否の単体テスト |
-| `src/pages/goals/GoalsList/components/card/GoalCard.tsx` | 操作可能な目標タイトルの表示 |
-| `src/pages/goals/GoalsList/GoalsList.tsx` | 通常レコードへの遷移 |
-| `src/pages/goals/GoalsList/goalsListNavigation.ts` | フィルター保存と遷移先パスの生成 |
-| `src/repositories/viewSettingsRepository.ts` | 通常レコードフィルターの IndexedDB 保存 |
-| `src/utils/userProfileRoute.ts` | 通常レコード画面のパス生成 |
+| ファイル                                                 | 役割                                       |
+| -------------------------------------------------------- | ------------------------------------------ |
+| `src/pages/goals/utils/goalRecordFilter.ts`              | 目標からフィルターへの変換と遷移可否判定   |
+| `src/pages/goals/utils/goalRecordFilter.test.ts`         | 属性変換、未達成条件、遷移可否の単体テスト |
+| `src/pages/goals/GoalsList/components/card/GoalCard.tsx` | 操作可能な目標タイトルの表示               |
+| `src/pages/goals/GoalsList/GoalsList.tsx`                | 通常レコードへの遷移                       |
+| `src/pages/goals/GoalsList/goalsListNavigation.ts`       | フィルター保存と遷移先パスの生成           |
+| `src/repositories/viewSettingsRepository.ts`             | 通常レコードフィルターの IndexedDB 保存    |
+| `src/utils/userProfileRoute.ts`                          | 通常レコード画面のパス生成                 |
 
 通常レコードの `FilterState` と IndexedDB 永続化の詳細は [レコードフィルター・列表示設定](./record-filter-and-columns.md) を参照してください。

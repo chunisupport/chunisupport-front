@@ -1,5 +1,5 @@
 import { Collapsible } from '@kobalte/core/collapsible'
-import Link2 from 'lucide-solid/icons/link-2'
+import Link2 from 'lucide-solid/icons/link-horizontal'
 import ShieldCheck from 'lucide-solid/icons/shield-check'
 import Trophy from 'lucide-solid/icons/trophy'
 import type { Component } from 'solid-js'

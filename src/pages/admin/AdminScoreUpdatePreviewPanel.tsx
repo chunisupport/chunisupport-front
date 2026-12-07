@@ -179,6 +179,7 @@ const AdminScoreUpdatePreviewPanel = () => (
           <section
             aria-labelledby={`score-update-preview-${layout.id}`}
             class="overflow-x-auto focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-inset"
+            // biome-ignore lint/a11y/noNoninteractiveTabindex: 横スクロール領域をキーボードで操作できるようにする
             tabindex={0}
           >
             <div
