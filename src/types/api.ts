@@ -74,6 +74,20 @@ export interface UpdateChartConstantResearchSettingRequest {
   enabled: boolean
 }
 
+/** 楽曲バッチの定期実行設定 */
+export interface SongBatchScheduleSettingDTO {
+  /** cron などからの定期実行（通常実行・リリース日補完）を停止している場合は true */
+  paused: boolean
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 楽曲バッチの定期実行設定の更新内容 */
+export interface UpdateSongBatchScheduleSettingRequest {
+  /** 定期実行を停止する場合は true */
+  paused: boolean
+}
+
 /** バッチジョブの起動元 */
 export type BatchJobTrigger = 'CLI' | 'ADMIN'
 

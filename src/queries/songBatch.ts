@@ -1,11 +1,12 @@
 import { queryOptions } from '@tanstack/solid-query'
-import { fetchSongBatchJobs } from '../api/songBatch'
+import { fetchSongBatchJobs, fetchSongBatchScheduleSetting } from '../api/songBatch'
 import { BATCH_JOB_RUNNING_POLL_INTERVAL_MS } from '../constants/batchJob'
 import { findRunningBatchJob } from '../utils/batchJob'
 
 /** 楽曲バッチqueryのkey factory。 */
 export const songBatchQueryKeys = {
   jobs: ['song-batch', 'jobs'] as const,
+  schedule: ['song-batch', 'schedule'] as const,
 }
 
 /**
@@ -22,4 +23,15 @@ export const songBatchJobsQueryOptions = () =>
       findRunningBatchJob(query.state.data ?? []) === null
         ? false
         : BATCH_JOB_RUNNING_POLL_INTERVAL_MS,
+  })
+
+/**
+ * 楽曲バッチの定期実行設定のquery optionsを生成する。
+ *
+ * @returns 定期実行設定用query options。
+ */
+export const songBatchScheduleSettingQueryOptions = () =>
+  queryOptions({
+    queryKey: songBatchQueryKeys.schedule,
+    queryFn: ({ signal }) => fetchSongBatchScheduleSetting(signal),
   })
