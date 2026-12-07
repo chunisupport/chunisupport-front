@@ -1,6 +1,6 @@
 import { A, type NavigateOptions, useLocation, useNavigate } from '@solidjs/router'
-import History from 'lucide-solid/icons/history'
 import ImageOff from 'lucide-solid/icons/image-off'
+import History from 'lucide-solid/icons/rotate-ccw-clock'
 import type { Accessor, Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, lazy, on, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'

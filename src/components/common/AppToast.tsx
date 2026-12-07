@@ -1,6 +1,6 @@
 import { Toast, toaster } from '@kobalte/core/toast'
-import CircleAlert from 'lucide-solid/icons/circle-alert'
 import CheckCircle from 'lucide-solid/icons/circle-check-big'
+import CircleAlert from 'lucide-solid/icons/circle-exclamation-point'
 import Info from 'lucide-solid/icons/info'
 import X from 'lucide-solid/icons/x'
 import { type JSX, Show } from 'solid-js'

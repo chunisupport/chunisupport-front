@@ -445,12 +445,11 @@ Apache License
 
 -----------
 
-The following npm packages may be included in this product:
+The following npm package may be included in this product:
 
- - @internationalized/date@3.12.2
- - @internationalized/number@3.6.7
+ - @internationalized/number@3.6.10
 
-These packages each contain the following license:
+This package contains the following license:
 
 Apache License
                            Version 2.0, January 2004
@@ -1078,7 +1077,7 @@ Apache License
 
 The following npm package may be included in this product:
 
- - @swc/helpers@0.5.23
+ - @swc/helpers@0.5.24
 
 This package contains the following license:
 
@@ -1288,7 +1287,7 @@ limitations under the License.
 
 The following npm package may be included in this product:
 
- - @types/node@26.0.1
+ - @types/node@26.6.11
 
 This package contains the following license:
 
@@ -1318,7 +1317,7 @@ MIT License
 
 The following npm package may be included in this product:
 
- - dexie@4.4.4
+ - dexie@4.4.7
 
 This package contains the following license:
 
@@ -1546,51 +1545,51 @@ limitations under the License.
 
 The following npm packages may be included in this product:
 
- - @firebase/ai@2.13.1
- - @firebase/analytics-compat@0.2.28
- - @firebase/analytics-types@0.8.4
- - @firebase/analytics@0.10.22
- - @firebase/app-check-compat@0.4.5
- - @firebase/app-check-interop-types@0.3.4
- - @firebase/app-check-types@0.5.4
- - @firebase/app-check@0.12.0
- - @firebase/app-compat@0.5.14
- - @firebase/app-types@0.9.5
- - @firebase/app@0.15.0
- - @firebase/auth-compat@0.6.8
- - @firebase/auth-interop-types@0.2.5
- - @firebase/auth-types@0.13.1
- - @firebase/auth@1.13.3
- - @firebase/component@0.7.3
- - @firebase/data-connect@0.7.1
- - @firebase/database-compat@2.1.4
- - @firebase/database-types@1.0.20
- - @firebase/database@1.1.3
- - @firebase/firestore-compat@0.4.11
- - @firebase/firestore-types@3.0.4
- - @firebase/firestore@4.16.0
- - @firebase/functions-compat@0.4.5
- - @firebase/functions-types@0.6.4
- - @firebase/functions@0.13.5
- - @firebase/installations-compat@0.2.22
- - @firebase/installations-types@0.5.4
- - @firebase/installations@0.6.22
- - @firebase/logger@0.5.1
- - @firebase/messaging-compat@0.2.27
- - @firebase/messaging-interop-types@0.2.5
- - @firebase/messaging@0.13.0
- - @firebase/performance-compat@0.2.25
- - @firebase/performance-types@0.2.4
- - @firebase/performance@0.7.12
- - @firebase/remote-config-compat@0.2.26
- - @firebase/remote-config-types@0.5.1
- - @firebase/remote-config@0.8.5
- - @firebase/storage-compat@0.4.3
- - @firebase/storage-types@0.8.4
- - @firebase/storage@0.14.3
- - @firebase/util@1.15.1
- - @firebase/webchannel-wrapper@1.0.6
- - firebase@12.15.0
+ - @firebase/ai@2.16.0
+ - @firebase/analytics-compat@0.2.31
+ - @firebase/analytics-types@0.8.5
+ - @firebase/analytics@0.10.25
+ - @firebase/app-check-compat@0.4.7
+ - @firebase/app-check-interop-types@0.3.5
+ - @firebase/app-check-types@0.5.5
+ - @firebase/app-check@0.13.1
+ - @firebase/app-compat@0.5.18
+ - @firebase/app-types@0.9.6
+ - @firebase/app@0.16.2
+ - @firebase/auth-compat@0.6.11
+ - @firebase/auth-interop-types@0.2.6
+ - @firebase/auth-types@0.13.2
+ - @firebase/auth@1.13.6
+ - @firebase/component@0.7.5
+ - @firebase/data-connect@0.7.4
+ - @firebase/database-compat@2.1.7
+ - @firebase/database-types@1.0.22
+ - @firebase/database@1.1.5
+ - @firebase/firestore-compat@0.4.14
+ - @firebase/firestore-types@3.0.5
+ - @firebase/firestore@4.17.2
+ - @firebase/functions-compat@0.5.0
+ - @firebase/functions-types@0.6.5
+ - @firebase/functions@0.14.0
+ - @firebase/installations-compat@0.2.24
+ - @firebase/installations-types@0.5.5
+ - @firebase/installations@0.6.24
+ - @firebase/logger@0.5.2
+ - @firebase/messaging-compat@0.2.30
+ - @firebase/messaging-interop-types@0.2.6
+ - @firebase/messaging@0.13.3
+ - @firebase/performance-compat@0.2.27
+ - @firebase/performance-types@0.2.5
+ - @firebase/performance@0.7.14
+ - @firebase/remote-config-compat@0.2.29
+ - @firebase/remote-config-types@0.5.2
+ - @firebase/remote-config@0.9.2
+ - @firebase/storage-compat@0.4.5
+ - @firebase/storage-types@0.8.5
+ - @firebase/storage@0.14.5
+ - @firebase/util@1.15.3
+ - @firebase/webchannel-wrapper@1.0.7
+ - firebase@12.19.0
 
 These packages each contain the following license:
 
@@ -1823,7 +1822,7 @@ The following npm packages may be included in this product:
  - @protobufjs/float@1.0.2
  - @protobufjs/path@1.1.2
  - @protobufjs/pool@1.1.0
- - @protobufjs/utf8@1.1.1
+ - @protobufjs/utf8@1.1.2
 
 These packages each contain the following license:
 
@@ -1858,7 +1857,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The following npm package may be included in this product:
 
- - csstype@3.2.3
+ - csstype@3.2.4
 
 This package contains the following license:
 
@@ -1886,7 +1885,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - tslib@2.8.1
+ - tslib@2.9.1
 
 This package contains the following license:
 
@@ -2055,7 +2054,7 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm package may be included in this product:
 
- - lucide-solid@1.21.0
+ - lucide-solid@1.88.0
 
 This package contains the following license:
 
@@ -2137,7 +2136,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 The following npm package may be included in this product:
 
- - solid-js@1.9.15
+ - solid-js@1.9.20
 
 This package contains the following license:
 
@@ -2167,7 +2166,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - @solidjs/router@0.16.1
+ - @solidjs/router@0.16.3
 
 This package contains the following license:
 
@@ -2226,16 +2225,16 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm packages may be included in this product:
 
- - @solid-primitives/event-listener@2.4.5
+ - @solid-primitives/event-listener@2.4.8
  - @solid-primitives/keyed@1.5.3
  - @solid-primitives/map@0.4.13
- - @solid-primitives/media@2.3.5
- - @solid-primitives/props@3.2.3
- - @solid-primitives/refs@1.1.3
- - @solid-primitives/resize-observer@2.1.5
- - @solid-primitives/rootless@1.5.3
- - @solid-primitives/static-store@0.1.3
- - @solid-primitives/trigger@1.2.3
+ - @solid-primitives/media@2.3.8
+ - @solid-primitives/props@3.2.6
+ - @solid-primitives/refs@1.1.6
+ - @solid-primitives/resize-observer@2.2.2
+ - @solid-primitives/rootless@1.5.6
+ - @solid-primitives/static-store@0.1.6
+ - @solid-primitives/trigger@1.2.6
 
 These packages each contain the following license:
 
@@ -2265,7 +2264,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - @solid-primitives/utils@6.4.0
+ - @solid-primitives/utils@6.4.3
 
 This package contains the following license:
 
@@ -2325,9 +2324,9 @@ SOFTWARE.
 
 The following npm packages may be included in this product:
 
- - @floating-ui/core@1.7.5
- - @floating-ui/dom@1.7.6
- - @floating-ui/utils@0.2.11
+ - @floating-ui/core@1.8.0
+ - @floating-ui/dom@1.8.0
+ - @floating-ui/utils@0.2.12
 
 These packages each contain the following license:
 
@@ -2356,10 +2355,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm packages may be included in this product:
 
- - @tanstack/query-core@5.102.8
- - @tanstack/solid-query@5.102.8
- - @tanstack/solid-virtual@3.13.30
- - @tanstack/virtual-core@3.17.2
+ - @tanstack/query-core@5.108.5
+ - @tanstack/solid-query@5.108.5
+ - @tanstack/solid-virtual@3.13.59
+ - @tanstack/virtual-core@3.19.17
 
 These packages each contain the following license:
 
@@ -2389,7 +2388,7 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - @kobalte/utils@0.9.1
+ - @kobalte/utils@0.9.3
 
 This package contains the following license:
 
@@ -2419,13 +2418,13 @@ SOFTWARE.
 
 The following npm package may be included in this product:
 
- - re2js@0.4.3
+ - re2js@2.10.0
 
 This package contains the following license:
 
 MIT License
 
-Copyright (c) 2023 Alexey Vasiliev
+Copyright (c) 2023 Oleksii Vasyliev
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -2447,13 +2446,11 @@ SOFTWARE.
 
 -----------
 
-The following npm packages may be included in this product:
+The following npm package may be included in this product:
 
  - @corvu/utils@0.4.2
- - solid-presence@0.1.8
- - solid-prevent-scroll@0.1.10
 
-These packages each contain the following license:
+This package contains the following license:
 
 MIT License
 
@@ -2479,9 +2476,40 @@ SOFTWARE.
 
 -----------
 
+The following npm packages may be included in this product:
+
+ - solid-presence@0.2.0
+ - solid-prevent-scroll@0.1.11
+
+These packages each contain the following license:
+
+MIT License
+
+Copyright (c) 2023-2025 Jasmin Noetzli
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-----------
+
 The following npm package may be included in this product:
 
- - @kobalte/core@0.13.11
+ - @kobalte/core@0.13.15
 
 This package contains the following license:
 
@@ -2745,7 +2773,7 @@ This codebase contains a modified portion of code from the TC39 Temporal proposa
 
 The following npm package may be included in this product:
 
- - @zumer/snapdom@3.3.4
+ - @zumer/snapdom@3.9.0
 
 This package contains the following license:
 
@@ -2793,7 +2821,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 The following npm package may be included in this product:
 
- - undici-types@8.3.0
+ - undici-types@8.9.0
 
 This package contains the following license:
 
@@ -2863,7 +2891,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 The following npm package may be included in this product:
 
- - tailwindcss@4.3.1
+ - tailwindcss@4.3.5
 
 This package contains the following license:
 
@@ -2923,8 +2951,8 @@ THE SOFTWARE.
 
 The following npm packages may be included in this product:
 
- - seroval-plugins@1.6.8
- - seroval@1.7.5
+ - seroval-plugins@1.8.1
+ - seroval@1.8.5
 
 These packages each contain the following license:
 
@@ -2971,7 +2999,7 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 The following npm package may be included in this product:
 
- - chart.js@4.5.1
+ - chart.js@4.6.2
 
 This package contains the following license:
 
@@ -2989,7 +3017,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 The following npm package may be included in this product:
 
- - @kurkle/color@0.3.4
+ - @kurkle/color@0.6.6
 
 This package contains the following license:
 

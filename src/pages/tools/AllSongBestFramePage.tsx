@@ -1,6 +1,6 @@
 import { createQuery } from '@tanstack/solid-query'
 import ListOrdered from 'lucide-solid/icons/list-ordered'
-import TriangleAlert from 'lucide-solid/icons/triangle-alert'
+import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import type { Component } from 'solid-js'
 import { createMemo, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
