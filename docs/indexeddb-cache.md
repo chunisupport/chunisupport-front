@@ -48,9 +48,9 @@ Dexie への依存は `src/lib/db/` と `src/repositories/` に閉じ込めま�
 
 API 側にはキャッシュ判定用の `updated-at` エンドポイントが存在します。
 
-| 用途 | エンドポイント | レスポンス |
-| ---- | -------------- | ---------- |
-| 楽曲更新判定 | `GET /internal/songs/updated-at` | `{ updated_at: string \| null, revision: number }` |
+| 用途             | エンドポイント                              | レスポンス                                               |
+| ---------------- | ------------------------------------------- | -------------------------------------------------------- |
+| 楽曲更新判定     | `GET /internal/songs/updated-at`            | `{ updated_at: string \| null, revision: number }`       |
 | ユーザー更新判定 | `GET /internal/users/{username}/updated-at` | `{ updated_at: string \| null, stats_revision: number }` |
 
 `GET /internal/songs/updated-at` は `songs`, `charts`, `worldsend_charts` の `updated_at` 最大値と、楽曲データの変更世代 `revision` を返します。通常楽曲と WORLD'S END 楽曲の共通更新判定には `revision` を使います。`updated_at` は秒精度のため同じ秒内の変更を取りこぼすので、キャッシュ判定には使いません。`revision` は一致・不一致だけを比較し、大小は比較しません（API 側の DB 再構築などで小さくなる場合があります）。
@@ -61,14 +61,14 @@ API 側にはキャッシュ判定用の `updated-at` エンドポイントが�
 
 ## キャッシュ対象と保存粒度
 
-| 対象 | 保存粒度 | 更新判定 |
-| ---- | -------- | -------- |
-| 通常楽曲一覧 | 1曲単位（`id -> SongDTO`） | `songsRevision` |
-| WORLD'S END 楽曲一覧 | 1曲単位（`id -> WorldsendSongDTO`） | `songsRevision` |
-| コース一覧 | 1コース単位 | `coursesUpdatedAt` |
-| ログインユーザー本人のレーティング | `UserRatingDTO` 丸ごと | `userUpdatedAt` + `songsRevision` + `statsRevision` |
-| ログインユーザー本人の通常/WORLD'S ENDレコード | 1曲単位 | `userUpdatedAt` + `songsRevision` + `statsRevision` |
-| ログインユーザー本人のコースレコード | 1コース単位 | `userUpdatedAt` + `statsRevision` |
+| 対象                                           | 保存粒度                            | 更新判定                                            |
+| ---------------------------------------------- | ----------------------------------- | --------------------------------------------------- |
+| 通常楽曲一覧                                   | 1曲単位（`id -> SongDTO`）          | `songsRevision`                                     |
+| WORLD'S END 楽曲一覧                           | 1曲単位（`id -> WorldsendSongDTO`） | `songsRevision`                                     |
+| コース一覧                                     | 1コース単位                         | `coursesUpdatedAt`                                  |
+| ログインユーザー本人のレーティング             | `UserRatingDTO` 丸ごと              | `userUpdatedAt` + `songsRevision` + `statsRevision` |
+| ログインユーザー本人の通常/WORLD'S ENDレコード | 1曲単位                             | `userUpdatedAt` + `songsRevision` + `statsRevision` |
+| ログインユーザー本人のコースレコード           | 1コース単位                         | `userUpdatedAt` + `statsRevision`                   |
 
 全件レコード API のレスポンスは `saveCachedUserRecord` で曲単位へ分割して `userSongRecords` に保存します。全件取得時は、メタデータと曲単位キャッシュが一致していれば `UserRecordDTO` を復元します。曲詳細画面では同じ `userSongRecords` から対象曲だけを取得できます。
 
@@ -84,17 +84,17 @@ ChuniSupportCache
 
 ### ストア一覧
 
-| ストア名 | 主キー | 役割 |
-| -------- | ------ | ---- |
-| `cacheMetadata` | `key` | キャッシュ種別ごとの更新日時・schemaVersionを保存する |
-| `songs` | `id` | 通常楽曲を1曲単位で保存する |
-| `worldsendSongs` | `id` | WORLD'S END楽曲を1曲単位で保存する |
-| `courses` | `id` | コースを1件単位で保存する |
-| `userSongRecords` | `key` | 通常/WORLD'S ENDのユーザーレコードを曲単位で保存する |
-| `userCourseRecords` | `key` | ユーザーのコースレコードをコース単位で保存する |
-| `userApiResponses` | `key` | ログインユーザー本人のレーティングレスポンスを保存する |
-| `viewSettings` | `key` | フィルター・列表示設定を保存する |
-| `friendRequestNotificationStates` | `key` | フレンド申請通知の取得状態を保存する |
+| ストア名                          | 主キー | 役割                                                   |
+| --------------------------------- | ------ | ------------------------------------------------------ |
+| `cacheMetadata`                   | `key`  | キャッシュ種別ごとの更新日時・schemaVersionを保存する  |
+| `songs`                           | `id`   | 通常楽曲を1曲単位で保存する                            |
+| `worldsendSongs`                  | `id`   | WORLD'S END楽曲を1曲単位で保存する                     |
+| `courses`                         | `id`   | コースを1件単位で保存する                              |
+| `userSongRecords`                 | `key`  | 通常/WORLD'S ENDのユーザーレコードを曲単位で保存する   |
+| `userCourseRecords`               | `key`  | ユーザーのコースレコードをコース単位で保存する         |
+| `userApiResponses`                | `key`  | ログインユーザー本人のレーティングレスポンスを保存する |
+| `viewSettings`                    | `key`  | フィルター・列表示設定を保存する                       |
+| `friendRequestNotificationStates` | `key`  | フレンド申請通知の取得状態を保存する                   |
 
 ### TypeScript 型
 

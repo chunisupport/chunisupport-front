@@ -8,11 +8,11 @@ API からのフラグ取得、ユーザー単位・割合での公開、実行�
 
 必須の公開環境変数 `PUBLIC_APP_ENV` に、次のいずれかを指定します。大文字・小文字を区別し、前後の空白も許可しません。
 
-| 値 | 用途 |
-| --- | --- |
-| `develop` | 開発環境 |
-| `staging` | ステージング環境 |
-| `production` | 本番環境 |
+| 値           | 用途             |
+| ------------ | ---------------- |
+| `develop`    | 開発環境         |
+| `staging`    | ステージング環境 |
+| `production` | 本番環境         |
 
 ローカルでは `.env.example` を参考に、gitignore 対象の `.env` に以下を設定してください。
 
@@ -43,12 +43,12 @@ export const FEATURE_FLAG_DEFINITIONS = {
 
 実装は次の責務に分離しています。
 
-| ファイル | 責務 |
-| --- | --- |
-| `src/constants/featureFlags.ts` | 運用環境・型・フラグ定義 |
-| `src/utils/featureFlag.ts` | 環境名の検証、有効な機能名の集合を返す純粋関数 |
-| `src/lib/featureFlags.ts` | 公開環境変数の取得・検証、アプリ用の一度だけの解決 |
-| `src/lib/authProviders.ts` | 認証プロバイダの定義の `featureFlag` で絞った、画面に表示する一覧（`isFeatureEnabled` を使うため画面側に置く） |
+| ファイル                        | 責務                                                                                                           |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `src/constants/featureFlags.ts` | 運用環境・型・フラグ定義                                                                                       |
+| `src/utils/featureFlag.ts`      | 環境名の検証、有効な機能名の集合を返す純粋関数                                                                 |
+| `src/lib/featureFlags.ts`       | 公開環境変数の取得・検証、アプリ用の一度だけの解決                                                             |
+| `src/lib/authProviders.ts`      | 認証プロバイダの定義の `featureFlag` で絞った、画面に表示する一覧（`isFeatureEnabled` を使うため画面側に置く） |
 
 画面からは `src/lib/featureFlags.ts` の `APP_ENVIRONMENT` / `isFeatureEnabled` を利用します。環境は実行中に変わらないため、Signal や Primitive / store は使いません。
 
@@ -58,10 +58,10 @@ export const FEATURE_FLAG_DEFINITIONS = {
 
 フラグごとの環境変数はありません。有効かどうかは、次の定義とビルド時の `PUBLIC_APP_ENV` の組み合わせで決まります。`true` の環境だけが有効です。
 
-| 名前 | develop | staging | production | 無効なとき |
-| --- | --- | --- | --- | --- |
-| `x_login` | 有効 | 有効 | 無効 | X でのログイン導線と @ID の取得を出さない。詳細は [ログイン方法](authentication.md)。 |
-| `profile_comment` | 有効 | 有効 | 無効（`false`） | プロフィールのコメント表示と編集 UI を出さない。コメントの取得（`GET /internal/users/:username/comment`）と保存（`PUT /internal/me/comment`）も呼ばない。 |
+| 名前              | develop | staging | production      | 無効なとき                                                                                                                                                |
+| ----------------- | ------- | ------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `x_login`         | 有効    | 有効    | 無効            | X でのログイン導線と @ID の取得を出さない。詳細は [ログイン方法](authentication.md)。                                                                     |
+| `profile_comment` | 有効    | 有効    | 無効（`false`） | プロフィールのコメント表示と編集 UI を出さない。コメントの取得（`GET /internal/users/:username/comment`）と保存（`PUT /internal/me/comment`）も呼ばない。 |
 
 `profile_comment` は、API の `feature-flag.yml` に同じ機能を足すときの snake_case 名に揃えています。フロントは API からフラグ一覧を受け取らず、この定義だけで判定します。
 

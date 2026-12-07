@@ -44,6 +44,8 @@ const fakeWindow = {
   removeEventListener() {},
   requestAnimationFrame: (callback) => setTimeout(callback, 0),
   cancelAnimationFrame: (id) => clearTimeout(id),
+  setTimeout,
+  clearTimeout,
   performance: { now: () => Date.now() },
 }
 const fakeDocument = {
