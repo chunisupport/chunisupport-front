@@ -1,5 +1,6 @@
 import type { AppTabOption } from '../../components/common/AppTabs'
 import type { BatchJobStatus, BatchJobTrigger, SongBatchMode } from '../../types/api'
+import type { AdminSettingSwitchCopy } from './AdminSettingSwitchPanel'
 import type { AdminBatchTabValue } from './adminBatchTab'
 
 /** バッチ管理画面のタブ選択肢 */
@@ -145,3 +146,35 @@ export const PLAYER_DATA_BATCH_COPY: SimpleBatchCopy = {
     '最新の楽曲・譜面データで全プレイヤーのレーティングとOVER POWERを再計算します。統計のレーティング帯へ反映するには、完了後に譜面統計バッチを実行してください。',
   confirmButton: '再計算する',
 }
+
+/** 楽曲バッチの定期実行の停止パネルに表示する文言 */
+export const SONG_BATCH_SCHEDULE_COPY = {
+  heading: '定期実行の停止',
+  description:
+    'オンの間は、cron などから起動した通常実行とリリース日補完を行いません。大型アップデートと管理画面からの実行は止まりません。',
+  switchLabel: '楽曲バッチの定期実行を停止する',
+  on: '停止中',
+  off: '定期実行中',
+  loading: '定期実行の設定を確認しています',
+  loadFailed: '定期実行の設定を取得できませんでした。',
+  retryButton: '再取得',
+  updatedAt: '最終更新 (JST)',
+  cancelButton: 'キャンセル',
+  submitting: '処理中...',
+  onConfirm: {
+    title: '定期実行を停止しますか？',
+    description:
+      '次に cron などから起動したときから、通常実行とリリース日補完を行いません。スプレッドシートを切り替えたら再開してください。',
+    confirmButton: '停止する',
+    success: '楽曲バッチの定期実行を停止しました。',
+    failure: '定期実行の停止に失敗しました。',
+  },
+  offConfirm: {
+    title: '定期実行を再開しますか？',
+    description:
+      '次に cron などから起動したときから、通常実行とリリース日補完を行います。mainframe のスプレッドシートが切り替わっていることを確認してください。',
+    confirmButton: '再開する',
+    success: '楽曲バッチの定期実行を再開しました。',
+    failure: '定期実行の再開に失敗しました。',
+  },
+} as const satisfies AdminSettingSwitchCopy

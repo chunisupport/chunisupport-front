@@ -33,6 +33,7 @@ import {
   BatchJobHistory,
   BatchJobRunButton,
 } from './AdminBatchJob'
+import AdminSongBatchSchedulePanel from './AdminSongBatchSchedulePanel'
 import {
   BATCH_JOB_COPY,
   formatSongBatchConfirmLabel,
@@ -173,6 +174,7 @@ const AdminSongBatchPanel = (): JSX.Element => {
 
   return (
     <div class="flex flex-col gap-4">
+      <AdminSongBatchSchedulePanel />
       <form
         class="rounded-lg border border-border bg-surface p-4 sm:p-5"
         aria-labelledby="song-batch-run-heading"
