@@ -6,6 +6,7 @@ import type { AdminBatchTabValue } from './adminBatchTab'
 export const ADMIN_BATCH_TAB_OPTIONS: readonly AppTabOption<AdminBatchTabValue>[] = [
   { value: 'song', label: '楽曲バッチ' },
   { value: 'chartStats', label: '譜面統計バッチ' },
+  { value: 'playerData', label: '再計算バッチ' },
 ]
 
 /** 各バッチの実行フォームと実行履歴で共通して表示する文言 */
@@ -111,12 +112,36 @@ export const SONG_BATCH_CONFIRMATION_COPY: Record<
   },
 }
 
+/** 実行条件を持たないバッチのタブに表示する文言 */
+export type SimpleBatchCopy = {
+  /** 開始できたときのトースト */
+  readonly startSuccess: string
+  /** 開始できなかったときのエラー */
+  readonly startFailure: string
+  /** 確認ダイアログの見出し */
+  readonly confirmTitle: string
+  /** 確認ダイアログで操作の影響を示す文言 */
+  readonly confirmDescription: string
+  /** 確認ダイアログの確定ボタン */
+  readonly confirmButton: string
+}
+
 /** 譜面統計バッチタブに表示する文言 */
-export const CHART_STATS_BATCH_COPY = {
+export const CHART_STATS_BATCH_COPY: SimpleBatchCopy = {
   startSuccess: '譜面統計バッチを開始しました。',
   startFailure: '譜面統計バッチを開始できませんでした。',
   confirmTitle: '譜面統計を再集計しますか？',
   confirmDescription:
     '全プレイヤーの記録から譜面統計とベスト枠採用率を再集計します。公開用の統計JSONは次回の定期更新で反映されます。',
   confirmButton: '再集計する',
-} as const
+}
+
+/** プレイヤーデータ再計算バッチタブに表示する文言 */
+export const PLAYER_DATA_BATCH_COPY: SimpleBatchCopy = {
+  startSuccess: 'プレイヤーデータ再計算バッチを開始しました。',
+  startFailure: 'プレイヤーデータ再計算バッチを開始できませんでした。',
+  confirmTitle: '全プレイヤーを再計算しますか？',
+  confirmDescription:
+    '最新の楽曲・譜面データで全プレイヤーのレーティングとOVER POWERを再計算します。統計のレーティング帯へ反映するには、完了後に譜面統計バッチを実行してください。',
+  confirmButton: '再計算する',
+}

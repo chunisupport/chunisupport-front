@@ -142,6 +142,15 @@ export interface ChartStatsBatchJobListDTO {
   jobs: ChartStatsBatchJobDTO[]
 }
 
+/** プレイヤーデータ再計算バッチジョブの状態。形式は譜面統計バッチと同じ */
+export type PlayerDataBatchJobDTO = ChartStatsBatchJobDTO
+
+/** GET /internal/admin/player-data-batch/jobs が返す実行履歴 */
+export interface PlayerDataBatchJobListDTO {
+  /** 開始日時の新しい順に並んだジョブ */
+  jobs: PlayerDataBatchJobDTO[]
+}
+
 /** APIが返すエラーコード */
 export type ErrorCode =
   // 汎用
@@ -257,6 +266,10 @@ export type ErrorCode =
   | 'chart_stats_batch_already_running'
   | 'chart_stats_batch_job_not_found'
   | 'invalid_chart_stats_batch_job_id'
+  // プレイヤーデータ再計算バッチ
+  | 'player_data_batch_already_running'
+  | 'player_data_batch_job_not_found'
+  | 'invalid_player_data_batch_job_id'
   // その他
   | 'not_found'
   | 'method_not_allowed'
@@ -367,6 +380,10 @@ export const errorMessages: Record<ErrorCode, string> = {
   chart_stats_batch_already_running: '譜面統計バッチが実行中です。終了してから再度実行してください',
   chart_stats_batch_job_not_found: '対象の譜面統計バッチジョブが見つかりません',
   invalid_chart_stats_batch_job_id: '譜面統計バッチジョブのIDが不正です',
+  player_data_batch_already_running:
+    'プレイヤーデータ再計算バッチが実行中です。終了してから再度実行してください',
+  player_data_batch_job_not_found: '対象のプレイヤーデータ再計算バッチジョブが見つかりません',
+  invalid_player_data_batch_job_id: 'プレイヤーデータ再計算バッチジョブのIDが不正です',
   not_found: 'リソースが見つかりません',
   method_not_allowed: '許可されていない操作です',
   unsupported_media_type: 'サポートされていないメディアタイプです',
