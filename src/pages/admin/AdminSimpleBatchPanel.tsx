@@ -1,29 +1,40 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/solid-query'
+import { type UseQueryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/solid-query'
 import type { JSX } from 'solid-js'
 import { createMemo, createSignal, Show } from 'solid-js'
-import { startChartStatsBatchJob } from '../../api/chartStatsBatch'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { showSuccessToast } from '../../components/common/AppToast'
-import {
-  chartStatsBatchJobsQueryOptions,
-  chartStatsBatchQueryKeys,
-} from '../../queries/chartStatsBatch'
+import type { BatchJobDTO } from '../../types/api'
 import { findRunningBatchJob } from '../../utils/batchJob'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { BatchJobCard, BatchJobHistory, BatchJobRunButton } from './AdminBatchJob'
-import { BATCH_JOB_COPY, CHART_STATS_BATCH_COPY } from './adminBatch.constants'
+import { BATCH_JOB_COPY, type SimpleBatchCopy } from './adminBatch.constants'
+
+type AdminSimpleBatchPanelProps<TJob extends BatchJobDTO, TKey extends readonly unknown[]> = {
+  /** 見出しのidに使う接頭辞。タブごとに一意にする */
+  idPrefix: string
+  /** 実行履歴のquery options */
+  jobsQueryOptions: UseQueryOptions<TJob[], Error, TJob[], TKey>
+  /** ジョブの開始を要求する */
+  startJob: () => Promise<TJob>
+  /** タブに表示する文言 */
+  copy: SimpleBatchCopy
+}
 
 /**
- * バッチ管理画面の譜面統計バッチタブ。譜面統計の再集計を実行し、実行履歴を確認する。
+ * バッチ管理画面のうち、実行条件を持たないバッチのタブ。確認のうえバッチを実行し、実行履歴を確認する。
+ * 譜面統計バッチと再計算バッチは実行条件も履歴の形式も同じため、取得先と文言だけを差し替えて使う。
  *
+ * @param props - 見出しidの接頭辞、実行履歴のquery options、開始要求、文言。
  * @returns 実行ボタン、確認ダイアログ、実行履歴。
  */
-const AdminChartStatsBatchPanel = (): JSX.Element => {
+const AdminSimpleBatchPanel = <TJob extends BatchJobDTO, TKey extends readonly unknown[]>(
+  props: AdminSimpleBatchPanelProps<TJob, TKey>
+): JSX.Element => {
   const queryClient = useQueryClient()
-  const jobsQuery = useQuery(() => chartStatsBatchJobsQueryOptions())
+  const jobsQuery = useQuery(() => props.jobsQueryOptions())
   const startMutation = useMutation(() => ({
-    mutationFn: startChartStatsBatchJob,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: chartStatsBatchQueryKeys.jobs }),
+    mutationFn: props.startJob,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: props.jobsQueryOptions().queryKey }),
   }))
 
   const [confirmationOpen, setConfirmationOpen] = createSignal(false)
@@ -58,9 +69,9 @@ const AdminChartStatsBatchPanel = (): JSX.Element => {
     if (startMutation.isPending) return
 
     startMutation.mutate(undefined, {
-      onSuccess: () => showSuccessToast(CHART_STATS_BATCH_COPY.startSuccess),
+      onSuccess: () => showSuccessToast(props.copy.startSuccess),
       onError: (error) =>
-        setActionError(toUserFriendlyErrorMessage(error, CHART_STATS_BATCH_COPY.startFailure)),
+        setActionError(toUserFriendlyErrorMessage(error, props.copy.startFailure)),
       onSettled: () => setConfirmationOpen(false),
     })
   }
@@ -69,12 +80,12 @@ const AdminChartStatsBatchPanel = (): JSX.Element => {
     <div class="flex flex-col gap-4">
       <form
         class="rounded-lg border border-border bg-surface p-4 sm:p-5"
-        aria-labelledby="chart-stats-batch-run-heading"
+        aria-labelledby={`${props.idPrefix}-run-heading`}
         aria-busy={startMutation.isPending}
         onSubmit={handleSubmit}
       >
         <div class="flex items-center justify-between gap-3">
-          <h2 id="chart-stats-batch-run-heading" class="text-sm font-medium text-text-muted">
+          <h2 id={`${props.idPrefix}-run-heading`} class="text-sm font-medium text-text-muted">
             {BATCH_JOB_COPY.runSection}
           </h2>
           <BatchJobRunButton
@@ -92,7 +103,7 @@ const AdminChartStatsBatchPanel = (): JSX.Element => {
       </form>
 
       <BatchJobHistory
-        headingId="chart-stats-batch-history-heading"
+        headingId={`${props.idPrefix}-history-heading`}
         query={jobsQuery}
         renderJob={(job) => <BatchJobCard job={job} />}
       />
@@ -100,11 +111,11 @@ const AdminChartStatsBatchPanel = (): JSX.Element => {
       <AppConfirmDialog
         open={confirmationOpen()}
         onOpenChange={setConfirmationOpen}
-        title={CHART_STATS_BATCH_COPY.confirmTitle}
-        description={CHART_STATS_BATCH_COPY.confirmDescription}
+        title={props.copy.confirmTitle}
+        description={props.copy.confirmDescription}
         cancelLabel={BATCH_JOB_COPY.cancelButton}
         confirmLabel={
-          startMutation.isPending ? BATCH_JOB_COPY.submitting : CHART_STATS_BATCH_COPY.confirmButton
+          startMutation.isPending ? BATCH_JOB_COPY.submitting : props.copy.confirmButton
         }
         confirmVariant="primary"
         pending={startMutation.isPending}
@@ -114,4 +125,4 @@ const AdminChartStatsBatchPanel = (): JSX.Element => {
   )
 }
 
-export default AdminChartStatsBatchPanel
+export default AdminSimpleBatchPanel
