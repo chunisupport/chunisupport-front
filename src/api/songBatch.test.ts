@@ -72,3 +72,20 @@ test('楽曲バッチの定期実行設定の更新APIは停止状態をJSONでP
   assert.equal(calls[0]?.init?.method, 'PUT')
   assert.equal(calls[0]?.init?.body, JSON.stringify({ paused: true }))
 })
+
+test('楽曲バッチのデータソース設定の更新APIは種類をパスに含めてJSONでPUTする', async () => {
+  // Given: 更新後の設定を返すAPI。
+  const calls = installFetchRecorder(() => Response.json({ type: 'mainframe' }))
+  const { updateSongBatchDatasource } = await loadSongBatchApi()
+
+  // When: mainframe を止めて取得先を変える。
+  await updateSongBatchDatasource('mainframe', { enabled: false, location: 'sheet-id' })
+
+  // Then: データソースの種類をパスに含め、内容をJSONボディとして送信する。
+  assert.equal(
+    String(calls[0]?.input),
+    'http://localhost:3000/internal/admin/song-batch/datasources/mainframe'
+  )
+  assert.equal(calls[0]?.init?.method, 'PUT')
+  assert.equal(calls[0]?.init?.body, JSON.stringify({ enabled: false, location: 'sheet-id' }))
+})

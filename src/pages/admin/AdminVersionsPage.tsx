@@ -22,6 +22,7 @@ import {
   formatVersionEditLabel,
   VERSION_INPUT_CONSTRAINTS,
 } from './AdminVersionsPage.constants'
+import { ADMIN_TEXT_INPUT_CLASS } from './adminPage.constants'
 
 type VersionFormMode = 'create' | 'edit'
 
@@ -42,9 +43,6 @@ type VersionDeleteDialogProps = {
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
 }
-
-const VERSION_INPUT_CLASS =
-  'w-full rounded border border-border-strong bg-surface px-3 py-2 font-sans text-base text-text outline-none transition hover:border-input-border-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60'
 
 /**
  * 編集対象からフォーム初期値を生成する。
@@ -154,7 +152,7 @@ const VersionFormDialog: Component<VersionFormDialogProps> = (props): JSX.Elemen
               required
               disabled={props.saving}
               onInput={(event) => updateField('name', event.currentTarget.value)}
-              class={VERSION_INPUT_CLASS}
+              class={ADMIN_TEXT_INPUT_CLASS}
             />
           </TextField>
 
@@ -169,7 +167,7 @@ const VersionFormDialog: Component<VersionFormDialogProps> = (props): JSX.Elemen
               required
               disabled={props.saving}
               onInput={(event) => updateField('short_name', event.currentTarget.value)}
-              class={VERSION_INPUT_CLASS}
+              class={ADMIN_TEXT_INPUT_CLASS}
             />
           </TextField>
 
@@ -185,7 +183,7 @@ const VersionFormDialog: Component<VersionFormDialogProps> = (props): JSX.Elemen
                 required
                 disabled={props.saving}
                 onInput={(event) => updateField('released_at', event.currentTarget.value)}
-                class={VERSION_INPUT_CLASS}
+                class={ADMIN_TEXT_INPUT_CLASS}
               />
             </TextField>
           </Show>
