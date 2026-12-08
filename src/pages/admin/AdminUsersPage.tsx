@@ -403,9 +403,11 @@ const AdminUsersPage = () => {
                               optionValue={(permission) => permission}
                               optionTextValue={formatAccountType}
                               value={user.account_type}
-                              onChange={(permission) =>
+                              onChange={(permission) => {
+                                // 表示中と同じ権限では保存APIを呼ばない
+                                if (permission === user.account_type) return
                                 void handlePermissionChange(user.username, permission)
-                              }
+                              }}
                               label={`${user.username}の${ADMIN_USER_LIST_COPY.permissionLabel}`}
                               labelVariant="srOnly"
                               formatLabel={formatAccountType}
