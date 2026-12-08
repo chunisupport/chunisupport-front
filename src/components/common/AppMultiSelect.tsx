@@ -81,6 +81,8 @@ export const toMultiSelectOptions = <TValue extends AppMultiSelectValue>(
 
 /**
  * 複数選択用のプルダウン式チェックリストを表示する。
+ * Kobalte は選択肢の配列が差し替わると選択中のキーを再設定し、既定では選択が同じでも onChange を呼ぶ。
+ * 再取得で選択肢が更新されるたびに変更処理が走らないよう、選択が変わった時だけ onChange を呼ぶ。
  *
  * @param props - 選択肢、選択状態、表示文言、更新ハンドラーを含む設定。
  * @returns 複数選択 Select の JSX 要素。
@@ -116,6 +118,7 @@ export const AppMultiSelect = <TValue extends AppMultiSelectValue>(
   return (
     <Select<TValue>
       multiple
+      allowDuplicateSelectionEvents={false}
       options={optionValues()}
       value={selectedOptions()}
       onChange={props.onChange}
