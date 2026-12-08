@@ -1612,11 +1612,47 @@
   }
 
   .user-honor-title--expert {
-    --honor-background: var(--honor-shine), #e4c438;
+    --honor-background:
+      var(--honor-shine),
+      linear-gradient(
+        135deg,
+        #f12929 0 15px,
+        rgb(241 41 41 / 45%) 15px 30px,
+        transparent 30px 34px,
+        rgb(241 41 41 / 45%) 34px 37px,
+        transparent 37px 100%
+      ),
+      linear-gradient(
+        315deg,
+        #f12929 0 15px,
+        rgb(241 41 41 / 45%) 15px 30px,
+        transparent 30px 34px,
+        rgb(241 41 41 / 45%) 34px 37px,
+        transparent 37px 100%
+      ),
+      #e4c438;
   }
 
   .user-honor-title--master {
-    --honor-background: var(--honor-shine), #fdf5a7;
+    --honor-background:
+      var(--honor-shine),
+      linear-gradient(
+        135deg,
+        #8e1be5 0 15px,
+        rgb(142 27 229 / 40%) 15px 30px,
+        transparent 30px 34px,
+        rgb(142 27 229 / 40%) 34px 37px,
+        transparent 37px 100%
+      ),
+      linear-gradient(
+        315deg,
+        #8e1be5 0 15px,
+        rgb(142 27 229 / 40%) 15px 30px,
+        transparent 30px 34px,
+        rgb(142 27 229 / 40%) 34px 37px,
+        transparent 37px 100%
+      ),
+      #fdf5a7;
   }
 
   .user-honor-title--ultima {
