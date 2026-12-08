@@ -741,9 +741,14 @@ const AdminDataCoveragePage = () => {
   useDocumentTitle(ADMIN_DATA_COVERAGE_COPY.pageTitle)
 
   const songsResponse = createQuery(adminDataCoverageSongsQueryOptions)
-  // queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで集計する。
-  // 再取得で表示中のタブや並び順を初期化しないよう、集計結果だけを差し替える。
+  /**
+   * 集計に使う全曲データを返す。
+   * queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで読む。
+   *
+   * @returns プロキシを解除した通常楽曲とWORLD'S END楽曲。未取得の場合は undefined。
+   */
   const songsData = () => unwrap(songsResponse.data)
+  // 再取得で表示中のタブや並び順を初期化しないよう、画面は作り直さず集計結果だけを差し替える。
   const chartConstantCoverage = createMemo(() => {
     const data = songsData()
     return data ? buildChartConstantCoverage(data.songs) : undefined
