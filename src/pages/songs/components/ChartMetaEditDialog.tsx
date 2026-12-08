@@ -1,6 +1,6 @@
 import { TextField } from '@kobalte/core/text-field'
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, Index, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, Index, on, Show } from 'solid-js'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
 import { CheckboxField } from '../../../components/common/CheckboxField'
@@ -71,13 +71,19 @@ const ChartMetaEditDialog: Component<Props> = (props) => {
     })
   )
 
-  createEffect(() => {
-    if (!props.open) return
-    const nextDrafts = buildChartDraftsFromSong(props.song)
-    setInitialDrafts(nextDrafts)
-    setDrafts(nextDrafts)
-    setValidationMessage('')
-  })
+  // 開いた時だけ初期値を同期し、開いている間の楽曲詳細の再取得で入力中の値を戻さない。
+  createEffect(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return
+        const nextDrafts = buildChartDraftsFromSong(props.song)
+        setInitialDrafts(nextDrafts)
+        setDrafts(nextDrafts)
+        setValidationMessage('')
+      }
+    )
+  )
 
   /**
    * 譜面情報編集フォームを検証して送信する。
