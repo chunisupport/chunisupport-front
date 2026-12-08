@@ -77,7 +77,7 @@ const AdminSimpleBatchPanel = <TJob extends BatchJobDTO, TKey extends readonly u
   }
 
   return (
-    <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-5">
       <form
         class="rounded-lg border border-border bg-surface p-4 sm:p-5"
         aria-labelledby={`${props.idPrefix}-run-heading`}
@@ -85,7 +85,7 @@ const AdminSimpleBatchPanel = <TJob extends BatchJobDTO, TKey extends readonly u
         onSubmit={handleSubmit}
       >
         <div class="flex items-center justify-between gap-3">
-          <h2 id={`${props.idPrefix}-run-heading`} class="text-sm font-medium text-text-muted">
+          <h2 id={`${props.idPrefix}-run-heading`} class="text-sm font-semibold text-text">
             {BATCH_JOB_COPY.runSection}
           </h2>
           <BatchJobRunButton

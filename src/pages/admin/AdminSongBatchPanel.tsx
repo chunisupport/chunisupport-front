@@ -78,8 +78,10 @@ const SongBatchJobCard = (props: { job: SongBatchJobDTO }): JSX.Element => (
     details={
       <Show when={props.job.warning_count > 0}>
         <div>
-          <dt class="font-sans text-text-muted">{SONG_BATCH_COPY.warningCount}</dt>
-          <dd class="font-medium text-warning">{props.job.warning_count}</dd>
+          <dt class="font-sans text-xs text-text-muted">{SONG_BATCH_COPY.warningCount}</dt>
+          <dd class="mt-0.5 font-medium text-warning tabular-nums">
+            {SONG_BATCH_COPY.warningCountUnit(props.job.warning_count)}
+          </dd>
         </div>
       </Show>
     }
@@ -174,16 +176,14 @@ const AdminSongBatchPanel = (): JSX.Element => {
   }
 
   return (
-    <div class="flex flex-col gap-4">
-      <AdminSongBatchSchedulePanel />
-      <AdminSongBatchDatasourcePanel />
+    <div class="flex flex-col gap-5">
       <form
         class="rounded-lg border border-border bg-surface p-4 sm:p-5"
         aria-labelledby="song-batch-run-heading"
         aria-busy={startMutation.isPending}
         onSubmit={handleSubmit}
       >
-        <h2 id="song-batch-run-heading" class="text-sm font-medium text-text-muted">
+        <h2 id="song-batch-run-heading" class="text-sm font-semibold text-text">
           {BATCH_JOB_COPY.runSection}
         </h2>
 
@@ -194,9 +194,9 @@ const AdminSongBatchPanel = (): JSX.Element => {
             if (isSongBatchMode(value)) setMode(value)
           }}
           disabled={isRunDisabled()}
-          class="mt-3 space-y-1"
+          class="mt-3 space-y-1.5"
         >
-          <RadioGroup.Label class="block text-sm font-medium text-text-muted">
+          <RadioGroup.Label class="block text-xs font-medium text-text-muted">
             {SONG_BATCH_COPY.modeLabel}
           </RadioGroup.Label>
           <div class="grid gap-2 sm:grid-cols-2">
@@ -224,20 +224,20 @@ const AdminSongBatchPanel = (): JSX.Element => {
           </div>
         </RadioGroup>
 
-        <CheckboxField
-          class="mt-4"
-          checked={fillMissingReleaseDate()}
-          onChange={setFillMissingReleaseDate}
-          disabled={isRunDisabled()}
-          label={SONG_BATCH_COPY.fillMissingReleaseDateLabel}
-        />
-
-        <div class="mt-5 flex justify-end">
-          <BatchJobRunButton
-            running={runningJob() !== null}
+        <div class="mt-4 flex flex-col gap-3 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <CheckboxField
+            checked={fillMissingReleaseDate()}
+            onChange={setFillMissingReleaseDate}
             disabled={isRunDisabled()}
-            variant={runVariant()}
+            label={SONG_BATCH_COPY.fillMissingReleaseDateLabel}
           />
+          <div class="flex justify-end">
+            <BatchJobRunButton
+              running={runningJob() !== null}
+              disabled={isRunDisabled()}
+              variant={runVariant()}
+            />
+          </div>
         </div>
 
         <Show when={actionError()}>
@@ -246,6 +246,19 @@ const AdminSongBatchPanel = (): JSX.Element => {
           </p>
         </Show>
       </form>
+
+      <section aria-labelledby="song-batch-settings-heading">
+        <h2
+          id="song-batch-settings-heading"
+          class="mb-2 text-xs font-medium tracking-wide text-text-muted"
+        >
+          {SONG_BATCH_COPY.settingsSection}
+        </h2>
+        <div class="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+          <AdminSongBatchSchedulePanel />
+          <AdminSongBatchDatasourcePanel />
+        </div>
+      </section>
 
       <BatchJobHistory
         headingId="song-batch-history-heading"
