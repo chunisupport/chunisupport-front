@@ -127,6 +127,8 @@ const renderAppSelectItem = <T,>(props: {
 /**
  * アプリ全体で使う単一選択 Select を表示する。
  * 非表示ラベルの配置基準をルート内に保ち、祖先のスクロール範囲への溢れを防ぐ。
+ * Kobalte は選択肢の配列が差し替わると選択中のキーを再設定し、既定では値が同じでも onChange を呼ぶ。
+ * 再取得で選択肢が更新されるたびに保存処理が走らないよう、選択が変わった時だけ onChange を呼ぶ。
  *
  * @param props - 選択肢、選択値、ラベル、表示変換、Kobalte Select の属性。
  * @returns 共通スタイルを適用した Kobalte Select。
@@ -156,6 +158,7 @@ export const AppSelect = <T,>(props: AppSelectProps<T>): JSX.Element => {
 
   return (
     <Select<T>
+      allowDuplicateSelectionEvents={false}
       {...selectProps}
       class={`relative ${local.rootClass ?? ''}`}
       gutter={0}
