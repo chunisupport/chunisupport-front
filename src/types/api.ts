@@ -104,7 +104,7 @@ export interface SongBatchDatasourceDTO {
   type: SongBatchDatasourceType
   /** 楽曲バッチで使う場合は true */
   enabled: boolean
-  /** 止められる場合は true。公式データと追加楽曲は必須のため false */
+  /** 止められる場合は true。公式データは必須のため false */
   can_disable: boolean
   location_kind: SongBatchDatasourceLocationKind
   /** 取得先のURLまたはスプレッドシートID。未設定は null */
