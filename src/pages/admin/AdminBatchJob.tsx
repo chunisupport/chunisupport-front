@@ -5,7 +5,7 @@ import CircleX from 'lucide-solid/icons/circle-x'
 import LoaderCircle from 'lucide-solid/icons/loader-circle'
 import Play from 'lucide-solid/icons/play'
 import Terminal from 'lucide-solid/icons/terminal'
-import TriangleAlert from 'lucide-solid/icons/triangle-alert'
+import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import UserRound from 'lucide-solid/icons/user-round'
 import type { JSX } from 'solid-js'
 import { createMemo, For, Match, Show, Switch } from 'solid-js'
@@ -141,8 +141,8 @@ export const BatchJobCard = (props: BatchJobCardProps): JSX.Element => {
 
       <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-3">
         <div>
-          <dt class="font-sans text-text-muted">{BATCH_JOB_COPY.startedAt}</dt>
-          <dd class="font-medium text-text">
+          <dt class="font-sans text-xs text-text-muted">{BATCH_JOB_COPY.startedAt}</dt>
+          <dd class="mt-0.5 font-medium text-text tabular-nums">
             <Show when={startedAt()} fallback={BATCH_JOB_COPY.startedAtUnknown}>
               {(formatted) => <time datetime={props.job.started_at}>{formatted()}</time>}
             </Show>
@@ -151,8 +151,8 @@ export const BatchJobCard = (props: BatchJobCardProps): JSX.Element => {
         <Show when={duration()}>
           {(value) => (
             <div>
-              <dt class="font-sans text-text-muted">{BATCH_JOB_COPY.duration}</dt>
-              <dd class="font-medium text-text">{value()}</dd>
+              <dt class="font-sans text-xs text-text-muted">{BATCH_JOB_COPY.duration}</dt>
+              <dd class="mt-0.5 font-medium text-text tabular-nums">{value()}</dd>
             </div>
           )}
         </Show>
@@ -189,7 +189,7 @@ export const BatchJobHistory = <TJob extends BatchJobDTO>(
   props: BatchJobHistoryProps<TJob>
 ): JSX.Element => (
   <section aria-labelledby={props.headingId}>
-    <h2 id={props.headingId} class="text-sm font-medium text-text-muted">
+    <h2 id={props.headingId} class="text-xs font-medium tracking-wide text-text-muted">
       {BATCH_JOB_COPY.historySection}
     </h2>
     <Switch>

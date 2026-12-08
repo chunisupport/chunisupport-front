@@ -74,6 +74,56 @@ export interface UpdateChartConstantResearchSettingRequest {
   enabled: boolean
 }
 
+/** 楽曲バッチの定期実行設定 */
+export interface SongBatchScheduleSettingDTO {
+  /** cron などからの定期実行（通常実行・リリース日補完）を停止している場合は true */
+  paused: boolean
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 楽曲バッチの定期実行設定の更新内容 */
+export interface UpdateSongBatchScheduleSettingRequest {
+  /** 定期実行を停止する場合は true */
+  paused: boolean
+}
+
+/** 楽曲バッチのデータソースの種類 */
+export type SongBatchDatasourceType =
+  | 'official'
+  | 'additional_songs'
+  | 'st1027'
+  | 'mainframe'
+  | 'otoge_db'
+
+/** 楽曲バッチのデータソースの取得先の形式 */
+export type SongBatchDatasourceLocationKind = 'URL' | 'SHEET_ID'
+
+/** 楽曲バッチのデータソース設定 */
+export interface SongBatchDatasourceDTO {
+  type: SongBatchDatasourceType
+  /** 楽曲バッチで使う場合は true */
+  enabled: boolean
+  /** 止められる場合は true。公式データと追加楽曲は必須のため false */
+  can_disable: boolean
+  location_kind: SongBatchDatasourceLocationKind
+  /** 取得先のURLまたはスプレッドシートID。未設定は null */
+  location: string | null
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 楽曲バッチのデータソース設定一覧 */
+export interface SongBatchDatasourceListDTO {
+  datasources: SongBatchDatasourceDTO[]
+}
+
+/** 楽曲バッチのデータソース設定の更新内容 */
+export interface UpdateSongBatchDatasourceRequest {
+  enabled: boolean
+  location: string
+}
+
 /** バッチジョブの起動元 */
 export type BatchJobTrigger = 'CLI' | 'ADMIN'
 
@@ -140,6 +190,15 @@ export interface ChartStatsBatchJobDTO extends BatchJobDTO {
 export interface ChartStatsBatchJobListDTO {
   /** 開始日時の新しい順に並んだジョブ */
   jobs: ChartStatsBatchJobDTO[]
+}
+
+/** プレイヤーデータ再計算バッチジョブの状態。形式は譜面統計バッチと同じ */
+export type PlayerDataBatchJobDTO = ChartStatsBatchJobDTO
+
+/** GET /internal/admin/player-data-batch/jobs が返す実行履歴 */
+export interface PlayerDataBatchJobListDTO {
+  /** 開始日時の新しい順に並んだジョブ */
+  jobs: PlayerDataBatchJobDTO[]
 }
 
 /** APIが返すエラーコード */
@@ -253,10 +312,17 @@ export type ErrorCode =
   | 'song_batch_job_not_found'
   | 'invalid_song_batch_job_id'
   | 'invalid_song_batch_mode'
+  | 'song_batch_datasource_not_found'
+  | 'invalid_song_batch_datasource_location'
+  | 'song_batch_datasource_cannot_be_disabled'
   // 譜面統計バッチ
   | 'chart_stats_batch_already_running'
   | 'chart_stats_batch_job_not_found'
   | 'invalid_chart_stats_batch_job_id'
+  // プレイヤーデータ再計算バッチ
+  | 'player_data_batch_already_running'
+  | 'player_data_batch_job_not_found'
+  | 'invalid_player_data_batch_job_id'
   // その他
   | 'not_found'
   | 'method_not_allowed'
@@ -364,9 +430,16 @@ export const errorMessages: Record<ErrorCode, string> = {
   song_batch_job_not_found: '対象の楽曲バッチジョブが見つかりません',
   invalid_song_batch_job_id: '楽曲バッチジョブのIDが不正です',
   invalid_song_batch_mode: '楽曲バッチの実行モードが不正です',
+  song_batch_datasource_not_found: '楽曲バッチのデータソースが見つかりません',
+  invalid_song_batch_datasource_location: 'データソースの取得先の形式が正しくありません',
+  song_batch_datasource_cannot_be_disabled: 'このデータソースは必須のため止められません',
   chart_stats_batch_already_running: '譜面統計バッチが実行中です。終了してから再度実行してください',
   chart_stats_batch_job_not_found: '対象の譜面統計バッチジョブが見つかりません',
   invalid_chart_stats_batch_job_id: '譜面統計バッチジョブのIDが不正です',
+  player_data_batch_already_running:
+    'プレイヤーデータ再計算バッチが実行中です。終了してから再度実行してください',
+  player_data_batch_job_not_found: '対象のプレイヤーデータ再計算バッチジョブが見つかりません',
+  invalid_player_data_batch_job_id: 'プレイヤーデータ再計算バッチジョブのIDが不正です',
   not_found: 'リソースが見つかりません',
   method_not_allowed: '許可されていない操作です',
   unsupported_media_type: 'サポートされていないメディアタイプです',

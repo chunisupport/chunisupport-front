@@ -1,6 +1,6 @@
 import { TextField } from '@kobalte/core/text-field'
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, Show } from 'solid-js'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
 import { FormSelect } from '../../../components/common/AppSelect'
@@ -118,23 +118,29 @@ const SongMetaEditDialog: Component<Props> = (props) => {
       unlockRequired() !== initialValues().unlockRequired
   )
 
-  createEffect(() => {
-    if (!props.open) return
-    const values = {
-      genreName: props.initialGenre,
-      bpm: toInputValue(props.initialBpm),
-      releasedAt: toDateInputValue(props.initialRelease),
-      wikiPageTitle: props.initialWikiPageTitle ?? '',
-      unlockRequired: props.initialUnlockRequired,
-    }
-    setInitialValues(values)
-    setGenreName(values.genreName)
-    setBpm(values.bpm)
-    setReleasedAt(values.releasedAt)
-    setWikiPageTitle(values.wikiPageTitle)
-    setUnlockRequired(values.unlockRequired)
-    setValidationMessage('')
-  })
+  // 開いた時だけ初期値を同期し、開いている間の楽曲詳細の再取得で入力中の値を戻さない。
+  createEffect(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return
+        const values = {
+          genreName: props.initialGenre,
+          bpm: toInputValue(props.initialBpm),
+          releasedAt: toDateInputValue(props.initialRelease),
+          wikiPageTitle: props.initialWikiPageTitle ?? '',
+          unlockRequired: props.initialUnlockRequired,
+        }
+        setInitialValues(values)
+        setGenreName(values.genreName)
+        setBpm(values.bpm)
+        setReleasedAt(values.releasedAt)
+        setWikiPageTitle(values.wikiPageTitle)
+        setUnlockRequired(values.unlockRequired)
+        setValidationMessage('')
+      }
+    )
+  )
 
   /**
    * 楽曲情報編集フォームを検証して送信する。

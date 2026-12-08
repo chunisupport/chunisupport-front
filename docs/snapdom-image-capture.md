@@ -37,7 +37,7 @@ SnapDOM は DOM を複製し、スタイルやフォントなどを埋め込ん�
 
 Flexbox 内で可変長テキストを1行省略する場合は、文字要素へ残り幅を割り当てます。
 
-```tsx
+```html
 <div class="flex min-w-0 items-center gap-2">
   <span class="w-10 shrink-0">MAS</span>
   <span class="shrink-0 whitespace-nowrap">14+</span>
@@ -55,7 +55,7 @@ Flexbox 内で可変長テキストを1行省略する場合は、文字要素�
 
 Grid の `auto` 列も内容幅とほぼ同じ幅になります。次のような意味上分割できない文字列は、明示的に改行を禁止します。
 
-```tsx
+```html
 <span class="whitespace-nowrap">Lv. 252</span>
 ```
 
@@ -63,7 +63,7 @@ Grid の `auto` 列も内容幅とほぼ同じ幅になります。次のよう�
 
 Grid の可変長列には `minmax(0, 1fr)` を使い、長い文字列側へ省略可能な逃げ先を用意します。
 
-```tsx
+```html
 <div class="grid grid-cols-[auto_minmax(0,1fr)]">
   <span class="whitespace-nowrap">Lv. 252</span>
   <span class="min-w-0 truncate">プレイヤー名</span>

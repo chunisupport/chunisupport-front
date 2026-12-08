@@ -245,45 +245,51 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
   }
 
   // ダイアログを開いたタイミングで作成・編集モードに応じた初期値へ同期するため。
-  createEffect(() => {
-    if (!props.open) return
-    setErrorMessage('')
-    setGaugeStartErrorMessage('')
+  // 開いている間の一覧の再取得でマスタの参照が変わっても、入力中の値を初期値へ戻さないよう開閉だけを追跡する。
+  createEffect(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return
+        setErrorMessage('')
+        setGaugeStartErrorMessage('')
 
-    const nextState = createGoalFormInitialState(props.initialGoal, {
-      allDifficultySelections: allDifficultySelections(),
-      allGenreSelections: allGenreSelections(),
-      allVersionSelections: allVersionSelections(),
-      allNameFolderSelections: allNameFolderSelections(),
-      defaultDifficultySelections: defaultDifficultySelections(),
-    })
+        const nextState = createGoalFormInitialState(props.initialGoal, {
+          allDifficultySelections: allDifficultySelections(),
+          allGenreSelections: allGenreSelections(),
+          allVersionSelections: allVersionSelections(),
+          allNameFolderSelections: allNameFolderSelections(),
+          defaultDifficultySelections: defaultDifficultySelections(),
+        })
 
-    setTitle(nextState.title)
-    setGroupId(resolveGoalFormGroupId(props.initialGoal, props.initialGroupId))
-    setAchievementType(nextState.achievementType)
-    setScore(nextState.score)
-    setRating(nextState.rating)
-    setRank(nextState.rank)
-    setCount(nextState.count)
-    setCountMode(nextState.countMode)
-    setTotal(nextState.total)
-    setTotalMode(nextState.totalMode)
-    setHardLamp(nextState.hardLamp)
-    setComboLamp(nextState.comboLamp)
-    setFullChain(nextState.fullChain)
-    setInvertValue(nextState.invertValue)
-    setInvertPercentage(nextState.invertPercentage)
-    setGaugeStartMode(nextState.gaugeStartMode)
-    setGaugeStart(nextState.gaugeStart)
-    setApplyGaugeStartToPercentage(nextState.applyGaugeStartToPercentage)
-    setChartTargetMode(nextState.chartTargetMode)
-    setDiffs(nextState.diffs)
-    setConstSelection(nextState.constSelection)
-    constRangeDraft.sync(nextState.constSelection.constRange)
-    setGenres(nextState.genres)
-    setVersions(nextState.versions)
-    setNameFolders(nextState.nameFolders)
-  })
+        setTitle(nextState.title)
+        setGroupId(resolveGoalFormGroupId(props.initialGoal, props.initialGroupId))
+        setAchievementType(nextState.achievementType)
+        setScore(nextState.score)
+        setRating(nextState.rating)
+        setRank(nextState.rank)
+        setCount(nextState.count)
+        setCountMode(nextState.countMode)
+        setTotal(nextState.total)
+        setTotalMode(nextState.totalMode)
+        setHardLamp(nextState.hardLamp)
+        setComboLamp(nextState.comboLamp)
+        setFullChain(nextState.fullChain)
+        setInvertValue(nextState.invertValue)
+        setInvertPercentage(nextState.invertPercentage)
+        setGaugeStartMode(nextState.gaugeStartMode)
+        setGaugeStart(nextState.gaugeStart)
+        setApplyGaugeStartToPercentage(nextState.applyGaugeStartToPercentage)
+        setChartTargetMode(nextState.chartTargetMode)
+        setDiffs(nextState.diffs)
+        setConstSelection(nextState.constSelection)
+        constRangeDraft.sync(nextState.constSelection.constRange)
+        setGenres(nextState.genres)
+        setVersions(nextState.versions)
+        setNameFolders(nextState.nameFolders)
+      }
+    )
+  )
 
   const getDraftAttributes = (): GoalRequest['attributes'] =>
     buildGoalFormAttributes({

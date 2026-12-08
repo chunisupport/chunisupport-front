@@ -2,7 +2,7 @@ import { TextField } from '@kobalte/core/text-field'
 import { createQuery } from '@tanstack/solid-query'
 import Pencil from 'lucide-solid/icons/pencil'
 import Plus from 'lucide-solid/icons/plus'
-import Trash2 from 'lucide-solid/icons/trash-2'
+import Trash2 from 'lucide-solid/icons/trash'
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createSignal, For, Match, Show, Switch } from 'solid-js'
 import { LoadError, Loading } from '../../components'
@@ -41,10 +41,7 @@ import {
   getAppAnnouncementFormErrors,
   getAppAnnouncementStatus,
 } from './adminAppAnnouncement'
-
-/** スクロール領域内の入力欄。フォーカスリングは内側に出す */
-const ANNOUNCEMENT_INPUT_CLASS =
-  'w-full rounded border border-border-strong bg-surface px-3 py-2 font-sans text-base text-text outline-none transition hover:border-input-border-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60'
+import { ADMIN_TEXT_INPUT_CLASS } from './adminPage.constants'
 
 const FIELD_LABEL_CLASS = 'mb-1 block text-sm font-medium text-text-muted'
 
@@ -142,7 +139,7 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
               required
               disabled={props.saving}
               onInput={(event) => updateField('title', event.currentTarget.value)}
-              class={ANNOUNCEMENT_INPUT_CLASS}
+              class={ADMIN_TEXT_INPUT_CLASS}
             />
           </TextField>
 
@@ -161,7 +158,7 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
                   required
                   disabled={props.saving}
                   onInput={(event) => updateField('targetUrl', event.currentTarget.value)}
-                  class={ANNOUNCEMENT_INPUT_CLASS}
+                  class={ADMIN_TEXT_INPUT_CLASS}
                 />
                 <TextField.ErrorMessage class={FIELD_ERROR_CLASS}>
                   {ADMIN_APP_ANNOUNCEMENTS_COPY.targetUrlInvalid}
@@ -181,7 +178,7 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
                 required
                 disabled={props.saving}
                 onInput={(event) => updateField('body', event.currentTarget.value)}
-                class={`resize-y ${ANNOUNCEMENT_INPUT_CLASS}`}
+                class={`resize-y ${ADMIN_TEXT_INPUT_CLASS}`}
               />
             </TextField>
           </Show>
@@ -198,7 +195,7 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
                 required
                 disabled={props.saving}
                 onInput={(event) => updateField('startsAt', event.currentTarget.value)}
-                class={ANNOUNCEMENT_INPUT_CLASS}
+                class={ADMIN_TEXT_INPUT_CLASS}
               />
             </TextField>
             <TextField required validationState={errors().expiresAt ? 'invalid' : 'valid'}>
@@ -213,7 +210,7 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
                 required
                 disabled={props.saving}
                 onInput={(event) => updateField('expiresAt', event.currentTarget.value)}
-                class={ANNOUNCEMENT_INPUT_CLASS}
+                class={ADMIN_TEXT_INPUT_CLASS}
               />
               <TextField.ErrorMessage class={FIELD_ERROR_CLASS}>
                 {ADMIN_APP_ANNOUNCEMENTS_COPY.periodInvalid}

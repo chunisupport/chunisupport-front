@@ -1,12 +1,20 @@
 import { useNavigate, useParams } from '@solidjs/router'
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo } from 'solid-js'
+import { startChartStatsBatchJob } from '../../api/chartStatsBatch'
+import { startPlayerDataBatchJob } from '../../api/playerDataBatch'
 import { AppTabContent, UnderlineTabs } from '../../components/common/AppTabs'
 import { ADMIN_BATCH_PAGE_TITLE } from '../../constants/pageTitles'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import AdminChartStatsBatchPanel from './AdminChartStatsBatchPanel'
+import { chartStatsBatchJobsQueryOptions } from '../../queries/chartStatsBatch'
+import { playerDataBatchJobsQueryOptions } from '../../queries/playerDataBatch'
+import AdminSimpleBatchPanel from './AdminSimpleBatchPanel'
 import AdminSongBatchPanel from './AdminSongBatchPanel'
-import { ADMIN_BATCH_TAB_OPTIONS } from './adminBatch.constants'
+import {
+  ADMIN_BATCH_TAB_OPTIONS,
+  CHART_STATS_BATCH_COPY,
+  PLAYER_DATA_BATCH_COPY,
+} from './adminBatch.constants'
 import { buildAdminBatchTabPath, resolveAdminBatchTab } from './adminBatchTab'
 
 /**
@@ -44,7 +52,20 @@ const AdminBatchPage = (): JSX.Element => {
           <AdminSongBatchPanel />
         </AppTabContent>
         <AppTabContent value="chartStats">
-          <AdminChartStatsBatchPanel />
+          <AdminSimpleBatchPanel
+            idPrefix="chart-stats-batch"
+            jobsQueryOptions={chartStatsBatchJobsQueryOptions}
+            startJob={startChartStatsBatchJob}
+            copy={CHART_STATS_BATCH_COPY}
+          />
+        </AppTabContent>
+        <AppTabContent value="playerData">
+          <AdminSimpleBatchPanel
+            idPrefix="player-data-batch"
+            jobsQueryOptions={playerDataBatchJobsQueryOptions}
+            startJob={startPlayerDataBatchJob}
+            copy={PLAYER_DATA_BATCH_COPY}
+          />
         </AppTabContent>
       </UnderlineTabs>
     </div>
