@@ -1,6 +1,6 @@
 import { TextField } from '@kobalte/core/text-field'
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, Show } from 'solid-js'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
 import { WORLDSEND_LEVEL_STAR_MAX, WORLDSEND_LEVEL_STAR_MIN } from '../../../constants/chart'
@@ -54,22 +54,28 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
       notesDesigner() !== initialValues().notesDesigner
   )
 
-  createEffect(() => {
-    if (!props.open) return
-    const chart = props.song.charts.WORLDSEND
-    const values = {
-      attribute: chart?.attribute ?? '',
-      levelStar: toInputValue(chart?.level_star),
-      notes: toInputValue(chart?.notes),
-      notesDesigner: chart?.notes_designer ?? '',
-    }
-    setInitialValues(values)
-    setAttribute(values.attribute)
-    setLevelStar(values.levelStar)
-    setNotes(values.notes)
-    setNotesDesigner(values.notesDesigner)
-    setValidationMessage('')
-  })
+  // 開いた時だけ初期値を同期し、開いている間の楽曲詳細の再取得で入力中の値を戻さない。
+  createEffect(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return
+        const chart = props.song.charts.WORLDSEND
+        const values = {
+          attribute: chart?.attribute ?? '',
+          levelStar: toInputValue(chart?.level_star),
+          notes: toInputValue(chart?.notes),
+          notesDesigner: chart?.notes_designer ?? '',
+        }
+        setInitialValues(values)
+        setAttribute(values.attribute)
+        setLevelStar(values.levelStar)
+        setNotes(values.notes)
+        setNotesDesigner(values.notesDesigner)
+        setValidationMessage('')
+      }
+    )
+  )
 
   /**
    * WORLD'S END 譜面編集フォームを検証して送信する。

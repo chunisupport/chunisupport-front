@@ -741,6 +741,23 @@ const AdminDataCoveragePage = () => {
   useDocumentTitle(ADMIN_DATA_COVERAGE_COPY.pageTitle)
 
   const songsResponse = createQuery(adminDataCoverageSongsQueryOptions)
+  // queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで集計する。
+  // 再取得で表示中のタブや並び順を初期化しないよう、集計結果だけを差し替える。
+  const songsData = () => unwrap(songsResponse.data)
+  const chartConstantCoverage = createMemo(() => {
+    const data = songsData()
+    return data ? buildChartConstantCoverage(data.songs) : undefined
+  })
+  const notesCoverage = createMemo(() => {
+    const data = songsData()
+    return data ? buildChartMetadataCoverage(data.songs, data.worldsendSongs, 'notes') : undefined
+  })
+  const notesDesignerCoverage = createMemo(() => {
+    const data = songsData()
+    return data
+      ? buildChartMetadataCoverage(data.songs, data.worldsendSongs, 'notesDesigner')
+      : undefined
+  })
 
   return (
     <div class="mx-auto w-full max-w-7xl space-y-6 p-4">
@@ -758,40 +775,27 @@ const AdminDataCoveragePage = () => {
             </p>
           }
         >
-          {/* queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで集計する。 */}
-          <Show when={unwrap(songsResponse.data)} keyed>
-            {(response) => {
-              const chartConstantCoverage = buildChartConstantCoverage(response.songs)
-              const notesCoverage = buildChartMetadataCoverage(
-                response.songs,
-                response.worldsendSongs,
-                'notes'
-              )
-              const notesDesignerCoverage = buildChartMetadataCoverage(
-                response.songs,
-                response.worldsendSongs,
-                'notesDesigner'
-              )
-
-              return (
-                <SegmentedTabs
-                  options={DATA_COVERAGE_TABS}
-                  defaultValue="chartConstant"
-                  listWrapperClass="overflow-x-auto"
-                >
-                  <AppTabContent value="chartConstant" class="mt-6">
-                    <ChartConstantCoverageView coverage={chartConstantCoverage} />
-                  </AppTabContent>
-                  <AppTabContent value="notes" class="mt-6">
-                    <MetadataCoverageView field="notes" coverage={notesCoverage} />
-                  </AppTabContent>
-                  <AppTabContent value="notesDesigner" class="mt-6">
-                    <MetadataCoverageView field="notesDesigner" coverage={notesDesignerCoverage} />
-                  </AppTabContent>
-                </SegmentedTabs>
-              )
-            }}
-          </Show>
+          <SegmentedTabs
+            options={DATA_COVERAGE_TABS}
+            defaultValue="chartConstant"
+            listWrapperClass="overflow-x-auto"
+          >
+            <AppTabContent value="chartConstant" class="mt-6">
+              <Show when={chartConstantCoverage()}>
+                {(coverage) => <ChartConstantCoverageView coverage={coverage()} />}
+              </Show>
+            </AppTabContent>
+            <AppTabContent value="notes" class="mt-6">
+              <Show when={notesCoverage()}>
+                {(coverage) => <MetadataCoverageView field="notes" coverage={coverage()} />}
+              </Show>
+            </AppTabContent>
+            <AppTabContent value="notesDesigner" class="mt-6">
+              <Show when={notesDesignerCoverage()}>
+                {(coverage) => <MetadataCoverageView field="notesDesigner" coverage={coverage()} />}
+              </Show>
+            </AppTabContent>
+          </SegmentedTabs>
         </Show>
       </Show>
     </div>
