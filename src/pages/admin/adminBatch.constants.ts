@@ -6,7 +6,6 @@ import type {
   SongBatchDatasourceType,
   SongBatchMode,
 } from '../../types/api'
-import type { AdminSettingSwitchCopy } from './AdminSettingSwitchPanel'
 import type { AdminBatchTabValue } from './adminBatchTab'
 
 /** バッチ管理画面のタブ選択肢 */
@@ -18,7 +17,7 @@ export const ADMIN_BATCH_TAB_OPTIONS: readonly AppTabOption<AdminBatchTabValue>[
 
 /** 各バッチの実行フォームと実行履歴で共通して表示する文言 */
 export const BATCH_JOB_COPY = {
-  runSection: '実行',
+  runSection: '手動実行',
   runButton: '実行',
   runningButton: '実行中',
   historySection: '実行履歴',
@@ -29,7 +28,7 @@ export const BATCH_JOB_COPY = {
   emptyHistory: '実行履歴はありません',
   cancelButton: 'キャンセル',
   submitting: '送信中...',
-  startedAt: '開始 (JST)',
+  startedAt: '開始日時 (JST)',
   startedAtUnknown: '未記録',
   duration: '所要時間',
   deletedRequester: '削除済みユーザー',
@@ -39,7 +38,7 @@ export const BATCH_JOB_COPY = {
 export const BATCH_JOB_STATUS_LABELS: Record<BatchJobStatus, string> = {
   RUNNING: '実行中',
   SUCCEEDED: '成功',
-  SUCCEEDED_WITH_WARNINGS: '警告付き成功',
+  SUCCEEDED_WITH_WARNINGS: '警告あり',
   FAILED: '失敗',
   INTERRUPTED: '中断',
 }
@@ -52,12 +51,14 @@ export const BATCH_JOB_TRIGGER_LABELS: Record<BatchJobTrigger, string> = {
 
 /** 楽曲バッチタブに表示する文言 */
 export const SONG_BATCH_COPY = {
+  settingsSection: '運用設定',
   modeLabel: '実行モード',
-  fillMissingReleaseDateLabel: 'リリース日を補完',
+  fillMissingReleaseDateLabel: '未設定のリリース日を補完',
   maintenanceOnly: 'メンテナンス中のみ選択可能',
   startSuccess: '楽曲バッチを開始しました。',
   startFailure: '楽曲バッチを開始できませんでした。',
-  warningCount: '除外したデータソース',
+  warningCount: '除外データソース',
+  warningCountUnit: (count: number) => `${count}件`,
   fillMissingReleaseDateBadge: 'リリース日補完',
 } as const
 
@@ -86,11 +87,15 @@ export const SONG_BATCH_MODE_OPTIONS: readonly {
   /** 使用するデータソースの概要 */
   description: string
 }[] = [
-  { value: 'NORMAL', label: SONG_BATCH_MODE_LABELS.NORMAL, description: '全データソース' },
+  {
+    value: 'NORMAL',
+    label: SONG_BATCH_MODE_LABELS.NORMAL,
+    description: '有効なデータソースから更新',
+  },
   {
     value: 'MAJOR_UPDATE',
     label: SONG_BATCH_MODE_LABELS.MAJOR_UPDATE,
-    description: '公式データと追加楽曲のみ',
+    description: '公式データ・追加楽曲のみで更新',
   },
 ]
 
@@ -108,14 +113,14 @@ export const SONG_BATCH_CONFIRMATION_COPY: Record<
 > = {
   NORMAL: {
     title: '楽曲バッチを実行しますか？',
-    description: '全データソースを取得し、楽曲・譜面データを更新します。',
+    description: '有効なデータソースを取得し、楽曲・譜面データを更新します。',
     confirmButton: '実行する',
   },
   MAJOR_UPDATE: {
     title: '大型アップデートを実行しますか？',
     description:
-      '公式データと追加楽曲だけで楽曲・譜面データを更新し、公式レベルに応じて譜面定数を不明化します。',
-    confirmButton: '大型アップデートを実行する',
+      '公式データと追加楽曲のみで楽曲・譜面データを更新し、公式レベルに応じて譜面定数を未確定に戻します。',
+    confirmButton: '実行する',
   },
 }
 
@@ -137,57 +142,54 @@ export type SimpleBatchCopy = {
 export const CHART_STATS_BATCH_COPY: SimpleBatchCopy = {
   startSuccess: '譜面統計バッチを開始しました。',
   startFailure: '譜面統計バッチを開始できませんでした。',
-  confirmTitle: '譜面統計を再集計しますか？',
+  confirmTitle: '譜面統計バッチを実行しますか？',
   confirmDescription:
-    '全プレイヤーの記録から譜面統計とベスト枠採用率を再集計します。公開用の統計JSONは次回の定期更新で反映されます。',
-  confirmButton: '再集計する',
+    '全プレイヤーの記録から譜面統計とベスト枠採用率を再集計します。公開データには次回の定期更新で反映されます。',
+  confirmButton: '実行する',
 }
 
 /** プレイヤーデータ再計算バッチタブに表示する文言 */
 export const PLAYER_DATA_BATCH_COPY: SimpleBatchCopy = {
-  startSuccess: 'プレイヤーデータ再計算バッチを開始しました。',
-  startFailure: 'プレイヤーデータ再計算バッチを開始できませんでした。',
-  confirmTitle: '全プレイヤーを再計算しますか？',
+  startSuccess: '再計算バッチを開始しました。',
+  startFailure: '再計算バッチを開始できませんでした。',
+  confirmTitle: '再計算バッチを実行しますか？',
   confirmDescription:
-    '最新の楽曲・譜面データで全プレイヤーのレーティングとOVER POWERを再計算します。統計のレーティング帯へ反映するには、完了後に譜面統計バッチを実行してください。',
-  confirmButton: '再計算する',
+    '最新の楽曲・譜面データをもとに、全プレイヤーのレーティングと OVER POWER を再計算します。レーティング帯の統計へ反映するには、完了後に譜面統計バッチを実行してください。',
+  confirmButton: '実行する',
 }
 
-/** 楽曲バッチの定期実行の停止パネルに表示する文言 */
+/** 楽曲バッチの定期実行パネルに表示する文言 */
 export const SONG_BATCH_SCHEDULE_COPY = {
-  heading: '定期実行の停止',
-  description:
-    'オンの間は、cron などから起動した通常実行とリリース日補完を行いません。大型アップデートと管理画面からの実行は止まりません。',
-  switchLabel: '楽曲バッチの定期実行を停止する',
-  on: '停止中',
-  off: '定期実行中',
-  loading: '定期実行の設定を確認しています',
+  heading: '定期実行',
+  switchLabel: '楽曲バッチの定期実行を切り替える',
+  enabled: '有効',
+  paused: '停止中',
+  loading: '定期実行の設定を読み込んでいます',
   loadFailed: '定期実行の設定を取得できませんでした。',
-  retryButton: '再取得',
+  retryButton: '再読み込み',
   updatedAt: '最終更新 (JST)',
   cancelButton: 'キャンセル',
   submitting: '処理中...',
-  onConfirm: {
+  pauseConfirm: {
     title: '定期実行を停止しますか？',
     description:
-      '次に cron などから起動したときから、通常実行とリリース日補完を行いません。スプレッドシートを切り替えたら再開してください。',
+      'CLI からの定期実行（通常実行・リリース日補完）を停止します。管理画面からの手動実行は引き続き可能です。',
     confirmButton: '停止する',
-    success: '楽曲バッチの定期実行を停止しました。',
+    success: '定期実行を停止しました。',
     failure: '定期実行の停止に失敗しました。',
   },
-  offConfirm: {
+  resumeConfirm: {
     title: '定期実行を再開しますか？',
-    description:
-      '次に cron などから起動したときから、通常実行とリリース日補完を行います。mainframe のスプレッドシートが切り替わっていることを確認してください。',
+    description: 'CLI からの定期実行（通常実行・リリース日補完）を再開します。',
     confirmButton: '再開する',
-    success: '楽曲バッチの定期実行を再開しました。',
+    success: '定期実行を再開しました。',
     failure: '定期実行の再開に失敗しました。',
   },
-} as const satisfies AdminSettingSwitchCopy
+} as const
 
 /** 楽曲バッチのデータソース名の表示名 */
 export const SONG_BATCH_DATASOURCE_LABELS: Record<SongBatchDatasourceType, string> = {
-  official: '公式',
+  official: '公式データ',
   additional_songs: '追加楽曲',
   st1027: 'st1027',
   mainframe: 'mainframe（譜面定数）',
@@ -206,18 +208,24 @@ export const SONG_BATCH_DATASOURCE_LOCATION_LABELS: Record<
 /** 楽曲バッチのデータソース設定パネルに表示する文言 */
 export const SONG_BATCH_DATASOURCE_COPY = {
   heading: 'データソース',
-  description: '変更は次の実行から反映されます。止めたデータソースは取得せず、今の値を維持します。',
+  summary: (enabledCount: number, totalCount: number) => `${enabledCount} / ${totalCount} 有効`,
+  missingLocationSummary: '未設定あり',
   loading: 'データソース設定を読み込んでいます',
   loadFailed: 'データソース設定を取得できませんでした。',
-  retryButton: '再取得',
-  switchLabel: (name: string) => `${name}を使う`,
-  enabled: '使う',
-  disabled: '停止中',
-  required: '必須のため止められません',
-  locationNotSet: '取得先が未設定です',
+  retryButton: '再読み込み',
+  enabled: '有効',
+  disabled: '無効',
+  required: '必須',
+  locationNotSet: '未設定',
+  editButton: '編集',
+  editAriaLabel: (name: string) => `${name}を編集`,
+  dialogTitle: (name: string) => `${name} の設定`,
+  switchLabel: '取得対象に含める',
+  closeLabel: '閉じる',
   updatedAt: '最終更新 (JST)',
+  cancelButton: 'キャンセル',
   saveButton: '保存',
   saving: '保存中...',
-  saveSuccess: (name: string) => `${name}の設定を保存しました。`,
+  saveSuccess: (name: string) => `${name} の設定を保存しました。`,
   saveFailure: '設定を保存できませんでした。',
 } as const
