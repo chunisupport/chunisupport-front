@@ -59,19 +59,21 @@ Object.defineProperty(globalThis, 'sessionStorage', {
   },
 })
 
-const setup = ({ loaded = true, goals = [] } = {}) => createRoot((dispose) => {
+const setup = ({ loaded = true, ready = true, goals = [] } = {}) => createRoot((dispose) => {
   const [allSongs, setSongs] = createSignal(loaded ? songs : [])
+  const [songsReady, setSongsReady] = createSignal(ready)
   const [allVersions, setVersions] = createSignal(loaded ? versions : undefined)
   const [recordData, setRecordData] = createSignal({ records, bestRecords: records })
   const [goalData, setGoalData] = createSignal({ goals, options: { difficulties: [], genres: [] } })
   const model = createRandomSongSelectorModel({
     songs: allSongs,
+    songsReady,
     versions: allVersions,
     recordData,
     favoriteSongIds: () => new Set(['song-a']),
     goalData,
   })
-  return { model, setSongs, setVersions, setRecordData, setGoalData, dispose }
+  return { model, setSongs, setSongsReady, setVersions, setRecordData, setGoalData, dispose }
 })
 ${script}
 `,
@@ -244,5 +246,49 @@ assert.equal(stored.get(storageKey), '["song-a:MASTER"]')
 setRecordData({ records, bestRecords: records })
 assert.equal(model.results.shouldShowRecord(), false)
 dispose()
+`)
+})
+
+test('再検証前の楽曲一覧では選曲結果を復元・削除せず、再検証後の一覧で照合する', async () => {
+  await runModelTest(`
+// Given: 2曲の選曲結果が保存され、再検証前に先行表示した一覧には1曲しかない。
+const savedResults = '["song-a:MASTER","song-b:MASTER"]'
+const keys = () => model.results.results().map(createRandomSongCandidateKey)
+stored.set(storageKey, savedResults)
+const { model, setSongs, setSongsReady, dispose } = setup({ ready: false })
+setSongs([songs[0]])
+
+// When: 再検証が終わる前に選曲する。
+model.handleDraw()
+
+// Then: 結果を復元・抽選せず、保存済みの結果も残す。
+assert.deepEqual(keys(), [])
+assert.equal(stored.get(storageKey), savedResults)
+
+// 再検証後の一覧で、保存済みの結果を復元する。
+setSongs(songs)
+setSongsReady(true)
+assert.deepEqual(keys(), ['song-a:MASTER', 'song-b:MASTER'])
+
+// 再取得中に古いキャッシュを先行表示しても、結果と保存内容を変えない。
+setSongsReady(false)
+setSongs([songs[0]])
+assert.deepEqual(keys(), ['song-a:MASTER', 'song-b:MASTER'])
+assert.equal(stored.get(storageKey), savedResults)
+
+// 再検証後の一覧から削除された譜面だけを結果から除く。
+setSongsReady(true)
+assert.deepEqual(keys(), ['song-a:MASTER'])
+assert.equal(stored.get(storageKey), '["song-a:MASTER"]')
+dispose()
+
+// 復元前にクリアした場合は、再検証後も保存済みの結果を復元しない。
+stored.set(storageKey, savedResults)
+const cleared = setup({ ready: false })
+cleared.model.handleReset()
+cleared.setSongsReady(true)
+assert.deepEqual(cleared.model.results.results(), [])
+assert.equal(stored.has(storageKey), false)
+cleared.dispose()
 `)
 })

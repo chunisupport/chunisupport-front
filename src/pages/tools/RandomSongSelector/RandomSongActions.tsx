@@ -8,6 +8,8 @@ import { RANDOM_SONG_SELECTOR_COPY } from '../randomSongSelector.constants'
 type RandomSongActionsProps = {
   validationMessage: string | null
   candidateCount: number
+  /** 楽曲一覧の再取得中など、条件に関係なく選曲を止める場合は true。 */
+  drawDisabled: boolean
   onReset: () => void
   onDraw: () => void
   /** ダイアログを閉じた後のフォーカス先にも使うクリアボタン。 */
@@ -16,7 +18,7 @@ type RandomSongActionsProps = {
 
 /**
  * 候補数と、抽選・条件クリアの操作を表示する。
- * @param props - 候補数、選曲の制限理由、各操作とクリアボタンの参照。
+ * @param props - 候補数、選曲の制限理由と停止状態、各操作とクリアボタンの参照。
  * @returns 候補数、選曲ボタン、初期化の確認ダイアログ。
  */
 export const RandomSongActions = (props: RandomSongActionsProps): JSX.Element => (
@@ -79,7 +81,9 @@ export const RandomSongActions = (props: RandomSongActionsProps): JSX.Element =>
       <AppButton
         variant="primary"
         class="min-h-10 rounded-md"
-        disabled={props.validationMessage !== null || props.candidateCount === 0}
+        disabled={
+          props.drawDisabled || props.validationMessage !== null || props.candidateCount === 0
+        }
         onClick={props.onDraw}
         leftIcon={<Dices size={16} aria-hidden="true" />}
       >

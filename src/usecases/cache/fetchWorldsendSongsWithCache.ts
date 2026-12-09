@@ -9,6 +9,12 @@ import type { WorldsendSongDTO } from '../../types/api'
 
 type WorldsendSongsResponse = { songs: WorldsendSongDTO[] }
 
+/** WORLD'S END 楽曲一覧と、その一覧が反映済みであることを確認できた変更世代。 */
+type WorldsendSongsWithRevision = WorldsendSongsResponse & {
+  /** 一覧の取得前に確認した変更世代。確認に失敗した場合は undefined。 */
+  revision: number | undefined
+}
+
 /** WORLD'S END 楽曲取得時の IndexedDB キャッシュ利用方法 */
 type FetchWorldsendSongsWithCacheOptions = {
   /** IndexedDB の既存キャッシュを参照せず API から再取得するか */
@@ -20,23 +26,23 @@ type FetchWorldsendSongsWithCacheOptions = {
  * 変更世代の確認とキャッシュ読み込みは並行して行い、変更世代が一致すればキャッシュを返す。
  *
  * @param options - キャッシュ利用方法。
- * @returns キャッシュ、または API から取得した WORLD'S END 楽曲一覧レスポンス。
+ * @returns キャッシュ、または API から取得した WORLD'S END 楽曲一覧と、一覧が反映済みの変更世代。
  */
 export const fetchWorldsendSongsWithCache = async (
   options: FetchWorldsendSongsWithCacheOptions = {}
-): Promise<WorldsendSongsResponse> => {
+): Promise<WorldsendSongsWithRevision> => {
   const cacheGeneration = getSongCacheGeneration()
   const cachedSongsRequest = options.forceRefresh
     ? null
     : readCachedWorldsendSongsSnapshot().catch(() => null)
   const songsCacheState = await fetchSongsUpdatedAt().catch(() => undefined)
   // 更新確認の失敗時は、IndexedDB が開けず止まっている場合に備えて読み込みを待たない。
-  if (!songsCacheState) return fetchWorldsendSongs()
+  if (!songsCacheState) return { songs: (await fetchWorldsendSongs()).songs, revision: undefined }
 
   const cachedSongs = await cachedSongsRequest
   const songsRevision = songsCacheState.revision
   if (cachedSongs?.revision === songsRevision && cacheGeneration === getSongCacheGeneration()) {
-    return { songs: cachedSongs.songs }
+    return { songs: cachedSongs.songs, revision: songsRevision }
   }
 
   const response = await fetchWorldsendSongs()
@@ -47,5 +53,5 @@ export const fetchWorldsendSongsWithCache = async (
     // IndexedDB への保存失敗は画面表示を止めない。
   }
 
-  return response
+  return { songs: response.songs, revision: songsRevision }
 }
