@@ -5,7 +5,7 @@ const RFC3339_DATE_TIME_PATTERN =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/
 
 /**
- * API日時がRFC3339形式かつJavaScriptで解析可能かを判定する。
+ * API日時がRFC3339形式かつJavaScriptで解析可能かを判定する。最終更新日時と開始予約日時で共用する。
  *
  * @param value - 検証する日時文字列。
  * @returns RFC3339日時として扱える場合はtrue。
@@ -35,9 +35,19 @@ export const parseSystemStatusDTO = (value: unknown): SystemStatusDTO => {
     throw new Error(INVALID_SYSTEM_STATUS_RESPONSE_MESSAGE)
   }
 
+  // 開始予約に対応する前のAPIは項目を返さないため、欠落は予約なしとして扱う。
+  const scheduledStartAt = 'scheduled_start_at' in value ? value.scheduled_start_at : null
+  if (
+    scheduledStartAt !== null &&
+    (typeof scheduledStartAt !== 'string' || !isValidSystemStatusUpdatedAt(scheduledStartAt))
+  ) {
+    throw new Error(INVALID_SYSTEM_STATUS_RESPONSE_MESSAGE)
+  }
+
   return {
     status: value.status,
     comment: value.comment,
+    scheduled_start_at: scheduledStartAt,
     updated_at: value.updated_at,
   }
 }

@@ -63,6 +63,15 @@ export const isAuthApiError = (error: unknown): boolean => {
  * @param error - 判定対象のエラー値。
  * @returns 403 相当の場合は true。
  */
+/**
+ * APIエラーが現在の状態と競合したことを表すか判定する。
+ *
+ * @param error - 判定するエラー。
+ * @returns エラーコードが `conflict` の場合はtrue。
+ */
+export const isConflictApiError = (error: unknown): boolean =>
+  toApiErrorLike(error)?.code === 'conflict'
+
 export const isForbiddenApiError = (error: unknown): boolean => {
   const apiError = toApiErrorLike(error)
   return apiError?.status === 403 || apiError?.code === 'forbidden'
