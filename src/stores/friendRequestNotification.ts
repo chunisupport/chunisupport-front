@@ -107,7 +107,7 @@ export const hydrateFriendRequestNotification = async (username: string): Promis
  *
  * @param queryClient - 受信申請queryを共有するQueryClient。
  * @param username - 認証ユーザー名。
- * @returns 更新完了後に解決される Promise。取得に失敗した場合は通知状態を更新せずに reject する。
+ * @returns 更新完了後に解決される Promise。取得または保存に失敗した場合は未処理の受信申請の有無と取得時刻を更新せずに reject する。
  */
 export const refreshFriendRequestNotification = async (
   queryClient: QueryClient,
