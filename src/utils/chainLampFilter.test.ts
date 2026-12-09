@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { migrateLegacyChainLampFilters } from './chainLampFilter'
+import {
+  migrateLegacyChainLampFilters,
+  patchPreRainbowLocalChainLampFilter,
+} from './chainLampFilter'
 
 test('旧形式のFULL CHAIN PLATINUM選択をRAINBOWを含む条件へ移行できる', () => {
   // Given: RAINBOWの選択肢がなかった旧形式の全選択条件。
@@ -25,4 +28,20 @@ test('PLATINUMを含まない条件やRAINBOW選択済みの条件は変更し�
   // Then: どちらもそのまま複製される。
   assert.deepEqual(goldResult, ['FULL CHAIN GOLD'])
   assert.deepEqual(migratedResult, ['FULL CHAIN PLATINUM', 'FULL CHAIN RAINBOW'])
+})
+
+test('端末内フィルターは形式バージョン未記録の場合だけRAINBOWを補うこと', () => {
+  // Given: PLATINUMだけを選んだ同じ内容のフィルター。
+  const filter = { title: 'x', chain_lamp: ['FULL CHAIN PLATINUM' as const] }
+
+  // When: 形式バージョン未記録と記録済みでそれぞれ補正する。
+  const legacy = patchPreRainbowLocalChainLampFilter(filter, undefined)
+  const current = patchPreRainbowLocalChainLampFilter(filter, 1)
+
+  // Then: 未記録だけRAINBOWが補われ、記録済みはそのまま維持される。
+  assert.deepEqual(legacy, {
+    title: 'x',
+    chain_lamp: ['FULL CHAIN PLATINUM', 'FULL CHAIN RAINBOW'],
+  })
+  assert.equal(current, filter)
 })

@@ -21,7 +21,7 @@ const LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 = 7
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 = 8
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 = 9
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_10 = 10
-/** FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
+/** CHUNITHM Mate PLUS で FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
 const LEGACY_SAVED_FILTER_SCHEMA_VERSION_11 = 11
 const STANDARD_RECORD_FILTER_TYPE = 'standard'
 const INVALID_SCHEMA_MESSAGE = '古い形式のため無効です。'
@@ -79,6 +79,7 @@ export function toSavedFilter(dto: RecordFilterDTO<unknown>): SavedFilter {
             dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_11
               ? filter.combo_lamp
               : migrateLegacyComboLampFilters(filter.combo_lamp),
+          // CHUNITHM Mate PLUS の RAINBOW 追加前スキーマに限った一度きりのパッチ
           chain_lamp:
             dto.schema_version <= LEGACY_SAVED_FILTER_SCHEMA_VERSION_11
               ? migrateLegacyChainLampFilters(filter.chain_lamp)

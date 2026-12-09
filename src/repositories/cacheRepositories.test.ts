@@ -20,6 +20,7 @@ import type {
   UserRecordDTO,
   WorldsendSongDTO,
 } from '../types/api.ts'
+import type { FilterState } from '../types/recordFilter.ts'
 import {
   readCachedCourses,
   readCachedUserCourseRecords,
@@ -47,7 +48,9 @@ import {
 import {
   readStandardRecordColumnsSetting,
   readStandardRecordFilterSetting,
+  readWorldsendRecordFilterSetting,
   saveStandardRecordColumnsSetting,
+  saveStandardRecordFilterSetting,
 } from './viewSettingsRepository.ts'
 
 const song: SongDTO = {
@@ -640,6 +643,40 @@ test('画面設定は現行 schemaVersion の保存値だけ読み込まれる�
   // Then
   assert.deepEqual(columns, ['title', 'score'])
   assert.equal(filter, null)
+})
+
+test('形式バージョン未記録の適用中フィルターは読み込み時にPLATINUM選択へRAINBOWを補うこと', async () => {
+  // Given: RAINBOW追加前に保存された、形式バージョンのない通常・WORLD'S ENDの適用中フィルター。
+  const legacyChainLamp = ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null]
+  for (const key of ['standardRecordFilter', 'worldsendRecordFilter'] as const) {
+    await db.viewSettings.put({
+      key,
+      schemaVersion: CLIENT_CACHE_SCHEMA_VERSION,
+      savedAt: '2026-12-01T12:00:00Z',
+      data: { chain_lamp: legacyChainLamp },
+    } as unknown as ViewSetting)
+  }
+
+  // When
+  const standard = await readStandardRecordFilterSetting()
+  const worldsend = await readWorldsendRecordFilterSetting()
+
+  // Then
+  const expected = { chain_lamp: [...legacyChainLamp, 'FULL CHAIN RAINBOW'] }
+  assert.deepEqual(standard, expected)
+  assert.deepEqual(worldsend, expected)
+})
+
+test('保存し直した適用中フィルターはPLATINUMのみの選択を維持すること', async () => {
+  // Given: 現行形式でRAINBOWを外してPLATINUMだけを選んだフィルターを保存する。
+  const filter = { chain_lamp: ['FULL CHAIN PLATINUM'] } as unknown as FilterState
+  await saveStandardRecordFilterSetting(filter)
+
+  // When
+  const restored = await readStandardRecordFilterSetting()
+
+  // Then: RAINBOWは補われない。
+  assert.deepEqual(restored, { chain_lamp: ['FULL CHAIN PLATINUM'] })
 })
 
 test("フォルダコードのない旧楽曲キャッシュは通常曲とWORLD'S ENDの両方で無効になる", async () => {

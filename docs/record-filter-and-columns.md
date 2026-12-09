@@ -82,6 +82,8 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - 列表示設定は列設定ダイアログの「適用」時に保存します。
 - 初期表示時、IndexedDB に保存があればそれを復元します。
 - 保存がない、または `CLIENT_CACHE_SCHEMA_VERSION` と `schemaVersion` が不一致の場合はデフォルト値を使用します。
+- フィルターの保存時は、フィルター形式のバージョン `filterFormatVersion`（現行 `1`）も記録します。
+- `filterFormatVersion` が未記録のフィルターは、CHUNITHM Mate PLUS で FULL CHAIN RAINBOW が追加される前の保存値とみなし、読み込み時に `FULL CHAIN PLATINUM` 条件へ `FULL CHAIN RAINBOW` を補完します（移行用パッチ。次に保存し直した時点でバージョンが記録され、以降は補完しません）。記録済みの保存値は補完しないため、PLATINUM のみの選択も維持されます。
 - 壊れた保存値は安全に破棄し、デフォルト値にフォールバックします。
 - フィルター復元時は `isValidSavedStandardFilter` / `isValidSavedWorldsendFilter` で型と許可値を検証します。
 - 列表示復元時は `sanitizeVisibleColumnIds` / `sanitizeVisibleWorldsendColumnIds` で未知の列 ID を除外し、空配列の場合はデフォルト列に戻します。

@@ -16,7 +16,7 @@ export const SAVED_WORLDSEND_FILTER_SCHEMA_VERSION = 6
 const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION = 2
 const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_3 = 3
 const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_4 = 4
-/** FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
+/** CHUNITHM Mate PLUS で FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
 const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5 = 5
 const WORLDSEND_RECORD_FILTER_TYPE = 'worldsend'
 const INVALID_SCHEMA_MESSAGE = '古い形式のため無効です。'
@@ -65,6 +65,7 @@ export function toSavedWorldsendFilter(dto: RecordFilterDTO<unknown>): SavedWorl
             dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5
               ? filter.combo_lamp
               : migrateLegacyComboLampFilters(filter.combo_lamp),
+          // CHUNITHM Mate PLUS の RAINBOW 追加前スキーマに限った一度きりのパッチ
           chain_lamp:
             dto.schema_version <= LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5
               ? migrateLegacyChainLampFilters(filter.chain_lamp)
