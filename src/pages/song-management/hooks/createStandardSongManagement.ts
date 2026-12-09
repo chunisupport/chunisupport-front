@@ -353,8 +353,9 @@ export const createStandardSongManagement = (
         setInitialDraft(withoutUltima)
       }
       showSuccessToast(SONG_MANAGEMENT_MESSAGES.ultimaDeleted)
-      void queryClient.invalidateQueries({ queryKey })
       invalidatePublicSongs()
+      // 再取得が終わるまで保存を止め、削除直後の応答で再追加結果を上書きさせない。
+      await queryClient.invalidateQueries({ queryKey })
     } catch (error) {
       return toUserFriendlyErrorMessage(error, SONG_MANAGEMENT_MESSAGES.ultimaDeleteError)
     } finally {
