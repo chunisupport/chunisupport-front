@@ -329,6 +329,18 @@ export const deleteSongByDisplayId = async (displayId: string): Promise<void> =>
   })
 }
 
+/**
+ * 通常楽曲の ULTIMA 譜面を物理削除する。
+ *
+ * @param id - 対象楽曲の表示用ID。
+ * @returns 削除完了後に解決される Promise。
+ */
+export const deleteUltimaChart = async (id: string): Promise<void> => {
+  await fetchWithAuth(`${API_BASE_URL}/internal/songs/${encodeURIComponent(id)}/charts/ULTIMA`, {
+    method: 'DELETE',
+  })
+}
+
 export const restoreSongByDisplayId = async (displayId: string): Promise<void> => {
   await fetchWithAuth(`${API_BASE_URL}/internal/songs/${encodeURIComponent(displayId)}/restore`, {
     method: 'POST',
