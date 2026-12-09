@@ -29,3 +29,19 @@ export const updateMaintenance = async (
 
   return parseSystemStatusDTO(await response.json())
 }
+
+/**
+ * 管理者権限で開始前のメンテナンス予約だけを取り消す。
+ * 終了操作と異なり、予約日時を過ぎて開始済みのメンテナンスは終了せず、APIが409を返す。
+ *
+ * @returns 取り消し後のシステム状態。
+ */
+export const cancelMaintenanceSchedule = async (): Promise<SystemStatusDTO> => {
+  const response = await fetchWithAuth(`${ADMIN_MAINTENANCE_API_PATH}/schedule`, {
+    method: 'DELETE',
+    headers: { Accept: 'application/json' },
+    requireAuthentication: true,
+  })
+
+  return parseSystemStatusDTO(await response.json())
+}
