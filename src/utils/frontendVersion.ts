@@ -17,8 +17,14 @@ type FrontendVersionDependencies = {
   notifyUpdate: () => void
 }
 
+type FrontendReloadDependencies = Omit<FrontendVersionDependencies, 'notifyUpdate'> & {
+  /** ページを再読み込みする処理。 */
+  reload: () => void
+}
+
 const VERSION_FILE_PATH = '/version.json'
 const UPDATE_NOTIFIED_SESSION_KEY = 'frontend-update-notified'
+const RELOADED_FOR_BUILD_SESSION_KEY = 'frontend-reloaded-for-build'
 const UPDATE_NOTICE_MESSAGE = '新しいバージョンが公開されています。'
 const UPDATE_NOTICE_RELOAD_LABEL = '再読み込み'
 
@@ -66,6 +72,45 @@ export const notifyWhenNewFrontendIsAvailable = async (
     // バージョン確認に失敗した場合は、呼び出し元の既存エラー処理を継続する。
   }
 }
+
+/**
+ * 公開中のビルドが実行中と異なる場合、公開ビルドごとに一度だけページを再読み込みする。
+ * デプロイで古いチャンクが配信元から消えると再試行では取得できないため、新しい HTML から読み直す。
+ * 同じ公開ビルドで再読み込み済みなら、ループを避けるため再読み込みしない。
+ *
+ * @param dependencies - バージョン取得、セッション管理、再読み込みに使う依存関係。
+ * @returns 再読み込みを実行した場合は true。不要な場合やバージョン確認に失敗した場合は false。
+ */
+export const reloadWhenNewFrontendIsAvailable = async (
+  dependencies: FrontendReloadDependencies
+): Promise<boolean> => {
+  try {
+    const publishedVersion = await dependencies.fetchVersion()
+    if (publishedVersion.buildId === dependencies.currentBuildId) return false
+    if (dependencies.getSessionValue(RELOADED_FOR_BUILD_SESSION_KEY) === publishedVersion.buildId)
+      return false
+
+    dependencies.setSessionValue(RELOADED_FOR_BUILD_SESSION_KEY, publishedVersion.buildId)
+    dependencies.reload()
+    return true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * route のチャンク取得失敗時に、新しいビルドが公開されていればページを再読み込みする。
+ *
+ * @returns 再読み込みを実行した場合は true。
+ */
+export const reloadForNewerFrontend = (): Promise<boolean> =>
+  reloadWhenNewFrontendIsAvailable({
+    currentBuildId: __FRONTEND_BUILD_ID__,
+    fetchVersion: fetchPublishedVersion,
+    getSessionValue: (key) => window.sessionStorage.getItem(key),
+    setSessionValue: (key, value) => window.sessionStorage.setItem(key, value),
+    reload: () => window.location.reload(),
+  })
 
 /**
  * 再読み込みボタン付きの更新通知を表示する。
