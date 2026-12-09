@@ -138,6 +138,12 @@ const createSongsStore = () => {
           queryKey[2] === 'rating')) ||
       (queryKey[0] === 'over-power-calculator' && queryKey[2] === 'imported'),
   }
+  /**
+   * 関連レコードへ変更を反映済みとみなす変更世代。
+   * 楽曲更新後の再取得などで一覧だけが新しくなった場合も、関連レコードを更新するために使う。
+   * 最初の確認では、一覧の変更世代との比較だけで判定する。
+   */
+  let appliedRevision: number | undefined
   let checking = false
   let nextCheckAt = 0
   let refreshRequired = false
@@ -177,7 +183,9 @@ const createSongsStore = () => {
         ...revisionOptions,
         staleTime: 0,
       })
-      refreshRequired ||= hasOutdatedSongList(revision)
+      refreshRequired ||=
+        hasOutdatedSongList(revision) ||
+        (appliedRevision !== undefined && appliedRevision !== revision)
       if (refreshRequired) {
         setIsRefreshingCatalog(true)
         invalidateSongCacheWrites()
@@ -190,6 +198,7 @@ const createSongsStore = () => {
             .findAll({ ...catalogQueries, type: 'active' })
             .some((query) => query.state.status === 'error')
       }
+      appliedRevision = revision
       setCatalogError(undefined)
     } catch (error) {
       if (typeof error === 'object' && error && 'status' in error && error.status === 429) {

@@ -476,3 +476,67 @@ unsubscribe()
     '/internal/songs'
   )
 })
+
+test('楽曲更新後に一覧だけが最新になっても、次の確認で関連レコードを再取得すること', async () => {
+  await runBrowserTest(
+    `
+// Given: 変更世代1の一覧とレコードを取得し、変更の監視を始めている。
+await import('fake-indexeddb/auto')
+const { replaceCachedSongs } = await import('./src/repositories/songCacheRepository.ts')
+const { appQueryClient } = await import('./src/lib/queryClient.ts')
+const { songListQueryKeys } = await import('./src/queries/songs.ts')
+const { QueryObserver } = await import('@tanstack/solid-query')
+const song = { id: 'a', title: 'A', unlock_required: false, name_folder_code: 'NUMBER' }
+await replaceCachedSongs([song], 1)
+let revision = 1
+let callsToCheck = 0
+globalThis.fetch = async (input) => {
+  if (String(input).endsWith('/internal/songs/updated-at')) {
+    callsToCheck++
+    return Response.json({ updated_at: null, revision })
+  }
+  return Response.json({ songs: [song] })
+}
+const recordObserver = new QueryObserver(appQueryClient, {
+  queryKey: ['users', 'alice', 'record'],
+  queryFn: async () => ({ revision }),
+  staleTime: Infinity,
+})
+const unsubscribe = recordObserver.subscribe(() => {})
+let poll
+globalThis.__FRONTEND_BUILD_ID__ = 'test'
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+globalThis.window = Object.assign(new EventTarget(), {
+  setInterval: (callback) => { poll = callback; return 1 },
+  clearInterval: () => { poll = undefined },
+})
+const realNow = Date.now
+let offset = 0
+Date.now = () => realNow() + offset
+store.ensureSongsLoaded()
+await waitUntil(
+  () => store.songsResponse.state === 'ready' && recordObserver.getCurrentResult().isSuccess
+)
+const checksBeforeWatch = callsToCheck
+const stop = store.watchCatalog()
+await waitUntil(() => callsToCheck === checksBeforeWatch + 1)
+await flush()
+
+// When: 楽曲の更新後に、一覧だけを変更世代2で取り直してから定期確認する。
+revision = 2
+appQueryClient.setQueryData(songListQueryKeys.standard(), {
+  songs: [song],
+  revalidationFailed: false,
+  revision: 2,
+})
+offset += 60_000
+poll()
+
+// Then: 関連レコードにも変更を反映する。
+await waitUntil(() => recordObserver.getCurrentResult().data.revision === 2)
+stop()
+unsubscribe()
+`,
+    '/internal/songs'
+  )
+})
