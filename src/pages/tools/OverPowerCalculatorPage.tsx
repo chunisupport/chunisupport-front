@@ -153,7 +153,7 @@ const OverPowerField: Component<OverPowerFieldProps> = (props) => {
           {props.label}
         </NumberField.Label>
         <NumberField.Input
-          class={`${INPUT_CLASS} ${props.compact ? '!h-9 !text-sm' : ''}`}
+          class={`${INPUT_CLASS} ${props.compact ? 'h-9! text-sm!' : ''}`}
           inputMode={props.inputMode ?? 'decimal'}
           onFocus={(event: FocusEvent & { currentTarget: HTMLInputElement }) =>
             event.currentTarget.select()
@@ -413,7 +413,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
         value={selectedTab()}
         onChange={setSelectedTab}
         listClass="gap-0 sm:gap-2"
-        triggerClass="whitespace-nowrap !px-2 !text-sm sm:!px-3 data-selected:!bg-transparent"
+        triggerClass="whitespace-nowrap px-2! text-sm! sm:px-3! data-selected:bg-transparent!"
       >
         <Show when={selectedTab() !== 'unplayed'}>
           <div class="mt-4">
@@ -466,13 +466,13 @@ const OverPowerCalculatorPage = (): JSX.Element => {
                 <TextField.Input
                   id="over-power-add-value"
                   inputMode="decimal"
-                  class={`${INPUT_CLASS} !rounded-r-none !border-r-0`}
+                  class={`${INPUT_CLASS} rounded-r-none! border-r-0!`}
                 />
               </TextField>
               <AppButton
                 type="submit"
                 variant="primary"
-                class="min-h-12 shrink-0 !rounded-l-none"
+                class="min-h-12 shrink-0 rounded-l-none!"
                 leftIcon={<Plus class="h-4 w-4" aria-hidden="true" />}
               >
                 {OVER_POWER_CALCULATOR_COPY.addButtonLabel}
@@ -526,7 +526,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
                 {(target) => (
                   <AppButton
                     variant="ghost"
-                    class={`h-12 border ${getPossessionClassName(target.possession)} !text-[var(--cs-color-possession-text)] hover:brightness-95`}
+                    class={`h-12 border ${getPossessionClassName(target.possession)} text-[var(--cs-color-possession-text)]! hover:brightness-95`}
                     size="sm"
                     onClick={() =>
                       setTargetPercent(
@@ -662,7 +662,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
                       }
                       ariaLabel={option.label}
                       density="compact"
-                      titleClass="!font-normal"
+                      titleClass="font-normal!"
                       class="flex-wrap"
                       footer={
                         option.value === 'manual' && unplayedFillMode() === 'manual' ? (
