@@ -27,7 +27,7 @@ test('同じプロフィールの未解禁楽曲を共有し、保存後の無�
   const overPower = new QueryObserver(appQueryClient, options)
   t.after(records.subscribe(() => undefined))
   t.after(overPower.subscribe(() => undefined))
-  await appQueryClient.fetchQuery(options)
+  await appQueryClient.query(options)
   assert.equal(calls.length, 1)
 
   // When: 未解禁設定の保存後と同じキーを無効化する。
@@ -149,10 +149,10 @@ test('全楽曲レコードは同じユーザーのqueryで再利用し、破棄
   const { removeUserRecordQuery, userRecordQueryOptions } = await loadUsersApi()
 
   // When: 同じユーザーのレコードを再度要求し、スコア登録後と同様に破棄する。
-  const first = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
-  const reused = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
+  const first = await appQueryClient.query(userRecordQueryOptions('alice'))
+  const reused = await appQueryClient.query(userRecordQueryOptions('alice'))
   removeUserRecordQuery(appQueryClient, 'alice')
-  const refreshed = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
+  const refreshed = await appQueryClient.query(userRecordQueryOptions('alice'))
 
   // Then: 破棄前はキャッシュを共有し、破棄後に新しいデータを取得する。
   assert.equal(fetchCount, 2)
@@ -183,7 +183,7 @@ test('取得中に全楽曲レコードを破棄すると、旧応答を使わ�
   removeUserRecordQuery(appQueryClient, 'alice')
   releaseFirst()
   const result = await pending
-  const cached = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
+  const cached = await appQueryClient.query(userRecordQueryOptions('alice'))
 
   // Then: 待機中の呼び出し元もキャッシュも、破棄後に取り直した応答になる。
   assert.equal(fetchCount, 2)
@@ -240,7 +240,7 @@ test('本人のお気に入りを画面間で共有し、閲覧者を分離し�
 
   // When: 同じ本人でランダム選曲を開き、別画面でお気に入りを変更する。
   const selectorOptions = userFavoriteSongsQueryOptions('alice', 'alice')
-  assert.deepEqual(await appQueryClient.fetchQuery(selectorOptions), { items })
+  assert.deepEqual(await appQueryClient.query(selectorOptions), { items })
   assert.equal(requests.length, 1)
   assert.equal(
     appQueryClient.getQueryData(userFavoriteSongsQueryOptions('alice', 'bob').queryKey),
@@ -250,6 +250,6 @@ test('本人のお気に入りを画面間で共有し、閲覧者を分離し�
   await invalidateOwnFavoriteSongsQuery('alice')
 
   // Then: 共有キャッシュが更新され、新しいお気に入りが選曲画面にも反映される。
-  assert.deepEqual(await appQueryClient.fetchQuery(selectorOptions), { items })
+  assert.deepEqual(await appQueryClient.query(selectorOptions), { items })
   assert.equal(requests.length, 2)
 })

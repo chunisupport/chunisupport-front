@@ -202,7 +202,7 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
       if ('request' in variables) return updateSongBatchDatasource(type, variables.request)
 
       // PUTは取得先も上書きするため、一覧に表示中の値ではなく切り替え直前の値を使う。
-      const datasources = await queryClient.fetchQuery(songBatchDatasourcesQueryOptions())
+      const datasources = await queryClient.query(songBatchDatasourcesQueryOptions())
       const datasource = datasources.find((item) => item.type === type)
       if (!datasource || !canSetDatasourceEnabled(datasource, variables.enabled)) {
         throw new Error(COPY.saveFailure)

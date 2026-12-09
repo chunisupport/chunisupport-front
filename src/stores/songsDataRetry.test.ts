@@ -196,7 +196,7 @@ await waitUntil(() => store.songsResponse.state === 'ready')
 
 // Then: queryキャッシュにも同じ一覧が入り、queryから取得しても追加の通信は発生しない。
 assert.deepEqual(appQueryClient.getQueryData(songListQueryKeys.standard())?.songs, [{ title: 'A' }])
-const fromQuery = await appQueryClient.fetchQuery(standardSongsQueryOptions())
+const fromQuery = await appQueryClient.query(standardSongsQueryOptions())
 assert.deepEqual(fromQuery.songs, [{ title: 'A' }])
 assert.equal(calls(), 2)
 `,
@@ -244,7 +244,7 @@ globalThis.fetch = async (input) => {
   if (String(input).endsWith('/updated-at')) return Response.json({ updated_at: null, revision: 1 })
   return Response.json({ songs: [{ title }] })
 }
-assert.deepEqual((await appQueryClient.fetchQuery(standardSongsQueryOptions())).songs, [{ title: 'Old' }])
+assert.deepEqual((await appQueryClient.query(standardSongsQueryOptions())).songs, [{ title: 'Old' }])
 
 // When: 楽曲更新後の再取得を行ってから、storeで初めて一覧を要求する。
 title = 'New'
@@ -276,7 +276,7 @@ globalThis.fetch = async (input) => {
   if (String(input).endsWith('/updated-at')) return Response.json({ updated_at: null, revision: 2 })
   return Response.json({ songs: [fetchedSong] })
 }
-const failed = await appQueryClient.fetchQuery(standardSongsQueryOptions())
+const failed = await appQueryClient.query(standardSongsQueryOptions())
 assert.equal(failed.revalidationFailed, true)
 
 // When: 通信復旧後に、storeから初めて一覧を要求する。
