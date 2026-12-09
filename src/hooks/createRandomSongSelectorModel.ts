@@ -343,6 +343,15 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
   })
 
   createEffect(() => {
+    const candidates = allCandidates()
+    if (!untrack(resultsRestored) || untrack(results).length === 0) return
+
+    setResults((previous) =>
+      restoreRandomSongResults(candidates, previous.map(createRandomSongCandidateKey))
+    )
+  })
+
+  createEffect(() => {
     if (!resultsRestored()) return
 
     writeStoredRandomSongResults(results())

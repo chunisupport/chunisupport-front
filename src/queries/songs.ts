@@ -54,7 +54,7 @@ const fetchStandardSongs = async (signal: AbortSignal): Promise<StandardSongsQue
 
 /**
  * 通常楽曲一覧のquery optionsを生成する。
- * 楽曲の変更は楽曲更新日時と明示的な再取得で反映するため、セッション中は自動で再取得しない。
+ * 一覧の通信は共有ストアが変更を検知した場合と明示的な再取得に絞る。
  *
  * @returns 楽曲画面・コース画面で共有する通常楽曲一覧のquery options。
  */
@@ -70,7 +70,7 @@ export const standardSongsQueryOptions = () =>
 
 /**
  * WORLD'S END楽曲一覧のquery optionsを生成する。
- * 楽曲の変更は楽曲更新日時と明示的な再取得で反映するため、セッション中は自動で再取得しない。
+ * 一覧の通信は共有ストアが変更を検知した場合と明示的な再取得に絞る。
  *
  * @returns 楽曲画面・コース画面で共有するWORLD'S END楽曲一覧のquery options。
  */

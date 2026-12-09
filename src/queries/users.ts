@@ -308,7 +308,8 @@ export const userRatingQueryOptions = (username: string | null) =>
 export const userRecordQueryOptions = (username: string | null) =>
   queryOptions({
     queryKey: userQueryKeys.record(username ?? ''),
-    queryFn: (): Promise<UserRecordDTO> => fetchUserRecordWithCache(username ?? ''),
+    queryFn: ({ signal }): Promise<UserRecordDTO> =>
+      fetchUserRecordWithCache(username ?? '', signal),
     enabled: Boolean(username),
     staleTime: USER_RECORD_STALE_TIME_MS,
     networkMode: 'always',

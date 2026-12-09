@@ -192,7 +192,13 @@ const OverPowerRatio: Component<{ left: JSX.Element; right: JSX.Element; label: 
  * @returns OVER POWERの数値と達成率を相互変換する計算フォーム。
  */
 const OverPowerCalculatorPage = (): JSX.Element => {
-  const { songsResponse, ensureSongsLoaded, songCount } = useSongsData()
+  const {
+    songsResponse,
+    ensureSongsLoaded,
+    songCount,
+    isCalculationSongsLoading,
+    calculationSongsError,
+  } = useSongsData()
   const [addValue, setAddValue] = createSignal('')
   const [excludeLockedSongs, setExcludeLockedSongs] = createSignal(true)
   const [unplayedFillMode, setUnplayedFillMode] = createSignal<UnplayedOverPowerFillMode>('none')
@@ -220,7 +226,8 @@ const OverPowerCalculatorPage = (): JSX.Element => {
   })
   const importedBase = createMemo(() => {
     const data = currentData()
-    const songs = songsResponse.error ? undefined : songsResponse()
+    const songs =
+      calculationSongsError() || isCalculationSongsLoading() ? undefined : songsResponse()
     if (!data || !songs) return undefined
     return buildOverPowerCalculatorData(
       songs.songs,
@@ -229,8 +236,10 @@ const OverPowerCalculatorPage = (): JSX.Element => {
       excludeLockedSongs() ? data.lockedSongs : []
     )
   })
-  const importLoading = createMemo(() => importedData.isFetching || songsResponse.loading)
-  const importError = createMemo(() => importedData.error ?? songsResponse.error)
+  const importLoading = createMemo(() => importedData.isFetching || isCalculationSongsLoading())
+  const importError = createMemo(() => importedData.error ?? calculationSongsError())
+  const isImportedCalculationBlocked = () =>
+    ownUsername() !== undefined && (isCalculationSongsLoading() || Boolean(importError()))
 
   const lockedSongsSelectionKey = createMemo(() =>
     JSON.stringify(
@@ -396,6 +405,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
       </Show>
 
       <UnderlineTabs
+        class={isImportedCalculationBlocked() ? 'hidden' : undefined}
         options={OVER_POWER_CALCULATOR_TABS}
         value={selectedTab()}
         onChange={setSelectedTab}
@@ -557,8 +567,8 @@ const OverPowerCalculatorPage = (): JSX.Element => {
               when={songCount() !== undefined}
               fallback={
                 <div class="mt-4">
-                  <Show when={songsResponse.error} fallback={<Loading />}>
-                    <LoadError error={songsResponse.error} />
+                  <Show when={calculationSongsError()} fallback={<Loading />}>
+                    <LoadError error={calculationSongsError()} />
                   </Show>
                 </div>
               }

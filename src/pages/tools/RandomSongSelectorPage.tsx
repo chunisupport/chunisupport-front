@@ -25,7 +25,8 @@ import { RANDOM_SONG_SELECTOR_COPY } from './randomSongSelector.constants'
  * @returns 条件フォームとランダム選曲結果。
  */
 const RandomSongSelectorPage = (): JSX.Element => {
-  const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
+  const { songsResponse, ensureSongsLoaded, isCalculationSongsLoading, calculationSongsError } =
+    useSongsData()
   const versionsQuery = createQuery(versionsQueryOptions)
   const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
   const userData = createRandomSongSelectorUserData()
@@ -92,11 +93,14 @@ const RandomSongSelectorPage = (): JSX.Element => {
 
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!songsResponse.error && !versionsQuery.isError}
-          fallback={<LoadError error={songsResponse.error ?? versionsQuery.error} />}
+          when={!calculationSongsError() && !versionsQuery.isError}
+          fallback={<LoadError error={calculationSongsError() ?? versionsQuery.error} />}
         >
           <section class="rounded-lg border border-border bg-surface p-4 sm:p-6">
-            <Show when={!isSongsLoading() && !versionsQuery.isPending} fallback={<Loading />}>
+            <Show
+              when={!isCalculationSongsLoading() && !versionsQuery.isPending}
+              fallback={<Loading />}
+            >
               <form class="space-y-4" onSubmit={(event) => event.preventDefault()}>
                 <RandomSongBasicFilters
                   model={model.basic}
@@ -145,10 +149,12 @@ const RandomSongSelectorPage = (): JSX.Element => {
             </Show>
           </section>
 
-          <RandomSongResults
-            model={model.results}
-            hasCandidates={model.filteredCandidates().length > 0}
-          />
+          <Show when={!isCalculationSongsLoading()}>
+            <RandomSongResults
+              model={model.results}
+              hasCandidates={model.filteredCandidates().length > 0}
+            />
+          </Show>
         </Show>
       </ErrorBoundary>
     </main>
