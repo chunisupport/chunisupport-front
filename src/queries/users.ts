@@ -213,7 +213,7 @@ export const userFavoriteSongsQueryOptions = (username: string | null, viewer: s
  * @returns お気に入り楽曲一覧。
  */
 export const fetchOwnFavoriteSongsQuery = (username: string) =>
-  appQueryClient.fetchQuery(userFavoriteSongsQueryOptions(username, username))
+  appQueryClient.query(userFavoriteSongsQueryOptions(username, username))
 
 /**
  * 保存前の応答を破棄し、本人のお気に入りを次回の取得で更新する。
@@ -283,7 +283,7 @@ export const userUpdatedAtQueryOptions = (username: string) =>
  * @returns APIから取得した更新日時。
  */
 export const fetchUserUpdatedAt = (username: string) =>
-  appQueryClient.fetchQuery(userUpdatedAtQueryOptions(username))
+  appQueryClient.query(userUpdatedAtQueryOptions(username))
 
 /**
  * ユーザーのレーティング情報をキャッシュ付きで取得するquery optionsを生成する。

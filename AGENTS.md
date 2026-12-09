@@ -48,7 +48,7 @@
 
 ### データ取得
 
-- 新規実装・改修するデータ取得には TanStack Query を使い、`src/queries/` に key factory と `queryOptions` を定義してください。コンポーネントでは `createQuery`、コンポーネント外では `appQueryClient.fetchQuery` を利用してください。
+- 新規実装・改修するデータ取得には TanStack Query を使い、`src/queries/` に key factory と `queryOptions` を定義してください。コンポーネントでは `createQuery`、コンポーネント外では `appQueryClient.query` を利用してください。`fetchQuery`・`prefetchQuery`・`ensureQueryData` は TanStack Query で非推奨のため使わないでください。
 - 同時リクエスト共有、キャッシュ、TTL、再試行、無効化を、手書きの Map やモジュールレベルの `let` 変数で実装しないでください。
 - Dexie の更新日時キャッシュが必要な場合は、`queryFn` 内から `src/usecases/cache` を呼び出してください。
 - データ取得に `createResource` を使わないでください（ルート単位のコード分割など、データ取得以外の非同期読み込みは除きます）。

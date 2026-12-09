@@ -88,7 +88,7 @@ export const genresQueryOptions = () =>
  * ジャンル一覧を共通QueryClient経由で取得する。
  * @returns キャッシュ済み、またはAPIから取得したジャンル一覧。
  */
-export const fetchGenres = () => appQueryClient.fetchQuery(genresQueryOptions())
+export const fetchGenres = () => appQueryClient.query(genresQueryOptions())
 
 /**
  * 楽曲更新日時のquery optionsを生成する。

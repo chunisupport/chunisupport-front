@@ -34,7 +34,7 @@ test('本人の目標一覧を画面間で共有し、更新後は再取得す�
   await fetchOwnGoalsQuery('alice')
 
   // When: ランダム選曲で同じ本人の目標を参照し、その後に目標を更新する。
-  assert.deepEqual(await appQueryClient.fetchQuery(ownGoalsQueryOptions('alice')), { goals })
+  assert.deepEqual(await appQueryClient.query(ownGoalsQueryOptions('alice')), { goals })
   assert.equal(requests.length, 1)
   assert.equal(appQueryClient.getQueryData(ownGoalsQueryOptions('bob').queryKey), undefined)
   goals = [{ id: 2 }]
