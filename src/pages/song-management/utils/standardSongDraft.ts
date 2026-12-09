@@ -160,6 +160,15 @@ export const addUltimaChartToDraft = (draft: SongDraft, ultimaDifficultyId: numb
   }
 }
 
+/**
+ * 編集ドラフトの ULTIMA 譜面だけを除去する。
+ *
+ * @param draft 編集中または保存済みのドラフト
+ * @returns ULTIMA のないドラフト
+ */
+export const withoutUltima = (draft: SongDraft | null): SongDraft | null =>
+  draft && { ...draft, charts: draft.charts.filter((chart) => chart.difficulty_name !== 'ULTIMA') }
+
 /** 譜面定数として受け付ける入力形式（前後空白を除いた0以上の10進数） */
 const CHART_CONST_DRAFT_PATTERN = /^\d+(?:\.\d+)?$/
 

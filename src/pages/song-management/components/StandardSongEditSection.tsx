@@ -1,11 +1,13 @@
 import { TextField } from '@kobalte/core/text-field'
 import Plus from 'lucide-solid/icons/plus'
-import { Index, Show } from 'solid-js'
+import { createSignal, Index, Show } from 'solid-js'
 import { Loading } from '../../../components'
 import { AppButton } from '../../../components/common/AppButton'
+import { AppConfirmDialog } from '../../../components/common/AppConfirmDialog'
 import type { MasterItemDTO, NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
+  formatUltimaDeleteTargetMessage,
   SONG_MANAGEMENT_ACTION_COPY,
   SONG_MANAGEMENT_DELETE_DIALOG_COPY,
   SONG_MANAGEMENT_SECTION_COPY,
@@ -51,6 +53,26 @@ type StandardSongEditSectionProps = {
  * @returns 通常楽曲の編集セクション
  */
 const StandardSongEditSection = (props: StandardSongEditSectionProps) => {
+  const [ultimaDeleteTarget, setUltimaDeleteTarget] = createSignal<{ id: string; title: string }>()
+  const [ultimaDeleteError, setUltimaDeleteError] = createSignal<string>()
+
+  /**
+   * 確認時の対象曲に対して削除を実行し、拒否理由はダイアログ内に表示する。
+   *
+   * @returns 削除処理の完了を表す Promise。
+   */
+  const confirmUltimaDelete = async (): Promise<void> => {
+    const target = ultimaDeleteTarget()
+    if (!target || props.management.deletingUltima()) return
+    setUltimaDeleteError(undefined)
+    const error = await props.management.removeUltima(target.id)
+    if (error) {
+      setUltimaDeleteError(error)
+    } else {
+      setUltimaDeleteTarget(undefined)
+    }
+  }
+
   return (
     <section class="rounded-lg border border-border bg-surface p-4">
       <h2 class="text-lg font-semibold">{SONG_MANAGEMENT_SECTION_COPY.standardEdit}</h2>
@@ -128,10 +150,16 @@ const StandardSongEditSection = (props: StandardSongEditSectionProps) => {
                     }
                   />
 
-                  <Show when={!hasUltimaChart(currentDraft())}>
+                  <Show
+                    when={
+                      !props.management.selectedSong()?.is_deleted &&
+                      !hasUltimaChart(currentDraft())
+                    }
+                  >
                     <AppButton
                       size="sm"
                       leftIcon={<Plus size={16} aria-hidden="true" />}
+                      disabled={props.management.saving() || props.management.deletingUltima()}
                       onClick={props.management.addUltimaChart}
                     >
                       {SONG_MANAGEMENT_ACTION_COPY.addUltimaChart}
@@ -235,9 +263,27 @@ const StandardSongEditSection = (props: StandardSongEditSectionProps) => {
                     </table>
                   </div>
 
+                  <Show when={props.canDelete && props.management.selectedSong()}>
+                    {(song) => (
+                      <Show when={!song().is_deleted && song().charts.ULTIMA}>
+                        <AppButton
+                          size="sm"
+                          variant="danger"
+                          disabled={props.management.saving() || props.management.deletingUltima()}
+                          onClick={() => {
+                            setUltimaDeleteError(undefined)
+                            setUltimaDeleteTarget({ id: song().id, title: song().title })
+                          }}
+                        >
+                          {SONG_MANAGEMENT_ACTION_COPY.deleteUltimaChart}
+                        </AppButton>
+                      </Show>
+                    )}
+                  </Show>
+
                   <ManagedSongEditActions
                     changed={props.management.changed()}
-                    saving={props.management.saving()}
+                    saving={props.management.saving() || props.management.deletingUltima()}
                     deleted={Boolean(props.management.selectedSong()?.is_deleted)}
                     canDelete={props.canDelete}
                     deleteDialogTitle={SONG_MANAGEMENT_DELETE_DIALOG_COPY.standardTitle}
@@ -254,6 +300,30 @@ const StandardSongEditSection = (props: StandardSongEditSectionProps) => {
           </div>
         </div>
       </Show>
+      <AppConfirmDialog
+        open={Boolean(ultimaDeleteTarget())}
+        onOpenChange={(open) => {
+          if (!open) setUltimaDeleteTarget(undefined)
+        }}
+        title={SONG_MANAGEMENT_DELETE_DIALOG_COPY.ultimaTitle}
+        description={formatUltimaDeleteTargetMessage(ultimaDeleteTarget()?.title ?? '')}
+        cancelLabel={SONG_MANAGEMENT_DELETE_DIALOG_COPY.cancel}
+        confirmLabel={
+          props.management.deletingUltima()
+            ? SONG_MANAGEMENT_DELETE_DIALOG_COPY.deleting
+            : SONG_MANAGEMENT_DELETE_DIALOG_COPY.submit
+        }
+        confirmVariant="danger"
+        pending={props.management.deletingUltima()}
+        confirmDisabled={props.management.saving()}
+        onConfirm={() => void confirmUltimaDelete()}
+      >
+        <Show when={ultimaDeleteError()}>
+          <p class="mt-2 text-sm text-danger" role="alert">
+            {ultimaDeleteError()}
+          </p>
+        </Show>
+      </AppConfirmDialog>
     </section>
   )
 }

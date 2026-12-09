@@ -445,3 +445,17 @@ test('requestMasterData は実績種別の name を保持する', async () => {
   assert.equal(result.achievement_types[0]?.code, 'AAA')
   assert.equal(result.achievement_types[0]?.name, '表示名')
 })
+
+test('ULTIMA譜面の削除は楽曲の譜面専用パスを利用する', async () => {
+  const calls = installFetchRecorder(() => new Response(null, { status: 204 }))
+  const { deleteUltimaChart } = await loadSongsApi()
+
+  await deleteUltimaChart('A/B C')
+
+  assert.equal(calls.length, 1)
+  assert.equal(
+    String(calls[0]?.input),
+    'http://localhost:3000/internal/songs/A%2FB%20C/charts/ULTIMA'
+  )
+  assert.equal(calls[0]?.init?.method, 'DELETE')
+})

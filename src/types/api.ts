@@ -239,6 +239,8 @@ export type ErrorCode =
   // 楽曲・譜面
   | 'song_not_found'
   | 'chart_not_found'
+  | 'ultima_already_exists'
+  | 'ultima_in_use'
   | 'invalid_genre_id'
   | 'invalid_difficulty_id'
   | 'invalid_difficulty'
@@ -363,6 +365,9 @@ export const errorMessages: Record<ErrorCode, string> = {
   data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
   song_not_found: '楽曲が見つかりません',
   chart_not_found: '譜面が見つかりません',
+  ultima_already_exists: 'この楽曲にはすでにULTIMA譜面があります',
+  ultima_in_use:
+    'スコア・履歴・プレイログ・コース・未解禁設定に参照されているULTIMA譜面は削除できません',
   invalid_genre_id: 'ジャンルIDが不正です',
   invalid_difficulty_id: '難易度IDが不正です',
   invalid_difficulty: '難易度の指定が不正です',
@@ -1963,6 +1968,8 @@ export interface UpdateSongRequestDTO {
   is_new?: boolean | null
   /** 楽曲のプレイに解禁が必要かどうか。省略またはnullの場合は既存値を維持 */
   unlock_required?: boolean | null
+  /** 未登録の ULTIMA 譜面を楽曲の更新と同時に追加する場合は true */
+  create_ultima?: boolean
   charts: Record<string, UpdateChartRequestDTO>
 }
 
