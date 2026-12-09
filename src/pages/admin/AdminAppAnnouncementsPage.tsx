@@ -464,7 +464,7 @@ const AdminAppAnnouncementsPage = (): JSX.Element => {
                               <Show when={resolveAppAnnouncementAction(announcement)}>
                                 {(action) => <AppAnnouncementKindIcon action={action()} />}
                               </Show>
-                              <span class="break-words">{announcement.title}</span>
+                              <span class="wrap-break-word">{announcement.title}</span>
                             </div>
                           </td>
                           <td class="whitespace-nowrap px-3 py-2 font-jost">

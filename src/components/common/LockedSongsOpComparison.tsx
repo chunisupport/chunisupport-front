@@ -192,7 +192,7 @@ export const LockedSongsOpComparison: Component<Props> = (props) => {
             {(message) => (
               <div class="flex w-full min-w-0 items-start gap-2 rounded-md border border-info-border bg-info-bg px-3 py-2 font-sans text-sm text-info">
                 <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <p class="min-w-0 flex-1 break-words">
+                <p class="min-w-0 flex-1 wrap-break-word">
                   <span class="font-medium">{LOCKED_SONGS_OP_COMPARISON_COPY.overPower}:</span>{' '}
                   {message()}
                 </p>
@@ -203,7 +203,7 @@ export const LockedSongsOpComparison: Component<Props> = (props) => {
             {(message) => (
               <div class="flex w-full min-w-0 items-start gap-2 rounded-md border border-info-border bg-info-bg px-3 py-2 font-sans text-sm text-info">
                 <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <p class="min-w-0 flex-1 break-words">
+                <p class="min-w-0 flex-1 wrap-break-word">
                   <span class="font-medium">
                     {LOCKED_SONGS_OP_COMPARISON_COPY.overPowerPercent}:
                   </span>{' '}

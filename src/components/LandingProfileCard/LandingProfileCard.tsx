@@ -64,7 +64,7 @@ export const LandingProfileCard = (props: { username: string }) => {
         <Show
           when={loadedProfile()}
           fallback={
-            <div class="rounded-lg border border-action-primary-border bg-gradient-to-br from-surface to-action-primary-muted p-6 shadow-sm">
+            <div class="rounded-lg border border-action-primary-border bg-linear-to-br from-surface to-action-primary-muted p-6 shadow-sm">
               <div class="mb-5 flex items-center gap-4">
                 <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-action-primary-border bg-action-primary-muted text-action-primary">
                   <UserRound class="h-7 w-7" aria-hidden="true" />

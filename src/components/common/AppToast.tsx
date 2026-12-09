@@ -103,7 +103,7 @@ export const showAppToast = (options: AppToastOptions): number =>
       <div class="flex items-start gap-3 px-4 py-3">
         <span class="mt-0.5 shrink-0">{getAppToastIcon(options.tone)}</span>
         <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <Toast.Description class="break-words text-sm leading-5">
+          <Toast.Description class="wrap-break-word text-sm leading-5">
             {options.message}
           </Toast.Description>
           <Show when={options.action}>
