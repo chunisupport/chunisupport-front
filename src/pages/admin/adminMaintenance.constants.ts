@@ -22,7 +22,7 @@ export const ADMIN_MAINTENANCE_COPY = {
   rescheduleButton: '予約を変更',
   cancelScheduleButton: '予約を取り消す',
   cancelScheduleUnavailable:
-    '予約日時を過ぎたため、予約を取り消しませんでした。メンテナンスを終了する場合は「メンテナンスを終了」を使用してください。',
+    '開始前の予約がないため、取り消しませんでした。予約日時を過ぎて開始した場合は「メンテナンスを終了」を使用してください。',
   updateButton: 'コメントを更新',
   endButton: 'メンテナンスを終了',
   cancelButton: 'キャンセル',

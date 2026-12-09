@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   isAuthApiError,
+  isConflictApiError,
   isForbiddenApiError,
   isNotFoundApiError,
   isNotFoundOrInvalidDisplayIdApiError,
@@ -110,6 +111,25 @@ test('401または認証エラーコードのAPIエラーだけを未ログイ�
 
   // When
   const results = cases.map(({ error }) => isAuthApiError(error))
+
+  // Then
+  assert.deepEqual(
+    results,
+    cases.map(({ expected }) => expected)
+  )
+})
+
+test('状態の競合を表すAPIエラーだけを判定すること', () => {
+  // Given
+  const cases = [
+    { error: { status: 409, code: 'conflict' }, expected: true },
+    { error: { status: 400, code: 'bad_request' }, expected: false },
+    { error: new Error('network error'), expected: false },
+    { error: null, expected: false },
+  ]
+
+  // When
+  const results = cases.map(({ error }) => isConflictApiError(error))
 
   // Then
   assert.deepEqual(

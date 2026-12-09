@@ -3,7 +3,7 @@ import CircleCheck from 'lucide-solid/icons/circle-check'
 import Wrench from 'lucide-solid/icons/wrench'
 import type { JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
-import { updateMaintenance } from '../../api/maintenance'
+import { cancelMaintenanceSchedule, updateMaintenance } from '../../api/maintenance'
 import { Loading } from '../../components'
 import { AppButton, type AppButtonVariant } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
@@ -21,6 +21,7 @@ import {
   subscribeSystemStatusApplied,
 } from '../../stores/availability'
 import { refreshAvailability } from '../../usecases/availability/refreshAvailability'
+import { isConflictApiError } from '../../utils/apiError'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import {
   formatJstDateTime,
@@ -43,7 +44,6 @@ import {
 import {
   buildMaintenanceUpdateRequest,
   isMaintenanceCommentUnchanged,
-  isMaintenanceScheduleCancellable,
   type MaintenanceAction,
   type MaintenanceScheduledStartAtValidationError,
   validateMaintenanceScheduledStartAt,
@@ -373,29 +373,17 @@ const AdminMaintenancePage = (): JSX.Element => {
     setActionSuccess('')
 
     try {
-      // 確認中に予約日時を過ぎていると、取り消し（終了と同じ要求）が開始済みのメンテナンスを終了してしまう。
-      // 端末の時計に頼らないよう、送信直前にAPIの状態を取り直して開始前であることを確かめる。
-      if (confirmed.action === 'cancelSchedule') {
-        const refreshed = await refreshAvailability()
-        if (refreshed.type !== 'success') {
-          setConfirmation(null)
-          setActionError(copy.failure)
-          return
-        }
-        if (!isMaintenanceScheduleCancellable(refreshed.state, Date.now())) {
-          setConfirmation(null)
-          setActionError(ADMIN_MAINTENANCE_COPY.cancelScheduleUnavailable)
-          return
-        }
-      }
-
-      const response = await updateMaintenance(
-        buildMaintenanceUpdateRequest(
-          confirmed.action,
-          confirmed.comment,
-          confirmed.scheduledStartAt
-        )
-      )
+      // 予約の取り消しは専用APIで行い、確認中に予約日時を過ぎても開始済みのメンテナンスを終了しない。
+      const response =
+        confirmed.action === 'cancelSchedule'
+          ? await cancelMaintenanceSchedule()
+          : await updateMaintenance(
+              buildMaintenanceUpdateRequest(
+                confirmed.action,
+                confirmed.comment,
+                confirmed.scheduledStartAt
+              )
+            )
       applySystemStatus(response)
       setComment(response.comment)
       setCommentError(null)
@@ -403,6 +391,12 @@ const AdminMaintenancePage = (): JSX.Element => {
       setActionSuccess(copy.success)
     } catch (error) {
       setConfirmation(null)
+      if (confirmed.action === 'cancelSchedule' && isConflictApiError(error)) {
+        // 予約日時の到来などで取り消せなかったため、最新の状態を表示し直す。
+        setActionError(ADMIN_MAINTENANCE_COPY.cancelScheduleUnavailable)
+        void refreshAvailability()
+        return
+      }
       setActionError(toUserFriendlyErrorMessage(error, copy.failure))
     } finally {
       setPendingAction(null)
