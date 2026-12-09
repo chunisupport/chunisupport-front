@@ -290,3 +290,132 @@ assert.deepEqual(store.songsResponse()?.songs, [fetchedSong])
     '/internal/songs'
   )
 })
+
+test('タブ復帰と定期確認で楽曲の削除・復活を反映し、通信失敗後にも復帰すること', async () => {
+  await runBrowserTest(
+    `
+const { appQueryClient } = await import('./src/lib/queryClient.ts')
+const { QueryObserver } = await import('@tanstack/solid-query')
+let revision = 1
+let failRevision = false
+let failSongs = false
+let rateLimited = false
+let pendingSongs
+let callsToCheck = 0
+let callsToSongs = 0
+let callsToWorldsend = 0
+let callsToRecord = 0
+
+globalThis.fetch = async (input) => {
+  const url = String(input)
+  if (url.endsWith('/internal/songs/updated-at')) {
+    callsToCheck++
+    if (rateLimited) return new Response(null, { status: 429 })
+    if (failRevision) throw new TypeError('network error')
+    return Response.json({ updated_at: null, revision })
+  }
+  const songs = revision === 2 ? [] : [{ title: 'A' }]
+  if (url.endsWith('/internal/worldsend-songs')) {
+    callsToWorldsend++
+    return Response.json({ songs })
+  }
+  assert.ok(url.endsWith('/internal/songs'), url)
+  callsToSongs++
+  if (failSongs) throw new TypeError('list error')
+  if (revision === 2) {
+    return new Promise((resolve) => { pendingSongs = () => resolve(Response.json({ songs })) })
+  }
+  return Response.json({ songs })
+}
+
+const recordObserver = new QueryObserver(appQueryClient, {
+  queryKey: ['users', 'alice', 'record'],
+  queryFn: async () => ({ revision, call: ++callsToRecord }),
+})
+const unsubscribe = recordObserver.subscribe(() => {})
+await waitUntil(() => recordObserver.getCurrentResult().isSuccess)
+store.ensureSongsLoaded()
+store.ensureWorldsendSongsLoaded()
+await waitUntil(() => store.songsResponse.state === 'ready' && store.worldsendSongsResponse.state === 'ready')
+
+let poll
+globalThis.__FRONTEND_BUILD_ID__ = 'test'
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+globalThis.window = Object.assign(new EventTarget(), {
+  setInterval: (callback) => { poll = callback; return 1 },
+  clearInterval: () => { poll = undefined },
+})
+const realNow = Date.now
+let offset = 0
+Date.now = () => realNow() + offset
+const stop = store.watchCatalog()
+await flush()
+assert.equal(callsToCheck, 2)
+assert.equal(callsToSongs, 1)
+assert.equal(callsToWorldsend, 1)
+assert.equal(callsToRecord, 1)
+
+window.dispatchEvent(new Event('focus'))
+assert.equal(callsToCheck, 2)
+document.visibilityState = 'hidden'
+offset += 60_000
+poll()
+assert.equal(callsToCheck, 2)
+revision = 2
+document.visibilityState = 'visible'
+document.dispatchEvent(new Event('visibilitychange'))
+await waitUntil(() => pendingSongs)
+assert.equal(store.isCalculationSongsLoading(), true)
+assert.equal(store.songCount(), undefined)
+assert.deepEqual(store.songsResponse().songs, [{ title: 'A' }])
+
+pendingSongs()
+await waitUntil(() => !store.isCalculationSongsLoading())
+assert.deepEqual(store.songsResponse().songs, [])
+assert.deepEqual(store.worldsendSongsResponse().songs, [])
+assert.equal(recordObserver.getCurrentResult().data.revision, 2)
+
+failRevision = true
+offset += 60_000
+poll()
+await waitUntil(() => store.calculationSongsError())
+assert.deepEqual(store.songsResponse().songs, [])
+
+failRevision = false
+failSongs = true
+revision = 3
+offset += 60_000
+poll()
+await waitUntil(() => store.songsResponse.state === 'errored' && !store.isCalculationSongsLoading())
+assert.equal(store.songCount(), undefined)
+assert.deepEqual(store.songsResponse().songs, [])
+
+failSongs = false
+offset += 60_000
+poll()
+await waitUntil(() => store.songCount() === 1)
+assert.deepEqual(store.worldsendSongsResponse().songs, [{ title: 'A' }])
+assert.equal(recordObserver.getCurrentResult().data.revision, 3)
+
+rateLimited = true
+offset += 60_000
+poll()
+await waitUntil(() => store.calculationSongsError()?.status === 429)
+const callsAtLimit = callsToCheck
+rateLimited = false
+offset += 59_000
+document.dispatchEvent(new Event('visibilitychange'))
+assert.equal(callsToCheck, callsAtLimit)
+offset += 1_000
+poll()
+await waitUntil(() => !store.calculationSongsError())
+assert.equal(callsToCheck, callsAtLimit + 1)
+assert.equal(callsToRecord, 4)
+
+stop()
+unsubscribe()
+assert.equal(poll, undefined)
+`,
+    '/internal/songs'
+  )
+})
