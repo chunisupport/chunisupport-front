@@ -455,7 +455,7 @@ export const UserNameplate: Component<Props> = (props) => {
       </Show>
       <div class="mb-2 flex flex-row items-end justify-between gap-2">
         <p class="">Lv. {props.playerInfo.level}</p>
-        <h1 class="min-w-0 flex-1 break-words text-center font-sans text-xl font-medium">
+        <h1 class="min-w-0 flex-1 wrap-break-word text-center font-sans text-xl font-medium">
           {props.playerInfo.name}
         </h1>
         <ClassEmblem

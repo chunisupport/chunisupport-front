@@ -67,7 +67,7 @@ const AppAnnouncementLink = (props: AppAnnouncementLinkProps): JSX.Element => (
  * @returns 本文の段落。
  */
 const AppAnnouncementBody = (props: { body: string }): JSX.Element => (
-  <p class="whitespace-pre-wrap break-words font-sans text-sm text-text">
+  <p class="whitespace-pre-wrap wrap-break-word font-sans text-sm text-text">
     <For each={parseAppAnnouncementBody(props.body)}>
       {(segment) =>
         segment.type === 'link' ? (
@@ -142,7 +142,7 @@ export const AppAnnouncementBanner = (props: AppAnnouncementBannerProps): JSX.El
             <AppDialog
               open={dialogOpen()}
               onOpenChange={setDialogOpen}
-              title={<span class="break-words font-sans">{props.announcement.title}</span>}
+              title={<span class="wrap-break-word font-sans">{props.announcement.title}</span>}
               closeLabel={APP_ANNOUNCEMENTS_COPY.closeDialog}
               size="md"
               height="max90"
@@ -150,7 +150,7 @@ export const AppAnnouncementBanner = (props: AppAnnouncementBannerProps): JSX.El
               trigger={
                 <Dialog.Trigger as={Button} class={BANNER_ACTION_CLASS}>
                   <AppAnnouncementKindIcon action={{ type: 'message', body: body() }} />
-                  <span class="min-w-0 break-words">{props.announcement.title}</span>
+                  <span class="min-w-0 wrap-break-word">{props.announcement.title}</span>
                 </Dialog.Trigger>
               }
             >
@@ -164,7 +164,7 @@ export const AppAnnouncementBanner = (props: AppAnnouncementBannerProps): JSX.El
           {(target) => (
             <AppAnnouncementLink target={target()} class={BANNER_ACTION_CLASS}>
               <AppAnnouncementKindIcon action={target()} />
-              <span class="min-w-0 break-words">{props.announcement.title}</span>
+              <span class="min-w-0 wrap-break-word">{props.announcement.title}</span>
             </AppAnnouncementLink>
           )}
         </Show>

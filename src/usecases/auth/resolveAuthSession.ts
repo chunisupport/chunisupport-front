@@ -39,7 +39,7 @@ export const resolveAuthSession = async (
     return status
 
   const applied = await (pending ??
-    appQueryClient.fetchQuery(
+    appQueryClient.query(
       authSessionQueryOptions(revision, async () => {
         try {
           const user = await fetchCurrentUser()

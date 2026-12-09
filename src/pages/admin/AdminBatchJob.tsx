@@ -161,7 +161,7 @@ export const BatchJobCard = (props: BatchJobCardProps): JSX.Element => {
 
       <Show when={props.job.error_message}>
         {(message) => (
-          <p class="mt-3 whitespace-pre-wrap break-words rounded-md bg-danger-bg p-3 font-sans text-sm text-danger">
+          <p class="mt-3 whitespace-pre-wrap wrap-break-word rounded-md bg-danger-bg p-3 font-sans text-sm text-danger">
             {message()}
           </p>
         )}

@@ -37,5 +37,5 @@ export const fetchChartStatsList = (
   difficulties: readonly ChartStatsDifficulty[]
 ): Promise<ChartStatsResponse[]> =>
   Promise.all(
-    difficulties.map((difficulty) => appQueryClient.fetchQuery(chartStatsQueryOptions(difficulty)))
+    difficulties.map((difficulty) => appQueryClient.query(chartStatsQueryOptions(difficulty)))
   )
