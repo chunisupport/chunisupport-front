@@ -44,18 +44,22 @@ export type SystemStatus = 'operational' | 'maintenance'
 export interface SystemStatusDTO {
   /** 現在の運用状態 */
   status: SystemStatus
-  /** メンテナンス中に一般利用者へ表示するコメント。通常稼働中は空文字 */
+  /** メンテナンス中に一般利用者へ表示するコメント。通常稼働中は空文字、開始予約中は予約したコメント */
   comment: string
+  /** メンテナンスの開始予約日時。予約がない場合とメンテナンス中は null */
+  scheduled_start_at: string | null
   /** 状態を最後に更新した日時 */
   updated_at: string
 }
 
 /** PUT /internal/admin/maintenance に送信する状態更新内容 */
 export interface UpdateMaintenanceRequest {
-  /** メンテナンスを有効にする場合は true */
+  /** メンテナンスを有効（開始予約を含む）にする場合は true */
   enabled: boolean
   /** 有効化時に一般利用者へ表示するコメント。無効化時は空文字 */
   comment: string
+  /** 開始を予約する日時（RFC3339）。即時開始・更新・終了では省略する */
+  scheduled_start_at?: string
 }
 
 /** 譜面定数調査サイトへの送信設定 */
