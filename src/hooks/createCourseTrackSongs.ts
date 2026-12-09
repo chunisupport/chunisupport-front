@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/solid-query'
 import { createMemo } from 'solid-js'
 import { standardSongsQueryOptions, worldsendSongsQueryOptions } from '../queries/songs'
+import { useSongsData } from '../stores/songsData'
 import type { SongDTO, WorldsendSongDTO } from '../types/api'
 
 /**
@@ -14,6 +15,7 @@ export const createCourseTrackSongs = (
   standardEnabled: () => boolean,
   worldsendEnabled: () => boolean
 ) => {
+  useSongsData()
   const songsQuery = useQuery(() => ({
     ...standardSongsQueryOptions(),
     enabled: standardEnabled(),

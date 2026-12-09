@@ -43,7 +43,11 @@ const createSongsListQuery = <T extends ListableSong>(source: SongsListSource<T>
   })
 
   const loadError = createMemo(
-    () => source.songsResponse.error ?? genresQuery.error ?? versionsQuery.error ?? undefined
+    () =>
+      (source.songsResponse.latest === undefined ? source.songsResponse.error : undefined) ??
+      genresQuery.error ??
+      versionsQuery.error ??
+      undefined
   )
 
   const defaultSortedSongs = createMemo(() =>
@@ -73,7 +77,7 @@ const createSongsListQuery = <T extends ListableSong>(source: SongsListSource<T>
   const nameFolderOptions = createMemo(() => nameFoldersQuery.data ?? [])
 
   return {
-    isLoading: source.isLoading,
+    isLoading: () => source.songsResponse.latest === undefined && source.isLoading(),
     loadError,
     genres: () => genresQuery.data,
     versionOptions,

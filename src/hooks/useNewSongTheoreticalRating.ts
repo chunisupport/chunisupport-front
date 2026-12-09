@@ -46,7 +46,8 @@ export type RatingTheoreticalState = {
  * @returns 両レーティング枠の理論値と枠別の読み込み・エラー状態。
  */
 export const useRatingTheoretical = (): RatingTheoreticalState => {
-  const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
+  const { songsResponse, ensureSongsLoaded, isCalculationSongsLoading, calculationSongsError } =
+    useSongsData()
   const [referenceDate, setReferenceDate] = createSignal(getCurrentChunithmDate())
   const versionsQuery = createQuery(versionsQueryOptions)
 
@@ -64,7 +65,8 @@ export const useRatingTheoretical = (): RatingTheoreticalState => {
   })
 
   const bestTheoreticalRating = createMemo(() => {
-    if (songsResponse.error || versionsQuery.isError) return undefined
+    if (calculationSongsError() || isCalculationSongsLoading() || versionsQuery.isError)
+      return undefined
 
     const songs = songsResponse()?.songs
     const versions = versionsQuery.data?.versions
@@ -74,7 +76,8 @@ export const useRatingTheoretical = (): RatingTheoreticalState => {
   })
 
   const newTheoreticalRating = createMemo(() => {
-    if (songsResponse.error || versionsQuery.isError) return undefined
+    if (calculationSongsError() || isCalculationSongsLoading() || versionsQuery.isError)
+      return undefined
 
     const songs = songsResponse()?.songs
     const versions = versionsQuery.data?.versions
@@ -91,9 +94,9 @@ export const useRatingTheoretical = (): RatingTheoreticalState => {
     bestTheoreticalRating,
     newTheoreticalRating,
     overallTheoreticalRating,
-    isBestLoading: () => isSongsLoading() || versionsQuery.isPending,
-    isNewLoading: () => isSongsLoading() || versionsQuery.isPending,
-    bestError: () => songsResponse.error ?? versionsQuery.error ?? undefined,
-    newError: () => songsResponse.error ?? versionsQuery.error ?? undefined,
+    isBestLoading: () => isCalculationSongsLoading() || versionsQuery.isPending,
+    isNewLoading: () => isCalculationSongsLoading() || versionsQuery.isPending,
+    bestError: () => calculationSongsError() ?? versionsQuery.error ?? undefined,
+    newError: () => calculationSongsError() ?? versionsQuery.error ?? undefined,
   }
 }

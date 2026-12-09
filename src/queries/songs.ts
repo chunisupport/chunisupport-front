@@ -9,11 +9,15 @@ export type StandardSongsQueryData = {
   songs: SongDTO[]
   /** キャッシュを表示したまま、鮮度確認または本体取得に失敗した場合はtrue。 */
   revalidationFailed: boolean
+  /** 一覧の取得前に確認した変更世代。先行表示中など、一覧との対応を確認できない場合はundefined。 */
+  revision: number | undefined
 }
 
 /** WORLD'S END楽曲一覧queryのデータ。 */
 export type WorldsendSongsQueryData = {
   songs: WorldsendSongDTO[]
+  /** 一覧の取得前に確認した変更世代。確認に失敗した場合はundefined。 */
+  revision: number | undefined
 }
 
 /** 楽曲一覧queryのkey factory。 */
@@ -30,7 +34,7 @@ export const songListQueryKeys = {
  * キャッシュを表示した後に取得が失敗した場合は、キャッシュを維持して失敗を記録する。
  *
  * @param signal - queryの中断シグナル。中断後はキャッシュを反映しない。
- * @returns 通常楽曲一覧と再検証の失敗有無。
+ * @returns 通常楽曲一覧、再検証の失敗有無、一覧が反映済みの変更世代。
  */
 const fetchStandardSongs = async (signal: AbortSignal): Promise<StandardSongsQueryData> => {
   let cachedSongs: SongDTO[] | undefined
@@ -42,19 +46,20 @@ const fetchStandardSongs = async (signal: AbortSignal): Promise<StandardSongsQue
         appQueryClient.setQueryData<StandardSongsQueryData>(songListQueryKeys.standard(), {
           songs: cached.songs,
           revalidationFailed: false,
+          revision: undefined,
         })
       },
     })
-    return { songs: response.songs, revalidationFailed: false }
+    return { songs: response.songs, revalidationFailed: false, revision: response.revision }
   } catch (error) {
     if (!cachedSongs) throw error
-    return { songs: cachedSongs, revalidationFailed: true }
+    return { songs: cachedSongs, revalidationFailed: true, revision: undefined }
   }
 }
 
 /**
  * 通常楽曲一覧のquery optionsを生成する。
- * 楽曲の変更は楽曲更新日時と明示的な再取得で反映するため、セッション中は自動で再取得しない。
+ * 一覧の通信は共有ストアが変更を検知した場合と明示的な再取得に絞る。
  *
  * @returns 楽曲画面・コース画面で共有する通常楽曲一覧のquery options。
  */
@@ -70,7 +75,7 @@ export const standardSongsQueryOptions = () =>
 
 /**
  * WORLD'S END楽曲一覧のquery optionsを生成する。
- * 楽曲の変更は楽曲更新日時と明示的な再取得で反映するため、セッション中は自動で再取得しない。
+ * 一覧の通信は共有ストアが変更を検知した場合と明示的な再取得に絞る。
  *
  * @returns 楽曲画面・コース画面で共有するWORLD'S END楽曲一覧のquery options。
  */

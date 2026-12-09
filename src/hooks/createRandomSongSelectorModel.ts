@@ -56,6 +56,8 @@ export type RandomSongSelectorGoalData = {
 
 type RandomSongSelectorModelOptions = {
   songs: Accessor<readonly SongDTO[]>
+  /** 楽曲一覧の再検証が完了し、選曲と結果の照合に使えるかどうか。 */
+  songsReady: Accessor<boolean>
   versions: Accessor<readonly VersionDTO[] | undefined>
   recordData: Accessor<RandomSongSelectorRecordData | undefined>
   favoriteSongIds: Accessor<ReadonlySet<string> | undefined>
@@ -330,8 +332,9 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
     })
   })
 
+  // 先行表示したキャッシュの一覧には最新の譜面がない場合があるため、保存済み結果の復元と照合は再検証後に行う。
   createEffect(() => {
-    if (resultsRestored()) return
+    if (resultsRestored() || !options.songsReady()) return
 
     const candidates = allCandidates()
     if (candidates.length === 0) return
@@ -340,6 +343,15 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
       setResults(restoreRandomSongResults(candidates, readStoredRandomSongResultKeys()))
       setResultsRestored(true)
     })
+  })
+
+  createEffect(() => {
+    const candidates = allCandidates()
+    if (!options.songsReady() || !untrack(resultsRestored) || untrack(results).length === 0) return
+
+    setResults((previous) =>
+      restoreRandomSongResults(candidates, previous.map(createRandomSongCandidateKey))
+    )
   })
 
   createEffect(() => {
@@ -355,7 +367,7 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
    */
   const handleDraw = (): void => {
     const drawCount = parsedCount()
-    if (drawCount === null || validationMessage() !== null) return
+    if (drawCount === null || validationMessage() !== null || !options.songsReady()) return
 
     setResults(
       drawRandomSongs(
@@ -401,6 +413,8 @@ export const createRandomSongSelectorModel = (options: RandomSongSelectorModelOp
       setSelectedGoalId(null)
       weights.reset()
       setResults([])
+      // 復元前にクリアした場合も、保存済みの結果を後から復元しない。
+      setResultsRestored(true)
     })
   }
 
