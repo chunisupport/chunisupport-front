@@ -44,18 +44,22 @@ export type SystemStatus = 'operational' | 'maintenance'
 export interface SystemStatusDTO {
   /** 現在の運用状態 */
   status: SystemStatus
-  /** メンテナンス中に一般利用者へ表示するコメント。通常稼働中は空文字 */
+  /** メンテナンス中に一般利用者へ表示するコメント。通常稼働中は空文字、開始予約中は予約したコメント */
   comment: string
+  /** メンテナンスの開始予約日時。予約がない場合とメンテナンス中は null */
+  scheduled_start_at: string | null
   /** 状態を最後に更新した日時 */
   updated_at: string
 }
 
 /** PUT /internal/admin/maintenance に送信する状態更新内容 */
 export interface UpdateMaintenanceRequest {
-  /** メンテナンスを有効にする場合は true */
+  /** メンテナンスを有効（開始予約を含む）にする場合は true */
   enabled: boolean
   /** 有効化時に一般利用者へ表示するコメント。無効化時は空文字 */
   comment: string
+  /** 開始を予約する日時（RFC3339）。即時開始・更新・終了では省略する */
+  scheduled_start_at?: string
 }
 
 /** 譜面定数調査サイトへの送信設定 */
@@ -104,7 +108,7 @@ export interface SongBatchDatasourceDTO {
   type: SongBatchDatasourceType
   /** 楽曲バッチで使う場合は true */
   enabled: boolean
-  /** 止められる場合は true。公式データと追加楽曲は必須のため false */
+  /** 止められる場合は true。公式データは必須のため false */
   can_disable: boolean
   location_kind: SongBatchDatasourceLocationKind
   /** 取得先のURLまたはスプレッドシートID。未設定は null */
@@ -239,6 +243,8 @@ export type ErrorCode =
   // 楽曲・譜面
   | 'song_not_found'
   | 'chart_not_found'
+  | 'ultima_already_exists'
+  | 'ultima_in_use'
   | 'invalid_genre_id'
   | 'invalid_difficulty_id'
   | 'invalid_difficulty'
@@ -363,6 +369,9 @@ export const errorMessages: Record<ErrorCode, string> = {
   data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
   song_not_found: '楽曲が見つかりません',
   chart_not_found: '譜面が見つかりません',
+  ultima_already_exists: 'この楽曲にはすでにULTIMA譜面があります',
+  ultima_in_use:
+    'スコア・履歴・プレイログ・コース・未解禁設定に参照されているULTIMA譜面は削除できません',
   invalid_genre_id: 'ジャンルIDが不正です',
   invalid_difficulty_id: '難易度IDが不正です',
   invalid_difficulty: '難易度の指定が不正です',
@@ -1963,6 +1972,8 @@ export interface UpdateSongRequestDTO {
   is_new?: boolean | null
   /** 楽曲のプレイに解禁が必要かどうか。省略またはnullの場合は既存値を維持 */
   unlock_required?: boolean | null
+  /** 未登録の ULTIMA 譜面を楽曲の更新と同時に追加する場合は true */
+  create_ultima?: boolean
   charts: Record<string, UpdateChartRequestDTO>
 }
 

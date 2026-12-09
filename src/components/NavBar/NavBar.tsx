@@ -461,7 +461,7 @@ const NavBar = (props: NavBarProps) => {
                   href={item.path}
                   class="flex flex-col items-center gap-1 rounded-md px-0 py-3 text-xs font-semibold text-nav-text hover:bg-surface-hover"
                   classList={{
-                    '!bg-action-primary !text-text-inverse hover:!bg-action-primary-hover hover:!text-text-inverse':
+                    'bg-action-primary! text-text-inverse! hover:bg-action-primary-hover! hover:text-text-inverse!':
                       isActive(item),
                   }}
                 >
@@ -531,7 +531,7 @@ const NavBar = (props: NavBarProps) => {
                     NAV_BAR_ITEM_SPACING_CLASS[navBarLabelMode()]
                   }`}
                   classList={{
-                    '!bg-action-primary !text-text-inverse hover:!bg-action-primary-hover hover:!text-text-inverse':
+                    'bg-action-primary! text-text-inverse! hover:bg-action-primary-hover! hover:text-text-inverse!':
                       isActive(item),
                   }}
                 >

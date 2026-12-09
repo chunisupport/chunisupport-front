@@ -12,6 +12,7 @@ import { AppDialog } from '../../components/common/AppDialog'
 import { AppDisclosureTrigger } from '../../components/common/AppDisclosureTrigger'
 import { AppSwitch } from '../../components/common/AppSwitch'
 import { showSuccessToast } from '../../components/common/AppToast'
+import { waitForQueryNotifications } from '../../lib/queryClient'
 import { songBatchDatasourcesQueryOptions } from '../../queries/songBatch'
 import type {
   SongBatchDatasourceDTO,
@@ -29,6 +30,10 @@ import { ADMIN_TEXT_INPUT_CLASS } from './adminPage.constants'
 
 /** 取得先の最大文字数。API の上限に合わせる */
 const LOCATION_MAX_LENGTH = 500
+
+const canSetDatasourceEnabled = (datasource: SongBatchDatasourceDTO, enabled: boolean): boolean =>
+  datasource.can_disable &&
+  (datasource.location !== null || (datasource.type === 'additional_songs' && !enabled))
 
 type DatasourceEditFormProps = {
   datasource: SongBatchDatasourceDTO
@@ -52,6 +57,8 @@ const DatasourceEditForm = (props: DatasourceEditFormProps): JSX.Element => {
   const [error, setError] = createSignal('')
 
   const name = () => SONG_BATCH_DATASOURCE_LABELS[props.datasource.type]
+  const isLocationRequired = () =>
+    props.datasource.location !== null || !canSetDatasourceEnabled(props.datasource, enabled())
   const isChanged = createMemo(
     () =>
       enabled() !== props.datasource.enabled ||
@@ -90,7 +97,7 @@ const DatasourceEditForm = (props: DatasourceEditFormProps): JSX.Element => {
         </div>
       </Show>
 
-      <TextField required>
+      <TextField required={isLocationRequired()}>
         <TextField.Label class="mb-1 block text-sm font-medium text-text-muted">
           {SONG_BATCH_DATASOURCE_LOCATION_LABELS[props.datasource.location_kind]}
         </TextField.Label>
@@ -103,7 +110,7 @@ const DatasourceEditForm = (props: DatasourceEditFormProps): JSX.Element => {
           pattern={
             props.datasource.location_kind === 'SHEET_ID' ? '(?:[A-Za-z0-9_]|-)+' : undefined
           }
-          required
+          required={isLocationRequired()}
           disabled={props.saving}
           onInput={(event) => setLocation(event.currentTarget.value)}
           class={ADMIN_TEXT_INPUT_CLASS}
@@ -130,7 +137,9 @@ const DatasourceEditForm = (props: DatasourceEditFormProps): JSX.Element => {
         <AppButton
           type="submit"
           variant="primary"
-          disabled={!isChanged() || location().trim() === '' || props.saving}
+          disabled={
+            !isChanged() || (isLocationRequired() && location().trim() === '') || props.saving
+          }
         >
           {props.saving ? COPY.saving : COPY.saveButton}
         </AppButton>
@@ -175,7 +184,7 @@ const DatasourceStatusBadges = (props: { datasource: SongBatchDatasourceDTO }): 
 
 /**
  * ADMINが楽曲バッチのデータソース設定を確認・編集する折りたたみパネルを表示する。
- * 普段は折りたたんだ状態でサマリーのみ表示し、必要なときだけ展開・ダイアログ編集できる。
+ * 展開すると任意データソースの利用有無を直接切り替えられる。
  *
  * @returns データソース設定の折りたたみ一覧と編集ダイアログ。
  */
@@ -183,18 +192,60 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
   const queryClient = useQueryClient()
   const datasourcesQuery = useQuery(() => songBatchDatasourcesQueryOptions())
   const updateMutation = useMutation(() => ({
-    mutationFn: (variables: {
-      type: SongBatchDatasourceType
-      request: UpdateSongBatchDatasourceRequest
-    }) => updateSongBatchDatasource(variables.type, variables.request),
-    onSuccess: (updated) =>
-      // queryOptions の key は値の型を持つため、更新関数の引数を型付きで受け取れる
-      queryClient.setQueryData(songBatchDatasourcesQueryOptions().queryKey, (current) =>
+    mutationFn: async (
+      variables: { type: SongBatchDatasourceType } & (
+        | { request: UpdateSongBatchDatasourceRequest }
+        | { enabled: boolean }
+      )
+    ) => {
+      const { type } = variables
+      if ('request' in variables) return updateSongBatchDatasource(type, variables.request)
+
+      // PUTは取得先も上書きするため、一覧に表示中の値ではなく切り替え直前の値を使う。
+      const datasources = await queryClient.query(songBatchDatasourcesQueryOptions())
+      const datasource = datasources.find((item) => item.type === type)
+      if (!datasource || !canSetDatasourceEnabled(datasource, variables.enabled)) {
+        throw new Error(COPY.saveFailure)
+      }
+      return updateSongBatchDatasource(type, {
+        enabled: variables.enabled,
+        location: datasource.location ?? '',
+      })
+    },
+    onSuccess: async (updated) => {
+      const { queryKey } = songBatchDatasourcesQueryOptions()
+      await queryClient.cancelQueries({ queryKey, exact: true })
+      queryClient.setQueryData(queryKey, (current) =>
         current?.map((datasource) => (datasource.type === updated.type ? updated : datasource))
-      ),
+      )
+      await waitForQueryNotifications()
+    },
   }))
 
   const [editingType, setEditingType] = createSignal<SongBatchDatasourceType | null>(null)
+  const [toggleError, setToggleError] = createSignal<{
+    type: SongBatchDatasourceType
+    message: string
+  } | null>(null)
+
+  /**
+   * 一覧からデータソースの利用有無を保存し、失敗時は対象行にエラーを表示する。
+   *
+   * @param datasource - 切り替えるデータソース。
+   * @param enabled - 保存する利用有無。
+   * @returns なし。
+   */
+  const handleToggle = (datasource: SongBatchDatasourceDTO, enabled: boolean): void => {
+    const { type } = datasource
+    if (updateMutation.isPending || !canSetDatasourceEnabled(datasource, enabled)) return
+
+    setToggleError(null)
+    updateMutation.mutateAsync({ type, enabled }).then(
+      () => showSuccessToast(COPY.saveSuccess(SONG_BATCH_DATASOURCE_LABELS[type])),
+      (error: unknown) =>
+        setToggleError({ type, message: toUserFriendlyErrorMessage(error, COPY.saveFailure) })
+    )
+  }
 
   const editingDatasource = createMemo(
     () => datasourcesQuery.data?.find((item) => item.type === editingType()) ?? null
@@ -279,28 +330,55 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
                   {(datasource) => {
                     const name = () => SONG_BATCH_DATASOURCE_LABELS[datasource.type]
                     return (
-                      <li class="flex items-center justify-between gap-3 py-2.5">
-                        <div class="min-w-0 flex-1">
-                          <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-sm font-medium text-text">{name()}</span>
-                            <DatasourceStatusBadges datasource={datasource} />
+                      <li class="py-2.5">
+                        <div class="flex items-center justify-between gap-3">
+                          <div class="min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="text-sm font-medium text-text">{name()}</span>
+                              <DatasourceStatusBadges datasource={datasource} />
+                            </div>
+                            <p
+                              class="mt-0.5 truncate font-sans text-xs text-text-muted"
+                              title={datasource.location ?? undefined}
+                            >
+                              {datasource.location ?? '—'}
+                            </p>
                           </div>
-                          <p
-                            class="mt-0.5 truncate font-sans text-xs text-text-muted"
-                            title={datasource.location ?? undefined}
-                          >
-                            {datasource.location ?? '—'}
-                          </p>
+                          <div class="flex shrink-0 items-center gap-2">
+                            <Show when={datasource.can_disable}>
+                              <AppSwitch
+                                class="inline-flex rounded-full has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus-ring data-readonly:opacity-60"
+                                label={COPY.rowSwitchLabel(name())}
+                                checked={datasource.enabled}
+                                disabled={!canSetDatasourceEnabled(datasource, !datasource.enabled)}
+                                readOnly={updateMutation.isPending}
+                                onChange={(enabled) => handleToggle(datasource, enabled)}
+                              />
+                            </Show>
+                            <AppButton
+                              variant="surface"
+                              size="xs"
+                              leftIcon={<Pencil class="h-3.5 w-3.5" aria-hidden="true" />}
+                              aria-label={COPY.editAriaLabel(name())}
+                              disabled={updateMutation.isPending}
+                              onClick={() => {
+                                if (toggleError()?.type === datasource.type) setToggleError(null)
+                                setEditingType(datasource.type)
+                              }}
+                            >
+                              {COPY.editButton}
+                            </AppButton>
+                          </div>
                         </div>
-                        <AppButton
-                          variant="surface"
-                          size="xs"
-                          leftIcon={<Pencil class="h-3.5 w-3.5" aria-hidden="true" />}
-                          aria-label={COPY.editAriaLabel(name())}
-                          onClick={() => setEditingType(datasource.type)}
+                        <Show
+                          when={toggleError()?.type === datasource.type && toggleError()?.message}
                         >
-                          {COPY.editButton}
-                        </AppButton>
+                          {(message) => (
+                            <p class="mt-2 text-xs text-danger" role="alert">
+                              {message()}
+                            </p>
+                          )}
+                        </Show>
                       </li>
                     )
                   }}

@@ -95,7 +95,7 @@ export const SONG_BATCH_MODE_OPTIONS: readonly {
   {
     value: 'MAJOR_UPDATE',
     label: SONG_BATCH_MODE_LABELS.MAJOR_UPDATE,
-    description: '公式データ・追加楽曲のみで更新',
+    description: '公式データと有効な追加楽曲で更新',
   },
 ]
 
@@ -119,7 +119,7 @@ export const SONG_BATCH_CONFIRMATION_COPY: Record<
   MAJOR_UPDATE: {
     title: '大型アップデートを実行しますか？',
     description:
-      '公式データと追加楽曲のみで楽曲・譜面データを更新し、公式レベルに応じて譜面定数を未確定に戻します。',
+      '公式データと、有効な場合は追加楽曲を使って楽曲・譜面データを更新し、公式レベルに応じて譜面定数を未確定に戻します。',
     confirmButton: '実行する',
   },
 }
@@ -221,6 +221,8 @@ export const SONG_BATCH_DATASOURCE_COPY = {
   editAriaLabel: (name: string) => `${name}を編集`,
   dialogTitle: (name: string) => `${name} の設定`,
   switchLabel: '取得対象に含める',
+  /** 一覧のスイッチに対象データソース名を含める。 */
+  rowSwitchLabel: (name: string) => `${name}を取得対象に含める`,
   closeLabel: '閉じる',
   updatedAt: '最終更新 (JST)',
   cancelButton: 'キャンセル',

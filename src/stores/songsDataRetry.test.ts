@@ -196,7 +196,7 @@ await waitUntil(() => store.songsResponse.state === 'ready')
 
 // Then: queryキャッシュにも同じ一覧が入り、queryから取得しても追加の通信は発生しない。
 assert.deepEqual(appQueryClient.getQueryData(songListQueryKeys.standard())?.songs, [{ title: 'A' }])
-const fromQuery = await appQueryClient.fetchQuery(standardSongsQueryOptions())
+const fromQuery = await appQueryClient.query(standardSongsQueryOptions())
 assert.deepEqual(fromQuery.songs, [{ title: 'A' }])
 assert.equal(calls(), 2)
 `,
@@ -244,7 +244,7 @@ globalThis.fetch = async (input) => {
   if (String(input).endsWith('/updated-at')) return Response.json({ updated_at: null, revision: 1 })
   return Response.json({ songs: [{ title }] })
 }
-assert.deepEqual((await appQueryClient.fetchQuery(standardSongsQueryOptions())).songs, [{ title: 'Old' }])
+assert.deepEqual((await appQueryClient.query(standardSongsQueryOptions())).songs, [{ title: 'Old' }])
 
 // When: 楽曲更新後の再取得を行ってから、storeで初めて一覧を要求する。
 title = 'New'
@@ -276,7 +276,7 @@ globalThis.fetch = async (input) => {
   if (String(input).endsWith('/updated-at')) return Response.json({ updated_at: null, revision: 2 })
   return Response.json({ songs: [fetchedSong] })
 }
-const failed = await appQueryClient.fetchQuery(standardSongsQueryOptions())
+const failed = await appQueryClient.query(standardSongsQueryOptions())
 assert.equal(failed.revalidationFailed, true)
 
 // When: 通信復旧後に、storeから初めて一覧を要求する。
@@ -286,6 +286,256 @@ await waitUntil(() => store.songsResponse.state === 'ready' && !store.songsReval
 
 // Then: キャッシュのまま止まらず、最新の一覧を取得する。
 assert.deepEqual(store.songsResponse()?.songs, [fetchedSong])
+`,
+    '/internal/songs'
+  )
+})
+
+test('タブ復帰と定期確認で楽曲の削除・復活を反映し、通信失敗後にも復帰すること', async () => {
+  await runBrowserTest(
+    `
+const { appQueryClient } = await import('./src/lib/queryClient.ts')
+const { QueryObserver } = await import('@tanstack/solid-query')
+let revision = 1
+let failRevision = false
+let failSongs = false
+let rateLimited = false
+let pendingSongs
+let callsToCheck = 0
+let callsToSongs = 0
+let callsToWorldsend = 0
+let callsToRecord = 0
+
+globalThis.fetch = async (input) => {
+  const url = String(input)
+  if (url.endsWith('/internal/songs/updated-at')) {
+    callsToCheck++
+    if (rateLimited) return new Response(null, { status: 429 })
+    if (failRevision) throw new TypeError('network error')
+    return Response.json({ updated_at: null, revision })
+  }
+  const songs = revision === 2 ? [] : [{ title: 'A' }]
+  if (url.endsWith('/internal/worldsend-songs')) {
+    callsToWorldsend++
+    return Response.json({ songs })
+  }
+  assert.ok(url.endsWith('/internal/songs'), url)
+  callsToSongs++
+  if (failSongs) throw new TypeError('list error')
+  if (revision === 2) {
+    return new Promise((resolve) => { pendingSongs = () => resolve(Response.json({ songs })) })
+  }
+  return Response.json({ songs })
+}
+
+const recordObserver = new QueryObserver(appQueryClient, {
+  queryKey: ['users', 'alice', 'record'],
+  queryFn: async () => ({ revision, call: ++callsToRecord }),
+})
+const unsubscribe = recordObserver.subscribe(() => {})
+await waitUntil(() => recordObserver.getCurrentResult().isSuccess)
+store.ensureSongsLoaded()
+store.ensureWorldsendSongsLoaded()
+await waitUntil(() => store.songsResponse.state === 'ready' && store.worldsendSongsResponse.state === 'ready')
+
+let poll
+globalThis.__FRONTEND_BUILD_ID__ = 'test'
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+globalThis.window = Object.assign(new EventTarget(), {
+  setInterval: (callback) => { poll = callback; return 1 },
+  clearInterval: () => { poll = undefined },
+})
+const realNow = Date.now
+let offset = 0
+Date.now = () => realNow() + offset
+const stop = store.watchCatalog()
+await flush()
+assert.equal(callsToCheck, 2)
+assert.equal(callsToSongs, 1)
+assert.equal(callsToWorldsend, 1)
+assert.equal(callsToRecord, 1)
+
+window.dispatchEvent(new Event('focus'))
+assert.equal(callsToCheck, 2)
+document.visibilityState = 'hidden'
+offset += 60_000
+poll()
+assert.equal(callsToCheck, 2)
+revision = 2
+document.visibilityState = 'visible'
+document.dispatchEvent(new Event('visibilitychange'))
+await waitUntil(() => pendingSongs)
+assert.equal(store.isCalculationSongsLoading(), true)
+assert.equal(store.songCount(), undefined)
+assert.deepEqual(store.songsResponse().songs, [{ title: 'A' }])
+
+pendingSongs()
+await waitUntil(() => !store.isCalculationSongsLoading())
+assert.deepEqual(store.songsResponse().songs, [])
+assert.deepEqual(store.worldsendSongsResponse().songs, [])
+assert.equal(recordObserver.getCurrentResult().data.revision, 2)
+
+failRevision = true
+offset += 60_000
+poll()
+await waitUntil(() => store.calculationSongsError())
+assert.deepEqual(store.songsResponse().songs, [])
+
+failRevision = false
+failSongs = true
+revision = 3
+offset += 60_000
+poll()
+await waitUntil(() => store.songsResponse.state === 'errored' && !store.isCalculationSongsLoading())
+assert.equal(store.songCount(), undefined)
+assert.deepEqual(store.songsResponse().songs, [])
+
+failSongs = false
+offset += 60_000
+poll()
+await waitUntil(() => store.songCount() === 1)
+assert.deepEqual(store.worldsendSongsResponse().songs, [{ title: 'A' }])
+assert.equal(recordObserver.getCurrentResult().data.revision, 3)
+
+rateLimited = true
+offset += 60_000
+poll()
+await waitUntil(() => store.calculationSongsError()?.status === 429)
+const callsAtLimit = callsToCheck
+rateLimited = false
+offset += 59_000
+document.dispatchEvent(new Event('visibilitychange'))
+assert.equal(callsToCheck, callsAtLimit)
+offset += 1_000
+poll()
+await waitUntil(() => !store.calculationSongsError())
+assert.equal(callsToCheck, callsAtLimit + 1)
+assert.equal(callsToRecord, 4)
+
+stop()
+unsubscribe()
+assert.equal(poll, undefined)
+`,
+    '/internal/songs'
+  )
+})
+
+test('一覧の読み込み後に別の取得が新しい変更世代を記録しても、一覧が古ければタブ復帰時に再取得すること', async () => {
+  await runBrowserTest(
+    `
+// Given: 変更世代1の一覧を非表示のタブで読み込み、レーティングも取得済み。
+await import('fake-indexeddb/auto')
+const { replaceCachedSongs } = await import('./src/repositories/songCacheRepository.ts')
+const { appQueryClient } = await import('./src/lib/queryClient.ts')
+const { songsUpdatedAtQueryOptions } = await import('./src/queries/masterData.ts')
+const { QueryObserver } = await import('@tanstack/solid-query')
+const oldSong = { id: 'a', title: 'Old', unlock_required: false, name_folder_code: 'NUMBER' }
+await replaceCachedSongs([oldSong], 1)
+let revision = 1
+let callsToSongs = 0
+globalThis.fetch = async (input) => {
+  if (String(input).endsWith('/internal/songs/updated-at')) {
+    return Response.json({ updated_at: null, revision })
+  }
+  callsToSongs++
+  return Response.json({ songs: [{ ...oldSong, title: 'New' }] })
+}
+const ratingObserver = new QueryObserver(appQueryClient, {
+  queryKey: ['users', 'alice', 'rating'],
+  queryFn: async () => ({ revision }),
+})
+const unsubscribe = ratingObserver.subscribe(() => {})
+globalThis.__FRONTEND_BUILD_ID__ = 'test'
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'hidden' })
+globalThis.window = Object.assign(new EventTarget(), {
+  setInterval: () => 1,
+  clearInterval: () => {},
+})
+const stop = store.watchCatalog()
+store.ensureSongsLoaded()
+await waitUntil(
+  () => store.songsResponse.state === 'ready' && ratingObserver.getCurrentResult().isSuccess
+)
+assert.equal(store.songsResponse().songs[0].title, 'Old')
+
+// When: 非表示の間に楽曲が更新され、レコード取得などが新しい変更世代を記録してからタブへ戻る。
+revision = 2
+await appQueryClient.fetchQuery({ ...songsUpdatedAtQueryOptions(), staleTime: 0 })
+document.visibilityState = 'visible'
+document.dispatchEvent(new Event('visibilitychange'))
+
+// Then: 一覧を取得したときの変更世代と比べて変更を検知し、一覧とレーティングを再取得する。
+await waitUntil(
+  () => store.songsResponse().songs[0].title === 'New' && !store.isCalculationSongsLoading()
+)
+assert.equal(callsToSongs, 1)
+assert.equal(ratingObserver.getCurrentResult().data.revision, 2)
+stop()
+unsubscribe()
+`,
+    '/internal/songs'
+  )
+})
+
+test('楽曲更新後に一覧だけが最新になっても、次の確認で関連レコードを再取得すること', async () => {
+  await runBrowserTest(
+    `
+// Given: 変更世代1の一覧とレコードを取得し、変更の監視を始めている。
+await import('fake-indexeddb/auto')
+const { replaceCachedSongs } = await import('./src/repositories/songCacheRepository.ts')
+const { appQueryClient } = await import('./src/lib/queryClient.ts')
+const { songListQueryKeys } = await import('./src/queries/songs.ts')
+const { QueryObserver } = await import('@tanstack/solid-query')
+const song = { id: 'a', title: 'A', unlock_required: false, name_folder_code: 'NUMBER' }
+await replaceCachedSongs([song], 1)
+let revision = 1
+let callsToCheck = 0
+globalThis.fetch = async (input) => {
+  if (String(input).endsWith('/internal/songs/updated-at')) {
+    callsToCheck++
+    return Response.json({ updated_at: null, revision })
+  }
+  return Response.json({ songs: [song] })
+}
+const recordObserver = new QueryObserver(appQueryClient, {
+  queryKey: ['users', 'alice', 'record'],
+  queryFn: async () => ({ revision }),
+  staleTime: Infinity,
+})
+const unsubscribe = recordObserver.subscribe(() => {})
+let poll
+globalThis.__FRONTEND_BUILD_ID__ = 'test'
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'visible' })
+globalThis.window = Object.assign(new EventTarget(), {
+  setInterval: (callback) => { poll = callback; return 1 },
+  clearInterval: () => { poll = undefined },
+})
+const realNow = Date.now
+let offset = 0
+Date.now = () => realNow() + offset
+store.ensureSongsLoaded()
+await waitUntil(
+  () => store.songsResponse.state === 'ready' && recordObserver.getCurrentResult().isSuccess
+)
+const checksBeforeWatch = callsToCheck
+const stop = store.watchCatalog()
+await waitUntil(() => callsToCheck === checksBeforeWatch + 1)
+await flush()
+
+// When: 楽曲の更新後に、一覧だけを変更世代2で取り直してから定期確認する。
+revision = 2
+appQueryClient.setQueryData(songListQueryKeys.standard(), {
+  songs: [song],
+  revalidationFailed: false,
+  revision: 2,
+})
+offset += 60_000
+poll()
+
+// Then: 関連レコードにも変更を反映する。
+await waitUntil(() => recordObserver.getCurrentResult().data.revision === 2)
+stop()
+unsubscribe()
 `,
     '/internal/songs'
   )

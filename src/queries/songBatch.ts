@@ -50,6 +50,8 @@ export const songBatchDatasourcesQueryOptions = () =>
   queryOptions({
     queryKey: songBatchQueryKeys.datasources,
     queryFn: async ({ signal }) => (await fetchSongBatchDatasources(signal)).datasources,
-    // 再取得で各行の編集フォームが作り直され、別タブで取得先をコピーしている間に入力が消えるのを防ぐ
+    // 切り替え時の再取得で行を再生成すると、スイッチのフォーカスが失われる。
+    reconcile: 'type',
+    // 別タブで取得先を確認している間に、編集中の値の比較元が変わるのを防ぐ。
     refetchOnWindowFocus: false,
   })

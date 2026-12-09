@@ -20,6 +20,11 @@ let songCacheGeneration = 0
  */
 export const getSongCacheGeneration = (): number => songCacheGeneration
 
+/** 古い応答が後から IndexedDB に保存されることを防ぐ。 */
+export const invalidateSongCacheWrites = (): void => {
+  songCacheGeneration += 1
+}
+
 /** 種別ごとに IndexedDB へ保存する楽曲1件 */
 type CachedSongOf<TKind extends SongCacheKind> = {
   id: string
@@ -221,7 +226,7 @@ export const replaceCachedWorldsendSongs = (
  * @returns キャッシュ削除完了後に解決される Promise。
  */
 export const clearCachedSongData = async (): Promise<void> => {
-  songCacheGeneration += 1
+  invalidateSongCacheWrites()
 
   const db = await getCacheDB()
   await db.transaction('rw', db.songs, db.worldsendSongs, db.cacheMetadata, async () => {

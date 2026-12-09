@@ -340,7 +340,7 @@ test('requestSongsUpdatedAt は不正な updated_at と revision を拒否し、
 
 test('requestSongsUpdatedAt は文字列の更新日時と変更世代をそのまま返す', async () => {
   // Given: 正常な文字列更新日時と変更世代を持つレスポンス。
-  installFetchRecorder(() =>
+  const calls = installFetchRecorder(() =>
     Response.json({ updated_at: '2024-01-02T03:04:05+09:00', revision: 128 })
   )
   const { requestSongsUpdatedAt } = await loadSongsApi()
@@ -348,8 +348,10 @@ test('requestSongsUpdatedAt は文字列の更新日時と変更世代をその�
   // When: 楽曲更新日時を取得する。
   const result = await requestSongsUpdatedAt()
 
-  // Then: 検証を通過して値がそのまま返る。
+  // Then: ログイン状態に依存しない通信で変更世代を取得する。
   assert.deepEqual(result, { updated_at: '2024-01-02T03:04:05+09:00', revision: 128 })
+  assert.equal(calls[0]?.init?.credentials, 'omit')
+  assert.equal(new Headers(calls[0]?.init?.headers).has('Authorization'), false)
 })
 
 test('requestSongsUpdatedAt は null の更新日時をそのまま返す', async () => {
@@ -442,4 +444,18 @@ test('requestMasterData は実績種別の name を保持する', async () => {
   assert.equal(result.achievement_types.length, 1)
   assert.equal(result.achievement_types[0]?.code, 'AAA')
   assert.equal(result.achievement_types[0]?.name, '表示名')
+})
+
+test('ULTIMA譜面の削除は楽曲の譜面専用パスを利用する', async () => {
+  const calls = installFetchRecorder(() => new Response(null, { status: 204 }))
+  const { deleteUltimaChart } = await loadSongsApi()
+
+  await deleteUltimaChart('A/B C')
+
+  assert.equal(calls.length, 1)
+  assert.equal(
+    String(calls[0]?.input),
+    'http://localhost:3000/internal/songs/A%2FB%20C/charts/ULTIMA'
+  )
+  assert.equal(calls[0]?.init?.method, 'DELETE')
 })

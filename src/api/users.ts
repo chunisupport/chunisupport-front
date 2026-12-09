@@ -177,14 +177,18 @@ export const requestUserUpdatedAt = async (username: string): Promise<UserUpdate
 }
 
 /**
- * 指定したユーザーの全楽曲レコードを取得する。
- *
+ * 通常曲と WORLD'S END の全レコードを取得する。
  * @param username - レコード取得対象のユーザー名。
- * @returns 全楽曲レコードレスポンス。
+ * @param signal - 更新前の取得を中止するシグナル。
+ * @returns 楽曲レコード。
  */
-export const fetchUserRecord = async (username: string): Promise<UserRecordDTO> => {
+export const fetchUserRecord = async (
+  username: string,
+  signal?: AbortSignal
+): Promise<UserRecordDTO> => {
   const response = await fetchWithAuth(
-    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/record`
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/record`,
+    { signal }
   )
 
   return response.json()

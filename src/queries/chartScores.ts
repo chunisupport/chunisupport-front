@@ -42,9 +42,7 @@ export const chartScoresListQueryOptions = (difficulties: readonly ChartScoresDi
     queryKey: chartScoresQueryKeys.list(difficulties),
     queryFn: (): Promise<ChartScoresResponse[]> =>
       Promise.all(
-        difficulties.map((difficulty) =>
-          appQueryClient.fetchQuery(chartScoresQueryOptions(difficulty))
-        )
+        difficulties.map((difficulty) => appQueryClient.query(chartScoresQueryOptions(difficulty)))
       ),
     staleTime: CHART_SCORES_STALE_TIME_MS,
     // オフラインでも取得を試み、停止せずに失敗として表示する。

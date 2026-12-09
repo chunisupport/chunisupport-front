@@ -6,6 +6,7 @@ export const SONG_MANAGEMENT_ACTION_COPY = {
   addStandard: '通常楽曲を追加',
   addWorldsend: "WORLD'S END楽曲を追加",
   addUltimaChart: 'ULTIMA譜面を追加',
+  deleteUltimaChart: 'ULTIMA譜面を削除',
 } as const
 
 /** 楽曲管理画面の見出し・説明文言 */
@@ -75,6 +76,8 @@ export const SONG_MANAGEMENT_MESSAGES = {
   deleteError: '削除に失敗しました。',
   restoreError: '復活に失敗しました。',
   standardUpdated: '楽曲を更新しました。',
+  ultimaDeleted: 'ULTIMA譜面を削除しました。',
+  ultimaDeleteError: 'ULTIMA譜面を削除できませんでした。',
   standardCreated: '通常楽曲を追加しました。',
   standardDeleted: '楽曲を削除しました。',
   standardRestored: '楽曲を復活しました。',
@@ -87,6 +90,7 @@ export const SONG_MANAGEMENT_MESSAGES = {
 /** 楽曲管理画面の削除確認ダイアログ文言 */
 export const SONG_MANAGEMENT_DELETE_DIALOG_COPY = {
   standardTitle: '楽曲を削除しますか？',
+  ultimaTitle: 'ULTIMA譜面を完全に削除しますか？',
   worldsendTitle: "WORLD'S END楽曲を削除しますか？",
   cancel: 'キャンセル',
   submit: '削除する',
@@ -101,6 +105,15 @@ export const SONG_MANAGEMENT_DELETE_DIALOG_COPY = {
  */
 export const formatManagedSongDeleteTargetMessage = (songTitle: string): string =>
   `「${songTitle}」を削除します。`
+
+/**
+ * ULTIMA 譜面の削除確認で対象曲を表示する。
+ *
+ * @param songTitle - 対象楽曲名。
+ * @returns 確認ダイアログの説明文。
+ */
+export const formatUltimaDeleteTargetMessage = (songTitle: string): string =>
+  `「${songTitle}」のULTIMA譜面を削除します。この操作は取り消せません。`
 
 /** 楽曲管理一覧の仮想スクロール設定 */
 export const MANAGED_SONG_LIST_VIRTUAL = {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import { isCancelledError, queryOptions } from '@tanstack/solid-query'
+import { CancelledError, queryOptions } from '@tanstack/solid-query'
 import { appQueryClient } from '../lib/queryClient'
 import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval'
 
@@ -62,7 +62,7 @@ test('queryを削除しない意図的なキャンセルは再取得しない', 
     retry: false,
   })
   const pending = fetchQueryWithRestartOnRemoval(options)
-  const rejected = assert.rejects(pending, isCancelledError)
+  const rejected = assert.rejects(pending, CancelledError)
 
   // When: queryは残したままキャンセルする。
   await appQueryClient.cancelQueries({ queryKey: options.queryKey, exact: true })
@@ -89,7 +89,7 @@ test('再取得中にもう一度削除されても再試行は1回で打ち切�
     retry: false,
   })
   const pending = fetchQueryWithRestartOnRemoval(options)
-  const rejected = assert.rejects(pending, isCancelledError)
+  const rejected = assert.rejects(pending, CancelledError)
 
   // When: 削除による再取得が始まった後、再び削除する。
   appQueryClient.removeQueries({ queryKey: options.queryKey, exact: true })

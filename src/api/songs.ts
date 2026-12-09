@@ -1,4 +1,6 @@
 import { API_BASE_URL } from '../config'
+import { SONGS_REVALIDATION_ERROR_MESSAGE } from '../constants/songMaster'
+import { markMaintenanceDetected } from '../stores/availability'
 import type {
   AchievementTypeDTO,
   CourseDTO,
@@ -20,7 +22,9 @@ import type {
   WorldsendFriendRankingResponseDTO,
   WorldsendSongDTO,
 } from '../types/api'
+import { isMaintenanceModeError, parseRetryAfterSeconds } from '../utils/maintenanceError'
 import { sortMasterItemsBySortOrder } from '../utils/masterData'
+import { fetchApi } from './fetchApi'
 import { fetchWithAuth } from './fetchWithAuth'
 
 type VersionsResponse = { versions: VersionDTO[] }
@@ -77,10 +81,21 @@ export const requestCoursesUpdatedAt = async (): Promise<UpdatedAtResponseDTO> =
  * @returns 通常楽曲と WORLD'S END 楽曲の共通の更新日時・変更世代レスポンス。
  */
 export const requestSongsUpdatedAt = async (): Promise<SongsUpdatedAtResponseDTO> => {
-  // TTL 経過後の再検証がブラウザの HTTP キャッシュで古い値にならないよう、毎回サーバーへ確認する。
-  const response = await fetchWithAuth(`${API_BASE_URL}/internal/songs/updated-at`, {
+  // 公開カタログの世代を確認するたびに、認証用のユーザー照会が走るのを避ける。
+  const response = await fetchApi(`${API_BASE_URL}/internal/songs/updated-at`, {
     cache: 'no-cache',
+    credentials: 'omit',
   })
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => undefined)
+    if (isMaintenanceModeError(response.status, error)) {
+      markMaintenanceDetected(parseRetryAfterSeconds(response.headers.get('Retry-After')))
+    }
+    throw Object.assign(new Error(SONGS_REVALIDATION_ERROR_MESSAGE), {
+      status: response.status,
+    })
+  }
 
   const data: unknown = await response.json()
   if (
@@ -310,6 +325,18 @@ export const createWorldsendSong = async (
 
 export const deleteSongByDisplayId = async (displayId: string): Promise<void> => {
   await fetchWithAuth(`${API_BASE_URL}/internal/songs/${encodeURIComponent(displayId)}`, {
+    method: 'DELETE',
+  })
+}
+
+/**
+ * 通常楽曲の ULTIMA 譜面を物理削除する。
+ *
+ * @param id - 対象楽曲の表示用ID。
+ * @returns 削除完了後に解決される Promise。
+ */
+export const deleteUltimaChart = async (id: string): Promise<void> => {
+  await fetchWithAuth(`${API_BASE_URL}/internal/songs/${encodeURIComponent(id)}/charts/ULTIMA`, {
     method: 'DELETE',
   })
 }

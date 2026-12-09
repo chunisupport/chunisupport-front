@@ -4,6 +4,7 @@ import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import {
   createSong,
   deleteSongByDisplayId,
+  deleteUltimaChart,
   restoreSongByDisplayId,
   updateSongs,
 } from '../../../api/songs'
@@ -29,8 +30,10 @@ import {
   type CreateSongDraft,
   type EditableChartDraftField,
   hasSongDraftChanges,
+  hasUltimaChart,
   type SongDraft,
   toSongDraft,
+  withoutUltima,
 } from '../utils/standardSongDraft'
 
 /**
@@ -53,6 +56,7 @@ export const createStandardSongManagement = (
   const [draft, setDraft] = createSignal<SongDraft | null>(null)
   const [initialDraft, setInitialDraft] = createSignal<SongDraft | null>(null)
   const [saving, setSaving] = createSignal(false)
+  const [deletingUltima, setDeletingUltima] = createSignal(false)
   const [creating, setCreating] = createSignal(false)
   const [createDraft, setCreateDraft] = createSignal<CreateSongDraft>(buildCreateSongDraft())
   const [searchQuery, setSearchQuery] = createSignal('')
@@ -233,7 +237,7 @@ export const createStandardSongManagement = (
    */
   const save = async (): Promise<void> => {
     const current = draft()
-    if (!current || !changed() || saving()) return
+    if (!current || !changed() || saving() || deletingUltima()) return
 
     const md = masterData()
     if (!md) {
@@ -250,7 +254,9 @@ export const createStandardSongManagement = (
 
     setSaving(true)
     try {
-      await updateSongs([request])
+      const initial = initialDraft()
+      const createUltima = initial && !hasUltimaChart(initial) && hasUltimaChart(current)
+      await updateSongs([createUltima ? { ...request, create_ultima: true } : request])
       queryClient.setQueryData(managedSongsQueryOptions().queryKey, (response) =>
         patchManagedSongResponse(response, current.id, (song) =>
           applySongDraftToManagedSong(song, current, request.genre)
@@ -321,6 +327,43 @@ export const createStandardSongManagement = (
   }
 
   /**
+   * 保存済み ULTIMA 譜面を削除し、他の入力を保持したまま編集画面へ反映する。
+   *
+   * @param id - 対象楽曲の表示用ID。
+   * @returns 削除が失敗した場合は表示用のエラー文言。
+   */
+  const removeUltima = async (id: string): Promise<string | undefined> => {
+    if (saving() || deletingUltima()) return SONG_MANAGEMENT_MESSAGES.ultimaDeleteError
+
+    setDeletingUltima(true)
+    try {
+      await deleteUltimaChart(id)
+      const { queryKey } = managedSongsQueryOptions()
+      // 削除前に開始した一覧取得が、削除後のキャッシュを上書きしないようにする。
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, (response) =>
+        patchManagedSongResponse(response, id, (song) => {
+          const charts = { ...song.charts }
+          delete charts.ULTIMA
+          return { ...song, charts }
+        })
+      )
+      if (selectedSongId() === id) {
+        setDraft(withoutUltima)
+        setInitialDraft(withoutUltima)
+      }
+      showSuccessToast(SONG_MANAGEMENT_MESSAGES.ultimaDeleted)
+      invalidatePublicSongs()
+      // 再取得が終わるまで保存を止め、削除直後の応答で再追加結果を上書きさせない。
+      await queryClient.invalidateQueries({ queryKey })
+    } catch (error) {
+      return toUserFriendlyErrorMessage(error, SONG_MANAGEMENT_MESSAGES.ultimaDeleteError)
+    } finally {
+      setDeletingUltima(false)
+    }
+  }
+
+  /**
    * 指定された通常楽曲を復活する。
    *
    * @param displayId - 復活対象の楽曲表示ID。
@@ -357,6 +400,8 @@ export const createStandardSongManagement = (
     updateDraftField,
     updateDraftChart,
     addUltimaChart,
+    deletingUltima,
+    removeUltima,
     save,
     remove,
     restore,
