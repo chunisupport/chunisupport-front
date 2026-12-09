@@ -1,4 +1,5 @@
 import { TextField } from '@kobalte/core/text-field'
+import CalendarClock from 'lucide-solid/icons/calendar-clock'
 import CircleCheck from 'lucide-solid/icons/circle-check'
 import Wrench from 'lucide-solid/icons/wrench'
 import type { JSX } from 'solid-js'
@@ -7,6 +8,8 @@ import { cancelMaintenanceSchedule, updateMaintenance } from '../../api/maintena
 import { Loading } from '../../components'
 import { AppButton, type AppButtonVariant } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
+import { type AppTabOption, SegmentedToggleGroup } from '../../components/common/AppTabs'
+import { showSuccessToast } from '../../components/common/AppToast'
 import {
   MAINTENANCE_COMMENT_ERROR_MESSAGES,
   MAINTENANCE_COMMENT_MAX_CODE_POINTS,
@@ -44,8 +47,10 @@ import {
 import {
   buildMaintenanceUpdateRequest,
   isMaintenanceCommentUnchanged,
+  isMaintenanceScheduleUnchanged,
   type MaintenanceAction,
   type MaintenanceScheduledStartAtValidationError,
+  type MaintenanceStartMode,
   validateMaintenanceScheduledStartAt,
 } from './maintenanceAction'
 
@@ -65,6 +70,12 @@ type MaintenanceStatusSummaryProps = {
   updatedAt: string | null
   /** 予約済みのメンテナンス開始日時。予約がない場合はnull */
   scheduledStartAt: string | null
+  /** 予約取り消しボタンを無効化する場合はtrue */
+  cancelDisabled: boolean
+  /** 予約取り消し時に発生したエラー文言 */
+  cancelError: string
+  /** 予約取り消しボタン押下時の処理 */
+  onCancelSchedule: () => void
 }
 
 /** 管理操作を解放する前に行う状態同期の進行状況 */
@@ -76,12 +87,12 @@ const COMMENT_TEXT_AREA_CLASS =
 
 /** メンテナンス開始日時入力欄のスタイル。コメント入力欄と見た目を揃える */
 const START_AT_INPUT_CLASS =
-  'w-full rounded-md border border-input-border bg-input-bg px-3 py-2 font-sans text-base text-text outline-none transition hover:border-input-border-hover focus:border-action-primary focus:ring-2 focus:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto'
+  'w-full rounded-md border border-input-border bg-input-bg px-3 py-2 font-sans text-base text-text tabular-nums outline-none transition hover:border-input-border-hover focus:border-action-primary focus:ring-2 focus:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60 sm:w-64'
 
 /**
- * 現在の稼働状態と最終更新日時をアイコンとテキストで表示する。
+ * 現在の稼働状態、開始予約バナー、最終更新日時を表示する。
  *
- * @param props - 稼働状態とAPIの最終更新日時。
+ * @param props - 稼働状態、予約情報、APIの最終更新日時、予約取り消しハンドラ。
  * @returns 管理画面の状態サマリー。
  */
 const MaintenanceStatusSummary = (props: MaintenanceStatusSummaryProps): JSX.Element => {
@@ -92,14 +103,14 @@ const MaintenanceStatusSummary = (props: MaintenanceStatusSummaryProps): JSX.Ele
 
   return (
     <section
-      class="rounded-lg border border-border bg-surface p-4"
+      class="rounded-lg border border-border bg-surface p-4 sm:p-5"
       aria-labelledby="status-heading"
     >
       <h2 id="status-heading" class="text-sm font-medium text-text-muted">
         {ADMIN_MAINTENANCE_COPY.currentStatus}
       </h2>
       <div
-        class={`mt-3 flex items-center gap-3 rounded-md border px-3 py-3 ${
+        class={`mt-3 flex items-center gap-3 rounded-md border px-3.5 py-3 ${
           props.maintenance
             ? 'border-warning-border bg-warning-bg text-warning'
             : 'border-success-border bg-success-bg text-success'
@@ -115,25 +126,45 @@ const MaintenanceStatusSummary = (props: MaintenanceStatusSummaryProps): JSX.Ele
           {props.maintenance ? SYSTEM_STATUS_LABELS.maintenance : SYSTEM_STATUS_LABELS.operational}
         </span>
       </div>
-      <dl class="mt-3 flex flex-col gap-2 text-sm">
-        <Show when={formattedScheduledStartAt()}>
-          {(formatted) => (
-            <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <dt class="font-sans text-text-muted">{ADMIN_MAINTENANCE_COPY.scheduledStartAt}</dt>
-              <dd class="font-semibold text-warning">
-                <time datetime={props.scheduledStartAt ?? undefined}>{formatted()}</time>
-              </dd>
+      <Show when={formattedScheduledStartAt()}>
+        {(formatted) => (
+          <div class="mt-3 flex flex-col gap-3 rounded-md border border-warning-border bg-warning-bg px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex min-w-0 items-center gap-3 text-warning">
+              <CalendarClock class="h-5 w-5 shrink-0" aria-hidden="true" />
+              <div class="min-w-0">
+                <p class="text-xs font-medium">{ADMIN_MAINTENANCE_COPY.scheduledStartAt}</p>
+                <p class="text-base font-semibold tabular-nums">
+                  <time datetime={props.scheduledStartAt ?? undefined}>{formatted()}</time>
+                </p>
+              </div>
             </div>
-          )}
-        </Show>
-        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <dt class="font-sans text-text-muted">{ADMIN_MAINTENANCE_COPY.updatedAt}</dt>
-          <dd class="font-medium text-text">
-            <Show when={formattedUpdatedAt()} fallback={ADMIN_MAINTENANCE_COPY.updatedAtUnknown}>
-              {(formatted) => <time datetime={props.updatedAt ?? undefined}>{formatted()}</time>}
-            </Show>
-          </dd>
-        </div>
+            <AppButton
+              variant="surface"
+              size="sm"
+              class="w-full shrink-0 sm:w-auto"
+              disabled={props.cancelDisabled}
+              onClick={() => props.onCancelSchedule()}
+            >
+              {ADMIN_MAINTENANCE_COPY.cancelScheduleButton}
+            </AppButton>
+          </div>
+        )}
+      </Show>
+      <Show when={props.cancelError}>
+        <p
+          class="mt-3 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger"
+          role="alert"
+        >
+          {props.cancelError}
+        </p>
+      </Show>
+      <dl class="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+        <dt class="font-sans text-text-muted">{ADMIN_MAINTENANCE_COPY.updatedAt}</dt>
+        <dd class="font-medium text-text tabular-nums">
+          <Show when={formattedUpdatedAt()} fallback={ADMIN_MAINTENANCE_COPY.updatedAtUnknown}>
+            {(formatted) => <time datetime={props.updatedAt ?? undefined}>{formatted()}</time>}
+          </Show>
+        </dd>
       </dl>
     </section>
   )
@@ -156,6 +187,9 @@ const AdminMaintenancePage = (): JSX.Element => {
   const [commentError, setCommentError] = createSignal<MaintenanceCommentValidationError | null>(
     null
   )
+  const [startMode, setStartMode] = createSignal<MaintenanceStartMode>(
+    initialScheduled === null ? 'immediate' : 'scheduled'
+  )
   const [startAtInput, setStartAtInput] = createSignal(
     initialScheduled === null ? '' : formatJstDateTimeLocalInput(initialScheduled.startAt)
   )
@@ -165,7 +199,7 @@ const AdminMaintenancePage = (): JSX.Element => {
   const [pendingAction, setPendingAction] = createSignal<MaintenanceAction | null>(null)
   const [statusSyncState, setStatusSyncState] = createSignal<MaintenanceStatusSyncState>('loading')
   const [actionError, setActionError] = createSignal('')
-  const [actionSuccess, setActionSuccess] = createSignal('')
+  const [cancelScheduleError, setCancelScheduleError] = createSignal('')
   let commentTextArea: HTMLTextAreaElement | undefined
   let startAtInputElement: HTMLInputElement | undefined
   let synchronizedStateKey: string | null = null
@@ -178,7 +212,11 @@ const AdminMaintenancePage = (): JSX.Element => {
   const scheduledMaintenance = createMemo(() =>
     availability.state.kind === 'operational' ? availability.state.scheduledMaintenance : null
   )
-  const isScheduling = createMemo(() => !isMaintenance() && startAtInput().trim() !== '')
+  const isScheduling = createMemo(() => !isMaintenance() && startMode() === 'scheduled')
+  const minStartAtInput = createMemo(() => {
+    if (!isScheduling()) return undefined
+    return formatJstDateTimeLocalInput(new Date().toISOString())
+  })
   const updatedAt = createMemo(() => {
     const state = availability.state
     return state.kind === 'operational' || state.kind === 'maintenance' ? state.updatedAt : null
@@ -196,6 +234,31 @@ const AdminMaintenancePage = (): JSX.Element => {
     return error === null ? '' : MAINTENANCE_SCHEDULED_START_AT_ERROR_MESSAGES[error]
   })
   const isSubmitting = createMemo(() => pendingAction() !== null)
+  const startModeOptions = createMemo<readonly AppTabOption<MaintenanceStartMode>[]>(() => {
+    const disabled = isSubmitting()
+    return [
+      {
+        value: 'immediate',
+        disabled,
+        label: (
+          <>
+            <Wrench class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{ADMIN_MAINTENANCE_COPY.startModeImmediate}</span>
+          </>
+        ),
+      },
+      {
+        value: 'scheduled',
+        disabled,
+        label: (
+          <>
+            <CalendarClock class="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{ADMIN_MAINTENANCE_COPY.startModeScheduled}</span>
+          </>
+        ),
+      },
+    ]
+  })
   const confirmationCopy = createMemo(() => {
     const confirmed = confirmation()
     return confirmed === null ? null : ADMIN_MAINTENANCE_ACTION_COPY[confirmed.action]
@@ -211,13 +274,24 @@ const AdminMaintenancePage = (): JSX.Element => {
   )
   const confirmationVariant = createMemo((): AppButtonVariant => {
     const action = confirmation()?.action
-    if (action === 'start' || action === 'schedule') return 'danger'
-    if (action === 'end' || action === 'cancelSchedule') return 'success'
+    if (action === 'start' || action === 'cancelSchedule') return 'danger'
+    if (action === 'end') return 'success'
     return 'primary'
   })
   const isUpdateDisabled = createMemo(
     () => isSubmitting() || isMaintenanceCommentUnchanged(comment(), currentComment())
   )
+  const isScheduleSubmitDisabled = createMemo(() => {
+    if (isSubmitting()) return true
+    const scheduled = scheduledMaintenance()
+    if (scheduled === null) return false
+    return isMaintenanceScheduleUnchanged(
+      startAtInput(),
+      comment(),
+      scheduled.startAt,
+      scheduled.comment
+    )
+  })
 
   createEffect(() => {
     const state = availability.state
@@ -233,6 +307,7 @@ const AdminMaintenancePage = (): JSX.Element => {
     synchronizedStateKey = nextStateKey
     setComment(state.kind === 'maintenance' ? state.comment : (scheduled?.comment ?? ''))
     setCommentError(null)
+    setStartMode(scheduled === null ? 'immediate' : 'scheduled')
     setStartAtInput(scheduled === null ? '' : formatJstDateTimeLocalInput(scheduled.startAt))
     setStartAtError(null)
   })
@@ -265,6 +340,18 @@ const AdminMaintenancePage = (): JSX.Element => {
   })
 
   /**
+   * 開始タイミングの切替に応じて、入力モードとエラー表示を更新する。
+   *
+   * @param mode - 選択された開始タイミング。
+   * @returns なし。
+   */
+  const handleStartModeChange = (mode: MaintenanceStartMode): void => {
+    setStartMode(mode)
+    setStartAtError(null)
+    setActionError('')
+  }
+
+  /**
    * コメント入力に応じて、入力値と操作フィードバックを更新する。
    *
    * @param value - textareaへ入力された値。
@@ -274,7 +361,6 @@ const AdminMaintenancePage = (): JSX.Element => {
     setComment(value)
     setCommentError(null)
     setActionError('')
-    setActionSuccess('')
   }
 
   /**
@@ -287,20 +373,19 @@ const AdminMaintenancePage = (): JSX.Element => {
     setStartAtInput(value)
     setStartAtError(null)
     setActionError('')
-    setActionSuccess('')
   }
 
   /**
    * 操作内容を検証し、API送信値を固定した確認ダイアログを開く。
    *
-   * @param action - 確認する開始、開始予約、予約取り消し、コメント更新、終了操作。
+   * @param action - 確認する開始、開始予約、予約変更、予約取り消し、コメント更新、終了操作。
    * @returns なし。
    */
   const requestConfirmation = (action: MaintenanceAction): void => {
     if (isSubmitting()) return
 
     setActionError('')
-    setActionSuccess('')
+    setCancelScheduleError('')
 
     if (action === 'end' || action === 'cancelSchedule') {
       setConfirmation({ action, comment: '', scheduledStartAt: null })
@@ -315,7 +400,7 @@ const AdminMaintenancePage = (): JSX.Element => {
     }
 
     let scheduledStartAt: string | null = null
-    if (action === 'schedule') {
+    if (action === 'schedule' || action === 'reschedule') {
       const startAtValidation = validateMaintenanceScheduledStartAt(startAtInput(), Date.now())
       if (startAtValidation.error !== null) {
         setStartAtError(startAtValidation.error)
@@ -332,7 +417,7 @@ const AdminMaintenancePage = (): JSX.Element => {
   }
 
   /**
-   * 状態と開始日時の入力に対応する開始、開始予約、コメント更新操作をフォーム送信から確認する。
+   * 状態と開始タイミングの選択に対応する開始、開始予約、予約変更、コメント更新操作をフォーム送信から確認する。
    *
    * @param event - メンテナンスコメントフォームの送信イベント。
    * @returns なし。
@@ -340,10 +425,16 @@ const AdminMaintenancePage = (): JSX.Element => {
   const handleSubmit = (event: SubmitEvent): void => {
     event.preventDefault()
     if (isMaintenance()) {
+      if (isUpdateDisabled()) return
       requestConfirmation('update')
       return
     }
-    requestConfirmation(isScheduling() ? 'schedule' : 'start')
+    if (isScheduling()) {
+      if (isScheduleSubmitDisabled()) return
+      requestConfirmation(scheduledMaintenance() === null ? 'schedule' : 'reschedule')
+      return
+    }
+    requestConfirmation('start')
   }
 
   /**
@@ -370,7 +461,7 @@ const AdminMaintenancePage = (): JSX.Element => {
     const copy = ADMIN_MAINTENANCE_ACTION_COPY[confirmed.action]
     setPendingAction(confirmed.action)
     setActionError('')
-    setActionSuccess('')
+    setCancelScheduleError('')
 
     try {
       // 予約の取り消しは専用APIで行い、確認中に予約日時を過ぎても開始済みのメンテナンスを終了しない。
@@ -388,13 +479,17 @@ const AdminMaintenancePage = (): JSX.Element => {
       setComment(response.comment)
       setCommentError(null)
       setConfirmation(null)
-      setActionSuccess(copy.success)
+      showSuccessToast(copy.success)
     } catch (error) {
       setConfirmation(null)
-      if (confirmed.action === 'cancelSchedule' && isConflictApiError(error)) {
-        // 予約日時の到来などで取り消せなかったため、最新の状態を表示し直す。
-        setActionError(ADMIN_MAINTENANCE_COPY.cancelScheduleUnavailable)
-        void refreshAvailability()
+      if (confirmed.action === 'cancelSchedule') {
+        if (isConflictApiError(error)) {
+          // 予約日時の到来などで取り消せなかったため、最新の状態を表示し直す。
+          setCancelScheduleError(ADMIN_MAINTENANCE_COPY.cancelScheduleUnavailable)
+          void refreshAvailability()
+          return
+        }
+        setCancelScheduleError(toUserFriendlyErrorMessage(error, copy.failure))
         return
       }
       setActionError(toUserFriendlyErrorMessage(error, copy.failure))
@@ -441,6 +536,9 @@ const AdminMaintenancePage = (): JSX.Element => {
           maintenance={isMaintenance()}
           updatedAt={updatedAt()}
           scheduledStartAt={scheduledMaintenance()?.startAt ?? null}
+          cancelDisabled={isSubmitting()}
+          cancelError={cancelScheduleError()}
+          onCancelSchedule={() => requestConfirmation('cancelSchedule')}
         />
 
         <form
@@ -449,7 +547,51 @@ const AdminMaintenancePage = (): JSX.Element => {
           onSubmit={handleSubmit}
           novalidate
         >
+          <Show when={!isMaintenance()}>
+            <div>
+              <span class="block text-sm font-medium text-text-muted">
+                {ADMIN_MAINTENANCE_COPY.startModeLabel}
+              </span>
+              <SegmentedToggleGroup
+                options={startModeOptions()}
+                value={startMode()}
+                onChange={handleStartModeChange}
+                ariaLabel={ADMIN_MAINTENANCE_COPY.startModeLabel}
+                class="mt-2 w-full sm:w-auto"
+                itemClass="flex-1 whitespace-nowrap px-3 py-2 sm:flex-initial"
+              />
+            </div>
+
+            <Show when={isScheduling()}>
+              <TextField
+                class="mt-4"
+                value={startAtInput()}
+                onChange={handleStartAtChange}
+                required
+                disabled={isSubmitting()}
+                validationState={startAtError() === null ? undefined : 'invalid'}
+              >
+                <TextField.Label class="block text-sm font-medium text-text-muted">
+                  {ADMIN_MAINTENANCE_COPY.startAtLabel}
+                </TextField.Label>
+                <TextField.Input
+                  ref={(element) => {
+                    startAtInputElement = element
+                  }}
+                  name="maintenance-start-at"
+                  type="datetime-local"
+                  min={minStartAtInput()}
+                  class={`mt-2 ${START_AT_INPUT_CLASS}`}
+                />
+                <TextField.ErrorMessage class="mt-2 text-sm text-danger" role="alert">
+                  {startAtErrorMessage()}
+                </TextField.ErrorMessage>
+              </TextField>
+            </Show>
+          </Show>
+
           <TextField
+            class={isMaintenance() ? undefined : 'mt-4'}
             value={comment()}
             onChange={handleCommentChange}
             required
@@ -461,7 +603,7 @@ const AdminMaintenancePage = (): JSX.Element => {
                 {ADMIN_MAINTENANCE_COPY.commentLabel}
               </TextField.Label>
               <TextField.Description
-                class={`text-sm ${
+                class={`text-sm tabular-nums ${
                   commentCodePointCount() > MAINTENANCE_COMMENT_MAX_CODE_POINTS
                     ? 'font-semibold text-danger'
                     : 'text-text-muted'
@@ -484,60 +626,34 @@ const AdminMaintenancePage = (): JSX.Element => {
             </TextField.ErrorMessage>
           </TextField>
 
-          <Show when={!isMaintenance()}>
-            <TextField
-              class="mt-4"
-              value={startAtInput()}
-              onChange={handleStartAtChange}
-              disabled={isSubmitting()}
-              validationState={startAtError() === null ? undefined : 'invalid'}
-            >
-              <TextField.Label class="block text-sm font-medium text-text-muted">
-                {ADMIN_MAINTENANCE_COPY.startAtLabel}
-              </TextField.Label>
-              <TextField.Input
-                ref={(element) => {
-                  startAtInputElement = element
-                }}
-                name="maintenance-start-at"
-                type="datetime-local"
-                class={`mt-2 ${START_AT_INPUT_CLASS}`}
-              />
-              <TextField.Description class="mt-2 text-sm text-text-muted">
-                {ADMIN_MAINTENANCE_COPY.startAtDescription}
-              </TextField.Description>
-              <TextField.ErrorMessage class="mt-2 text-sm text-danger" role="alert">
-                {startAtErrorMessage()}
-              </TextField.ErrorMessage>
-            </TextField>
-          </Show>
-
           <div class="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-end">
             <Show
               when={isMaintenance()}
               fallback={
-                <>
-                  <Show when={scheduledMaintenance()}>
+                <Show
+                  when={isScheduling()}
+                  fallback={
                     <AppButton
-                      variant="surface"
+                      type="submit"
+                      variant="danger"
                       disabled={isSubmitting()}
-                      onClick={() => requestConfirmation('cancelSchedule')}
+                      leftIcon={<Wrench class="h-4 w-4 shrink-0" aria-hidden="true" />}
                     >
-                      {ADMIN_MAINTENANCE_COPY.cancelScheduleButton}
+                      {ADMIN_MAINTENANCE_COPY.startButton}
                     </AppButton>
-                  </Show>
+                  }
+                >
                   <AppButton
                     type="submit"
-                    variant={isScheduling() ? 'primary' : 'danger'}
-                    disabled={isSubmitting()}
+                    variant="primary"
+                    disabled={isScheduleSubmitDisabled()}
+                    leftIcon={<CalendarClock class="h-4 w-4 shrink-0" aria-hidden="true" />}
                   >
-                    {isScheduling()
-                      ? scheduledMaintenance() === null
-                        ? ADMIN_MAINTENANCE_COPY.scheduleButton
-                        : ADMIN_MAINTENANCE_COPY.rescheduleButton
-                      : ADMIN_MAINTENANCE_COPY.startButton}
+                    {scheduledMaintenance() === null
+                      ? ADMIN_MAINTENANCE_COPY.scheduleButton
+                      : ADMIN_MAINTENANCE_COPY.rescheduleButton}
                   </AppButton>
-                </>
+                </Show>
               }
             >
               <AppButton type="submit" variant="primary" disabled={isUpdateDisabled()}>
@@ -554,13 +670,11 @@ const AdminMaintenancePage = (): JSX.Element => {
           </div>
 
           <Show when={actionError()}>
-            <p class="mt-3 text-sm text-danger" role="alert">
+            <p
+              class="mt-3 rounded-md border border-danger-border bg-danger-bg px-3 py-2 text-sm text-danger"
+              role="alert"
+            >
               {actionError()}
-            </p>
-          </Show>
-          <Show when={actionSuccess()}>
-            <p class="mt-3 text-sm text-success" role="status">
-              {actionSuccess()}
             </p>
           </Show>
         </form>

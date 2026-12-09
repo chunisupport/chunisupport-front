@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildMaintenanceUpdateRequest,
   isMaintenanceCommentUnchanged,
+  isMaintenanceScheduleUnchanged,
   validateMaintenanceScheduledStartAt,
 } from './maintenanceAction'
 
@@ -88,6 +89,22 @@ test('開始予約は正規化したコメントと開始日時を送ること',
   })
 })
 
+test('予約変更も正規化したコメントと開始日時を送ること', () => {
+  // Given
+  const comment = ' 終了予定を更新しました\r\n'
+  const scheduledStartAt = '2026-07-27T04:00:00+09:00'
+
+  // When
+  const result = buildMaintenanceUpdateRequest('reschedule', comment, scheduledStartAt)
+
+  // Then
+  assert.deepEqual(result, {
+    enabled: true,
+    comment: '終了予定を更新しました',
+    scheduled_start_at: scheduledStartAt,
+  })
+})
+
 test('即時開始では開始日時を送らないこと', () => {
   // Given
   const scheduledStartAt = '2026-07-27T03:00:00+09:00'
@@ -115,6 +132,7 @@ for (const [label, input, expected] of [
   ['過去の日時', '2026-07-27T02:00', 'not_future'],
   ['未入力', '', 'invalid'],
   ['形式不正', '2026/07/27 03:00', 'invalid'],
+  ['存在しない日時', '2026-13-40T25:00', 'invalid'],
 ] as const) {
   test(`開始予約日時が${label}なら拒否すること`, () => {
     // Given: 2026-07-27 03:00:00 JST
@@ -127,3 +145,46 @@ for (const [label, input, expected] of [
     assert.deepEqual(result, { value: null, error: expected })
   })
 }
+
+test('予約日時と正規化後コメントが一致していれば予約未変更と判定すること', () => {
+  // Given
+  const currentStartAt = '2026-07-27T03:00:00+09:00'
+  const currentComment = 'データ更新を予定しています'
+
+  // When
+  const result = isMaintenanceScheduleUnchanged(
+    '2026-07-27T03:00',
+    ' \r\nデータ更新を予定しています\r\n',
+    currentStartAt,
+    currentComment
+  )
+
+  // Then
+  assert.equal(result, true)
+})
+
+test('予約日時かコメントのどちらかが変わっていれば予約変更ありと判定すること', () => {
+  // Given
+  const currentStartAt = '2026-07-27T03:00:00+09:00'
+  const currentComment = 'データ更新を予定しています'
+
+  // When & Then
+  assert.equal(
+    isMaintenanceScheduleUnchanged(
+      '2026-07-27T04:00',
+      currentComment,
+      currentStartAt,
+      currentComment
+    ),
+    false
+  )
+  assert.equal(
+    isMaintenanceScheduleUnchanged(
+      '2026-07-27T03:00',
+      'コメントを変更しました',
+      currentStartAt,
+      currentComment
+    ),
+    false
+  )
+})
