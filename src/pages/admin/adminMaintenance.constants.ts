@@ -12,11 +12,12 @@ export const ADMIN_MAINTENANCE_COPY = {
   updatedAt: '最終更新 (JST)',
   updatedAtUnknown: '未記録',
   scheduledStartAt: '開始予約 (JST)',
+  startModeLabel: '開始タイミング',
+  startModeImmediate: '今すぐ開始',
+  startModeScheduled: '開始を予約',
   commentLabel: 'メンテナンスコメント',
   commentPlaceholder: '一般利用者へ表示する内容を入力してください',
   startAtLabel: '開始日時 (JST)',
-  startAtDescription:
-    '空欄のまま開始するとすぐに始まります。日時を指定すると、その時刻に自動で開始します。',
   startButton: 'メンテナンスを開始',
   scheduleButton: '開始を予約',
   rescheduleButton: '予約を変更',
@@ -41,7 +42,7 @@ export const ADMIN_MAINTENANCE_ACTION_COPY: Record<
     description: string
     /** 確定ボタンの文言 */
     confirmButton: string
-    /** 成功時に操作位置の近くへ表示する文言 */
+    /** 成功時にトーストへ表示する文言 */
     success: string
     /** 失敗理由を特定できない場合の文言 */
     failure: string
@@ -56,11 +57,17 @@ export const ADMIN_MAINTENANCE_ACTION_COPY: Record<
   },
   schedule: {
     title: 'メンテナンスの開始を予約しますか？',
-    description:
-      '指定した日時になると、一般利用者のAPI利用を自動で停止します。既存の予約は置き換えます。',
+    description: '指定した日時になると、一般利用者のAPI利用を自動で停止します。',
     confirmButton: '予約する',
     success: 'メンテナンスの開始を予約しました。',
     failure: 'メンテナンスの開始予約に失敗しました。',
+  },
+  reschedule: {
+    title: 'メンテナンスの開始予約を変更しますか？',
+    description: '指定した日時とコメントで、現在の開始予約を上書きします。',
+    confirmButton: '変更する',
+    success: 'メンテナンスの開始予約を変更しました。',
+    failure: 'メンテナンスの開始予約の変更に失敗しました。',
   },
   cancelSchedule: {
     title: 'メンテナンスの開始予約を取り消しますか？',
