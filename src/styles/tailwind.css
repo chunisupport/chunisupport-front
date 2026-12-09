@@ -1617,18 +1617,18 @@
       linear-gradient(
         135deg,
         #f12929 0 15px,
-        rgb(241 41 41 / 45%) 15px 30px,
-        transparent 30px 34px,
-        rgb(241 41 41 / 45%) 34px 37px,
-        transparent 37px 100%
+        rgb(241 41 41 / 45%) 15px 38px,
+        transparent 38px 41px,
+        rgb(241 41 41 / 45%) 41px 45px,
+        transparent 45px 100%
       ),
       linear-gradient(
         315deg,
         #f12929 0 15px,
-        rgb(241 41 41 / 45%) 15px 30px,
-        transparent 30px 34px,
-        rgb(241 41 41 / 45%) 34px 37px,
-        transparent 37px 100%
+        rgb(241 41 41 / 45%) 15px 38px,
+        transparent 38px 41px,
+        rgb(241 41 41 / 45%) 41px 45px,
+        transparent 45px 100%
       ),
       #e4c438;
   }
@@ -1639,18 +1639,18 @@
       linear-gradient(
         135deg,
         #8e1be5 0 15px,
-        rgb(142 27 229 / 40%) 15px 30px,
-        transparent 30px 34px,
-        rgb(142 27 229 / 40%) 34px 37px,
-        transparent 37px 100%
+        rgb(142 27 229 / 40%) 15px 38px,
+        transparent 38px 41px,
+        rgb(142 27 229 / 40%) 41px 45px,
+        transparent 45px 100%
       ),
       linear-gradient(
         315deg,
         #8e1be5 0 15px,
-        rgb(142 27 229 / 40%) 15px 30px,
-        transparent 30px 34px,
-        rgb(142 27 229 / 40%) 34px 37px,
-        transparent 37px 100%
+        rgb(142 27 229 / 40%) 15px 38px,
+        transparent 38px 41px,
+        rgb(142 27 229 / 40%) 41px 45px,
+        transparent 45px 100%
       ),
       #fdf5a7;
   }
