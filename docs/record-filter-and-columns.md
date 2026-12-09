@@ -82,6 +82,8 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - 列表示設定は列設定ダイアログの「適用」時に保存します。
 - 初期表示時、IndexedDB に保存があればそれを復元します。
 - 保存がない、または `CLIENT_CACHE_SCHEMA_VERSION` と `schemaVersion` が不一致の場合はデフォルト値を使用します。
+- フィルターの保存時は、フィルター形式のバージョン `filterFormatVersion`（現行 `1`）も記録します。
+- `filterFormatVersion` が未記録のフィルターは、CHUNITHM Mate PLUS で FULL CHAIN RAINBOW が追加される前の保存値とみなし、読み込み時に `FULL CHAIN PLATINUM` 条件へ `FULL CHAIN RAINBOW` を補完します（移行用パッチ。次に保存し直した時点でバージョンが記録され、以降は補完しません）。記録済みの保存値は補完しないため、PLATINUM のみの選択も維持されます。
 - 壊れた保存値は安全に破棄し、デフォルト値にフォールバックします。
 - フィルター復元時は `isValidSavedStandardFilter` / `isValidSavedWorldsendFilter` で型と許可値を検証します。
 - 列表示復元時は `sanitizeVisibleColumnIds` / `sanitizeVisibleWorldsendColumnIds` で未知の列 ID を除外し、空配列の場合はデフォルト列に戻します。
@@ -202,7 +204,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
     "max": null
   },
   "combo_lamp": ["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null],
-  "chain_lamp": ["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
+  "chain_lamp": ["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
   "hard_lamp": ["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null],
   "excludeNoPlay": false,
   "unplayedOnly": false,
@@ -286,7 +288,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - `overPower.min`: `null`
 - `overPower.max`: `null`
 - `combo_lamp`: `["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null]`
-- `chain_lamp`: `["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
+- `chain_lamp`: `["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
 - `hard_lamp`: `["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null]`
 - `excludeNoPlay`: `false`
 - `unplayedOnly`: `false`
@@ -320,7 +322,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
     "max": null
   },
   "combo_lamp": ["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null],
-  "chain_lamp": ["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
+  "chain_lamp": ["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
   "hard_lamp": ["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null],
   "excludeNoPlay": false
 }
@@ -378,7 +380,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - `justiceCount.min`: `null`
 - `justiceCount.max`: `null`
 - `combo_lamp`: `["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null]`
-- `chain_lamp`: `["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
+- `chain_lamp`: `["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
 - `hard_lamp`: `["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null]`
 - `excludeNoPlay`: `false`
 
@@ -396,7 +398,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 ### `chain_lamp`
 
 ```json
-["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]
+["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]
 ```
 
 `null` は JSON 上で文字列ではなく null 値です。
@@ -441,7 +443,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 {
   "name": "高難度FC狙い",
   "filter_type": "standard",
-  "schema_version": 11,
+  "schema_version": 12,
   "filter": {
     "title": "",
     "difficulties": ["MASTER", "ULTIMA"],
@@ -471,7 +473,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
       "max": 95
     },
     "combo_lamp": ["FULL COMBO"],
-    "chain_lamp": ["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
+    "chain_lamp": ["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
     "hard_lamp": ["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD"],
     "excludeNoPlay": true,
     "unplayedOnly": false,
@@ -487,7 +489,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 | ---------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `name`           | `string`                      | 保存済みフィルター名です。前後空白を除いて1〜30文字、制御文字不可です。                              |
 | `filter_type`    | `"standard"` \| `"worldsend"` | 通常レコードは `"standard"`、WORLD'S END は `"worldsend"` を使います。                               |
-| `schema_version` | `number`                      | フロント側フィルタースキーマのバージョンです。現行値は通常レコードが `11`、WORLD'S END が `5` です。 |
+| `schema_version` | `number`                      | フロント側フィルタースキーマのバージョンです。現行値は通常レコードが `12`、WORLD'S END が `6` です。 |
 | `filter`         | `object`                      | `filter_type` に対応するフィルター状態 JSON です。                                                   |
 
 サーバーは `filter` の内部フィールドを解釈しません。
@@ -503,7 +505,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
       "id": "11111111-1111-1111-1111-111111111111",
       "name": "高難度FC狙い",
       "filter_type": "standard",
-      "schema_version": 11,
+      "schema_version": 12,
       "filter": {
         "title": "",
         "difficulties": ["MASTER", "ULTIMA"]
@@ -523,9 +525,10 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 
 ### フロント側の復元ルール
 
-- 通常レコードは現行の `schema_version: 11` に加え、互換対象の `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。`unplayedOnly` を持たない保存値は未プレイのみを無効 (`false`) として補完します。
-- WORLD'S END は現行の `schema_version: 5` に加え、互換対象の `2`, `3`, `4` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。
+- 通常レコードは現行の `schema_version: 12` に加え、互換対象の `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。`unplayedOnly` を持たない保存値は未プレイのみを無効 (`false`) として補完します。
+- WORLD'S END は現行の `schema_version: 6` に加え、互換対象の `2`, `3`, `4`, `5` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。
 - 互換対象の `schema_version: 3`, `4`, `5` では、保存済みの `ALL JUSTICE` 条件へ `ALL JUSTICE CRITICAL` を補完し、AJC 選択肢追加前と同じ対象範囲を維持します。
+- 現行より前のスキーマ（通常レコードの `11` 以前、WORLD'S END の `5` 以前）では、保存済みの `FULL CHAIN PLATINUM` 条件へ `FULL CHAIN RAINBOW` を補完し、RAINBOW 選択肢追加前と同じ対象範囲を維持します。
 - `filter` が `null` ではないオブジェクトの場合だけ、各画面の `normalizeFilterState` / `normalizeWorldsendFilterState` で補完します。
 - 未対応のスキーマバージョンは一覧には残しますが、`filter: null`、`isValid: false` として扱い、呼び出しや名前変更はできません。
 - 未対応または不正なスキーマの保存値は、削除操作だけ可能です。

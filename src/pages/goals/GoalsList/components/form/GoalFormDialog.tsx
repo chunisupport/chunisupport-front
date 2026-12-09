@@ -102,7 +102,7 @@ const GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS = {
   avg_score: '対象譜面の平均スコアを目標にします。',
   hardlamp_count: '指定ハードランプ以上を達成した譜面数を目標にします。',
   combolamp_count: 'FULL COMBO / ALL JUSTICE の達成数を目標にします。',
-  fullchain_count: '指定したFULL CHAIN種別と一致する譜面数を目標にします。',
+  fullchain_count: '指定したFULL CHAIN以上を達成した譜面数を目標にします。',
   rainbow_count: '曲ごとにBASICからMASTER、存在する場合はULTIMAまでのAJ達成を数えます。',
   total_score: '対象譜面のスコア合計を目標にします。',
   overpower_value: '対象譜面のOVER POWER合計値を目標にします。',

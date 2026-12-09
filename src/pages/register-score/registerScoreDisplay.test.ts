@@ -322,6 +322,17 @@ test('楽曲のランプを大文字へ正規化し、未対応の値は表示�
   })
 })
 
+test('FULL CHAIN RAINBOWを更新差分のランプとして表示すること', () => {
+  // Given: 小文字のRAINBOW。
+  const state = createRecordState({ full_chain: 'full chain rainbow' })
+
+  // When
+  const result = toRegisterScoreLampRecord(state)
+
+  // Then: 大文字のRAINBOWとして残る。
+  assert.equal(result.full_chain, 'FULL CHAIN RAINBOW')
+})
+
 test('コースのランプはCLEAR状態とコンボランプだけを表示すること', () => {
   // Given: クリア済みでフルコンボのコース。
   const state = { score: 3_000_000, is_clear: true, combo_lamp: 'full combo' }

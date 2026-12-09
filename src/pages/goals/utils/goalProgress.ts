@@ -15,6 +15,7 @@ import {
 } from '../../../utils/goalAttributes'
 import {
   COMBO_LAMP_ORDER,
+  FULL_CHAIN_ORDER,
   HARD_LAMP_ORDER,
   isComboLampGoalValue,
   isFullChainGoalValue,
@@ -353,8 +354,12 @@ export const calculateGoalProgress = (
         target = Math.max(target, 1)
         break
       }
-      const fullChainName = resolveFullChainRecordName(lamp)
-      current = filteredRecords.filter((record) => record.full_chain === fullChainName).length
+      const required = FULL_CHAIN_ORDER[resolveFullChainRecordName(lamp)]
+      current = filteredRecords.filter((record) => {
+        const fullChain = record.full_chain
+        if (!fullChain) return false
+        return FULL_CHAIN_ORDER[fullChain] >= required
+      }).length
       break
     }
     case 'total_score': {

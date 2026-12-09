@@ -50,7 +50,7 @@ const REGISTER_SCORE_STATISTIC_DIFFICULTY_TEXT_CLASS: Readonly<
 }
 
 /** 更新差分カードで表示対応しているフルチェインランプ */
-type RegisterScoreFullChain = 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM'
+type RegisterScoreFullChain = 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | 'FULL CHAIN RAINBOW'
 
 /** レコードページ共通のランプ表示部品へ渡す更新差分のランプ情報 */
 export type RegisterScoreLampRecord = {
@@ -193,7 +193,7 @@ const isSharedComboLamp = (value: string): value is NonNullable<SharedComboLamp>
  * @returns フルチェインランプとして扱える場合はtrue。
  */
 const isRegisterScoreFullChain = (value: string): value is RegisterScoreFullChain =>
-  value === 'FULL CHAIN GOLD' || value === 'FULL CHAIN PLATINUM'
+  value === 'FULL CHAIN GOLD' || value === 'FULL CHAIN PLATINUM' || value === 'FULL CHAIN RAINBOW'
 
 /**
  * API由来のコンボランプを表示対応済みの値へ変換する。

@@ -5,13 +5,13 @@ import { getScoreRank, type ScoreRank } from '../../../utils/scoreRank'
 import { SortableHeaderButton, type SortDirection } from '../SortableTableHeader'
 import { LampPlaceholderBadge } from './RecordBadges'
 import {
-  getDefaultRecordFullChainBadgeLamp,
   getDefaultRecordFullChainLabel,
   getDefaultRecordHardLampLabel,
   getDefaultRecordLampAccessibleLabel,
   getDefaultRecordLampLabel,
 } from './recordLampLabel'
 import {
+  FULL_CHAIN_BADGE_COLOR_CLASS,
   getComboLampBadgeClass,
   HARD_LAMP_BADGE_BACKGROUND_CLASS,
   HARD_LAMP_BADGE_TEXT_CLASS,
@@ -138,18 +138,16 @@ export const renderDefaultRecordHardLampBadge = (lamp: ClearLamp): JSX.Element =
 
 /**
  * レコードのFULL CHAINランプ値から表示用バッジを生成する。
- * @param fullChain - レコードのフルチェイン状態 (FULL CHAIN GOLD, FULL CHAIN PLATINUM, またはnull)
+ * @param fullChain - レコードのフルチェイン状態 (FULL CHAIN GOLD, FULL CHAIN PLATINUM, FULL CHAIN RAINBOW, またはnull)
  * @returns フルチェインバッジまたはプレースホルダーを表すJSX要素
  */
 export const renderDefaultRecordFullChainBadge = (
   fullChain: SharedRecordSource['full_chain']
 ): JSX.Element => {
-  const lampType = getDefaultRecordFullChainBadgeLamp(fullChain)
-
-  if (!lampType) return <LampPlaceholderBadge class="w-[34px]" />
+  if (!fullChain) return <LampPlaceholderBadge class="w-[34px]" />
 
   return (
-    <span class={`${FULL_CHAIN_BADGE_CLASS} ${getComboLampBadgeClass(lampType, undefined)}`}>
+    <span class={`${FULL_CHAIN_BADGE_CLASS} ${FULL_CHAIN_BADGE_COLOR_CLASS[fullChain]}`}>
       {getDefaultRecordFullChainLabel(fullChain)}
     </span>
   )
@@ -196,8 +194,8 @@ export const RecordLampDots = (props: {
       : LAMP_DOT_PLACEHOLDER_CLASS
   /** @returns FULL CHAINのドット色。 */
   const fullChainClass = () => {
-    const lamp = getDefaultRecordFullChainBadgeLamp(props.record.full_chain)
-    return lamp ? getComboLampBadgeClass(lamp, undefined) : LAMP_DOT_PLACEHOLDER_CLASS
+    const fullChain = props.record.full_chain
+    return fullChain ? FULL_CHAIN_BADGE_COLOR_CLASS[fullChain] : LAMP_DOT_PLACEHOLDER_CLASS
   }
 
   return (

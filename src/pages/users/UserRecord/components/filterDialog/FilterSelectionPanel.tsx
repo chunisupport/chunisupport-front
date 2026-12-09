@@ -18,6 +18,7 @@ import {
   RECORD_HARD_LAMP_OPTIONS,
 } from '../../../../../constants/recordFilterOptions'
 import type { MasterDataDTO, NameFolderDTO, VersionSummaryDTO } from '../../../../../types/api'
+import type { ChainLamp } from '../../../../../types/record'
 import type { FilterState } from '../../../../../types/recordFilter'
 import {
   type ChartLevelLabel,
@@ -616,9 +617,8 @@ const FilterSelectionPanel: Component<FilterSelectionPanelProps> = (props) => {
         onToggle={(lamp) =>
           props.setFilters((prev) => ({
             ...prev,
-            chain_lamp: toggleArray(prev.chain_lamp, lamp).filter(
-              (l): l is 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | null =>
-                l === 'FULL CHAIN GOLD' || l === 'FULL CHAIN PLATINUM' || l === null
+            chain_lamp: toggleArray(prev.chain_lamp, lamp).filter((l): l is ChainLamp =>
+              RECORD_CHAIN_LAMP_OPTIONS.includes(l as ChainLamp)
             ),
           }))
         }

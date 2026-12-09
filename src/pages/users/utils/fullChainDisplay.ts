@@ -5,6 +5,7 @@ type FullChainLamp = PlayerRecordDTO['full_chain'] | WorldsendRecordDTO['full_ch
 const FULL_CHAIN_LAMP_LABELS: Record<NonNullable<FullChainLamp>, string> = {
   'FULL CHAIN GOLD': 'FULL CHAIN (GOLD)',
   'FULL CHAIN PLATINUM': 'FULL CHAIN (PLATINUM)',
+  'FULL CHAIN RAINBOW': 'FULL CHAIN (RAINBOW)',
 }
 
 /**

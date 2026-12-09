@@ -1064,7 +1064,7 @@ export type GoalAchievementParams =
       percent?: number
     }
   | {
-      lamp: 'GOLD' | 'PLATINUM'
+      lamp: 'GOLD' | 'PLATINUM' | 'RAINBOW'
       count?: number
       remaining?: number
       percent?: number
@@ -1865,7 +1865,7 @@ export interface PlayerRecordDTO {
   img: string
   clear_lamp: 'FAILED' | 'CLEAR' | 'HARD' | 'BRAVE' | 'ABSOLUTE' | 'CATASTROPHY' | null
   combo_lamp: 'FULL COMBO' | 'ALL JUSTICE' | null
-  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | null
+  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | 'FULL CHAIN RAINBOW' | null
   slot: string | null
 }
 
@@ -1886,7 +1886,7 @@ export interface WorldsendRecordDTO {
   img: string
   clear_lamp: 'FAILED' | 'CLEAR' | 'HARD' | 'BRAVE' | 'ABSOLUTE' | 'CATASTROPHY' | null
   combo_lamp: 'FULL COMBO' | 'ALL JUSTICE' | null
-  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | null
+  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | 'FULL CHAIN RAINBOW' | null
 }
 
 export interface WorldsendChartDTO {
