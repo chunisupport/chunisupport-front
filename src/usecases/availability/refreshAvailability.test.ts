@@ -30,6 +30,7 @@ test('同時の状態確認は1つのin-flight Promiseへ集約される', async
   resolveStatus?.({
     status: 'operational',
     comment: '',
+    scheduled_start_at: null,
     updated_at: '2026-07-26T12:34:56+09:00',
   })
   const [firstResult, secondResult] = await Promise.all([first, second])
@@ -41,6 +42,7 @@ test('同時の状態確認は1つのin-flight Promiseへ集約される', async
   const expectedState = {
     kind: 'operational',
     updatedAt: '2026-07-26T12:34:56+09:00',
+    scheduledMaintenance: null,
     checkedAt: 100,
   }
   assert.deepEqual(firstResult, { type: 'success', state: expectedState })
@@ -53,6 +55,7 @@ test('既知のメンテナンス中に再確認が失敗してもコメント�
     {
       status: 'maintenance',
       comment: 'データ更新中です',
+      scheduled_start_at: null,
       updated_at: '2026-07-26T12:34:56+09:00',
     },
     100,
@@ -106,6 +109,7 @@ test('メンテナンス継続時は前回の再確認間隔を引き継ぐ', as
     {
       status: 'maintenance',
       comment: '更新中',
+      scheduled_start_at: null,
       updated_at: '2026-07-26T12:34:56+09:00',
     },
     100,
@@ -115,6 +119,7 @@ test('メンテナンス継続時は前回の再確認間隔を引き継ぐ', as
     fetchStatus: async () => ({
       status: 'maintenance',
       comment: '更新中',
+      scheduled_start_at: null,
       updated_at: '2026-07-26T12:34:56+09:00',
     }),
     now: () => 200,
@@ -144,6 +149,7 @@ test('完了後の状態確認は新しい取得を開始する', async () => {
       return {
         status: 'operational',
         comment: '',
+        scheduled_start_at: null,
         updated_at: '2026-07-26T12:34:56+09:00',
       }
     },
@@ -161,6 +167,7 @@ test('完了後の状態確認は新しい取得を開始する', async () => {
     state: {
       kind: 'operational',
       updatedAt: '2026-07-26T12:34:56+09:00',
+      scheduledMaintenance: null,
       checkedAt: 100,
     },
   })
@@ -178,6 +185,7 @@ test('完了後のabortは前回signalを中断しない', async () => {
       return {
         status: 'operational',
         comment: '',
+        scheduled_start_at: null,
         updated_at: '2026-07-26T12:34:56+09:00',
       }
     },
@@ -210,6 +218,7 @@ test('中止後に取得関数が成功してもStoreへ結果を反映しない
   resolveStatus?.({
     status: 'operational',
     comment: '',
+    scheduled_start_at: null,
     updated_at: '2026-07-26T12:34:56+09:00',
   })
   const result = await resultPromise

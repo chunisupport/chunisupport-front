@@ -5,6 +5,7 @@ import { parseSystemStatusDTO } from './systemStatus.ts'
 const validStatus = {
   status: 'maintenance',
   comment: 'データ更新中',
+  scheduled_start_at: null,
   updated_at: '2026-07-26T12:30:00+09:00',
 } as const
 
@@ -79,6 +80,43 @@ for (const [label, response] of [
   test(`構造が不正なレスポンス (${label}) を形式エラーとして拒否すること`, () => {
     // Given: オブジェクトではない、または必須項目が欠けたレスポンス
     // When & Then: プロパティ参照の偶発的な例外ではなく、形式エラーとして例外になる
+    assert.throws(() => parseSystemStatusDTO(response), INVALID_RESPONSE_ERROR)
+  })
+}
+
+test('開始予約日時を受け入れること', () => {
+  // Given: 開始予約中の通常稼働
+  const response = {
+    status: 'operational',
+    comment: 'データ更新を予定しています',
+    scheduled_start_at: '2026-07-27T03:00:00+09:00',
+    updated_at: '2026-07-26T12:30:00+09:00',
+  }
+
+  // When & Then: 状態レスポンスを検証できる
+  assert.deepEqual(parseSystemStatusDTO(response), response)
+})
+
+test('開始予約日時がない旧形式のレスポンスは予約なしとして扱うこと', () => {
+  // Given: scheduled_start_atを返さないAPI
+  const { scheduled_start_at: _, ...response } = validStatus
+
+  // When
+  const result = parseSystemStatusDTO(response)
+
+  // Then: 予約なしとして補う
+  assert.deepEqual(result, { ...response, scheduled_start_at: null })
+})
+
+for (const [label, scheduledStartAt] of [
+  ['日時ではない文字列', 'not-a-date'],
+  ['数値', 123],
+] as const) {
+  test(`不正な開始予約日時 (${label}) を拒否すること`, () => {
+    // Given
+    const response = { ...validStatus, scheduled_start_at: scheduledStartAt }
+
+    // When & Then: 形式エラーとして例外になる
     assert.throws(() => parseSystemStatusDTO(response), INVALID_RESPONSE_ERROR)
   })
 }
