@@ -14,8 +14,10 @@ import { appQueryClient } from '../lib/queryClient'
 import { fetchQueryWithRestartOnRemoval } from '../queries/fetchQueryWithRestartOnRemoval'
 import { invalidateSongsUpdatedAtCache, songsUpdatedAtQueryOptions } from '../queries/masterData'
 import {
+  type StandardSongsQueryData,
   songListQueryKeys,
   standardSongsQueryOptions,
+  type WorldsendSongsQueryData,
   worldsendSongsQueryOptions,
 } from '../queries/songs'
 import { clearCachedSongData, invalidateSongCacheWrites } from '../repositories/songCacheRepository'
@@ -130,13 +132,37 @@ const createSongsStore = () => {
   const catalogQueries = {
     predicate: ({ queryKey }: { queryKey: QueryKey }) =>
       queryKey[0] === songListQueryKeys.all[0] ||
-      (queryKey[0] === 'users' && (queryKey[2] === 'record' || queryKey[2] === 'profile-record')) ||
+      (queryKey[0] === 'users' &&
+        (queryKey[2] === 'record' ||
+          queryKey[2] === 'profile-record' ||
+          queryKey[2] === 'rating')) ||
       (queryKey[0] === 'over-power-calculator' && queryKey[2] === 'imported'),
   }
-  let appliedRevision: number | undefined
   let checking = false
   let nextCheckAt = 0
   let refreshRequired = false
+
+  /**
+   * 確認した変更世代に対して、再取得が必要な楽曲一覧があるか判定する。
+   * 一覧ごとに取得前に確認した変更世代と比べ、対応を確認できない一覧も再取得の対象にする。
+   * 取得中の一覧は取得処理が変更世代を確認し、無効化済みの一覧は次の利用時に再取得されるため除く。
+   *
+   * @param revision - 今回確認した変更世代。
+   * @returns 古い、未確認、または取得に失敗した一覧がある場合は true。
+   */
+  const hasOutdatedSongList = (revision: number): boolean =>
+    appQueryClient
+      .getQueryCache()
+      .findAll({ queryKey: songListQueryKeys.all })
+      .some(({ state }) => {
+        if (state.fetchStatus !== 'idle' || state.isInvalidated) return false
+        if (state.status === 'error') return true
+        const data = state.data as StandardSongsQueryData | WorldsendSongsQueryData | undefined
+        return (
+          data !== undefined &&
+          (('revalidationFailed' in data && data.revalidationFailed) || data.revision !== revision)
+        )
+      })
 
   /**
    * 変更を検知した場合だけ、一覧とそれに依存するレコードを更新する。
@@ -146,17 +172,12 @@ const createSongsStore = () => {
     if (checking || document.visibilityState === 'hidden' || Date.now() < nextCheckAt) return
     checking = true
     nextCheckAt = Date.now() + SONGS_REVISION_MIN_CHECK_INTERVAL_MS
-    appliedRevision ??= appQueryClient.getQueryData(revisionOptions.queryKey)?.revision
     try {
       const { revision } = await fetchQueryWithRestartOnRemoval({
         ...revisionOptions,
         staleTime: 0,
       })
-      const listsFailed = Boolean(
-        standard.resource.error || worldsend.resource.error || songsRevalidationFailed()
-      )
-      refreshRequired ||=
-        (appliedRevision !== undefined && appliedRevision !== revision) || listsFailed
+      refreshRequired ||= hasOutdatedSongList(revision)
       if (refreshRequired) {
         setIsRefreshingCatalog(true)
         invalidateSongCacheWrites()
@@ -169,7 +190,6 @@ const createSongsStore = () => {
             .findAll({ ...catalogQueries, type: 'active' })
             .some((query) => query.state.status === 'error')
       }
-      appliedRevision = revision
       setCatalogError(undefined)
     } catch (error) {
       if (typeof error === 'object' && error && 'status' in error && error.status === 429) {

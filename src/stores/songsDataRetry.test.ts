@@ -419,3 +419,60 @@ assert.equal(poll, undefined)
     '/internal/songs'
   )
 })
+
+test('一覧の読み込み後に別の取得が新しい変更世代を記録しても、一覧が古ければタブ復帰時に再取得すること', async () => {
+  await runBrowserTest(
+    `
+// Given: 変更世代1の一覧を非表示のタブで読み込み、レーティングも取得済み。
+await import('fake-indexeddb/auto')
+const { replaceCachedSongs } = await import('./src/repositories/songCacheRepository.ts')
+const { appQueryClient } = await import('./src/lib/queryClient.ts')
+const { songsUpdatedAtQueryOptions } = await import('./src/queries/masterData.ts')
+const { QueryObserver } = await import('@tanstack/solid-query')
+const oldSong = { id: 'a', title: 'Old', unlock_required: false, name_folder_code: 'NUMBER' }
+await replaceCachedSongs([oldSong], 1)
+let revision = 1
+let callsToSongs = 0
+globalThis.fetch = async (input) => {
+  if (String(input).endsWith('/internal/songs/updated-at')) {
+    return Response.json({ updated_at: null, revision })
+  }
+  callsToSongs++
+  return Response.json({ songs: [{ ...oldSong, title: 'New' }] })
+}
+const ratingObserver = new QueryObserver(appQueryClient, {
+  queryKey: ['users', 'alice', 'rating'],
+  queryFn: async () => ({ revision }),
+})
+const unsubscribe = ratingObserver.subscribe(() => {})
+globalThis.__FRONTEND_BUILD_ID__ = 'test'
+globalThis.document = Object.assign(new EventTarget(), { visibilityState: 'hidden' })
+globalThis.window = Object.assign(new EventTarget(), {
+  setInterval: () => 1,
+  clearInterval: () => {},
+})
+const stop = store.watchCatalog()
+store.ensureSongsLoaded()
+await waitUntil(
+  () => store.songsResponse.state === 'ready' && ratingObserver.getCurrentResult().isSuccess
+)
+assert.equal(store.songsResponse().songs[0].title, 'Old')
+
+// When: 非表示の間に楽曲が更新され、レコード取得などが新しい変更世代を記録してからタブへ戻る。
+revision = 2
+await appQueryClient.fetchQuery({ ...songsUpdatedAtQueryOptions(), staleTime: 0 })
+document.visibilityState = 'visible'
+document.dispatchEvent(new Event('visibilitychange'))
+
+// Then: 一覧を取得したときの変更世代と比べて変更を検知し、一覧とレーティングを再取得する。
+await waitUntil(
+  () => store.songsResponse().songs[0].title === 'New' && !store.isCalculationSongsLoading()
+)
+assert.equal(callsToSongs, 1)
+assert.equal(ratingObserver.getCurrentResult().data.revision, 2)
+stop()
+unsubscribe()
+`,
+    '/internal/songs'
+  )
+})

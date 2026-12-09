@@ -1,6 +1,6 @@
 import { createQuery } from '@tanstack/solid-query'
 import Dices from 'lucide-solid/icons/dices'
-import { createMemo, ErrorBoundary, type JSX, onMount, Show } from 'solid-js'
+import { createMemo, ErrorBoundary, type JSX, Match, onMount, Show, Switch } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { OwnDataNotice } from '../../components/LoginRequiredState'
 import { RANDOM_SONG_SELECTOR_PATH } from '../../constants/routes'
@@ -22,6 +22,7 @@ import { RANDOM_SONG_SELECTOR_COPY } from './randomSongSelector.constants'
 /**
  * ランダム選曲のルートに楽曲・本人データと条件設定・結果表示を組み合わせる。
  * 本人データが使えなくなっても、適用中の目標やレコード条件は各ダイアログから解除できる。
+ * 楽曲一覧の再取得中や鮮度の確認に失敗した間は、条件の編集を続けられるまま選曲だけを止める。
  * @returns 条件フォームとランダム選曲結果。
  */
 const RandomSongSelectorPage = (): JSX.Element => {
@@ -33,8 +34,13 @@ const RandomSongSelectorPage = (): JSX.Element => {
   const sortedSongs = createMemo(() =>
     sortSongsByReleaseDescAndIdxDesc(songsResponse()?.songs ?? [])
   )
+  /** @returns 再検証済みの楽曲一覧で選曲できる場合は true。 */
+  const isSongsReady = (): boolean => !isCalculationSongsLoading() && !calculationSongsError()
+  /** @returns 条件フォームの表示に必要な楽曲一覧とバージョンが揃っている場合は true。 */
+  const isFormReady = (): boolean => songsResponse.latest !== undefined && !versionsQuery.isPending
   const model = createRandomSongSelectorModel({
     songs: sortedSongs,
+    songsReady: isSongsReady,
     versions: () => versionsQuery.data?.versions,
     recordData: userData.recordData,
     favoriteSongIds: userData.favoriteSongIds,
@@ -93,14 +99,15 @@ const RandomSongSelectorPage = (): JSX.Element => {
 
       <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
         <Show
-          when={!calculationSongsError() && !versionsQuery.isError}
+          when={
+            (songsResponse.latest !== undefined || !calculationSongsError()) &&
+            !versionsQuery.isError
+          }
           fallback={<LoadError error={calculationSongsError() ?? versionsQuery.error} />}
         >
           <section class="rounded-lg border border-border bg-surface p-4 sm:p-6">
-            <Show
-              when={!isCalculationSongsLoading() && !versionsQuery.isPending}
-              fallback={<Loading />}
-            >
+            {/* 背景の再取得で、ダイアログの開閉状態や未適用の選択を破棄しない。 */}
+            <Show when={isFormReady()} fallback={<Loading />}>
               <form class="space-y-4" onSubmit={(event) => event.preventDefault()}>
                 <RandomSongBasicFilters
                   model={model.basic}
@@ -138,6 +145,7 @@ const RandomSongSelectorPage = (): JSX.Element => {
                   <RandomSongActions
                     validationMessage={model.validationMessage()}
                     candidateCount={model.filteredCandidates().length}
+                    drawDisabled={!isSongsReady()}
                     onReset={model.handleReset}
                     onDraw={model.handleDraw}
                     resetButtonRef={(element) => {
@@ -149,11 +157,22 @@ const RandomSongSelectorPage = (): JSX.Element => {
             </Show>
           </section>
 
-          <Show when={!isCalculationSongsLoading()}>
-            <RandomSongResults
-              model={model.results}
-              hasCandidates={model.filteredCandidates().length > 0}
-            />
+          <Show when={isFormReady()}>
+            <Switch
+              fallback={
+                <RandomSongResults
+                  model={model.results}
+                  hasCandidates={model.filteredCandidates().length > 0}
+                />
+              }
+            >
+              <Match when={calculationSongsError()}>
+                <LoadError error={calculationSongsError()} />
+              </Match>
+              <Match when={isCalculationSongsLoading()}>
+                <Loading />
+              </Match>
+            </Switch>
           </Show>
         </Show>
       </ErrorBoundary>
