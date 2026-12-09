@@ -288,20 +288,20 @@ const AdminUsersPage = () => {
       </section>
 
       <div class="rounded-lg border border-border bg-surface p-4">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <search class="min-w-0">
-            <form class="flex flex-wrap items-end gap-2" onSubmit={handleSearch}>
-              <label class="text-sm">
+            <form class="flex items-end gap-2" onSubmit={handleSearch}>
+              <label class="min-w-0 flex-1 text-sm sm:w-72 sm:flex-none">
                 <span class="mb-1 block text-text-muted">{ADMIN_USER_LIST_COPY.searchLabel}</span>
                 <input
                   type="search"
                   value={searchInput()}
                   onInput={(event) => setSearchInput(event.currentTarget.value)}
-                  class="w-full max-w-72 rounded border border-border-strong px-3 py-2 font-sans"
+                  class="w-full rounded border border-border-strong px-3 py-2 font-sans"
                   placeholder={ADMIN_USER_LIST_COPY.searchPlaceholder}
                 />
               </label>
-              <AppButton type="submit" variant="primary">
+              <AppButton type="submit" variant="primary" class="shrink-0">
                 {ADMIN_USER_LIST_COPY.searchButton}
               </AppButton>
             </form>
