@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildMaintenanceUpdateRequest,
   isMaintenanceCommentUnchanged,
+  isMaintenanceScheduleCancellable,
   validateMaintenanceScheduledStartAt,
 } from './maintenanceAction'
 
@@ -133,5 +134,63 @@ for (const [label, input, expected] of [
 
     // Then
     assert.deepEqual(result, { value: null, error: expected })
+  })
+}
+
+test('開始前の予約は取り消せること', () => {
+  // Given: 2026-07-27 03:00 JST開始の予約と、その1分前
+  const state = {
+    kind: 'operational',
+    updatedAt: '2026-07-26T12:00:00+09:00',
+    scheduledMaintenance: { startAt: '2026-07-27T03:00:00+09:00', comment: '更新予定' },
+    checkedAt: 0,
+  } as const
+  const now = Date.parse('2026-07-26T17:59:00Z')
+
+  // When & Then
+  assert.equal(isMaintenanceScheduleCancellable(state, now), true)
+})
+
+test('予約日時を過ぎた予約は取り消せないこと', () => {
+  // Given: APIの再確認がまだ通常稼働を返す、予約日時ちょうど
+  const state = {
+    kind: 'operational',
+    updatedAt: '2026-07-26T12:00:00+09:00',
+    scheduledMaintenance: { startAt: '2026-07-27T03:00:00+09:00', comment: '更新予定' },
+    checkedAt: 0,
+  } as const
+  const now = Date.parse('2026-07-26T18:00:00Z')
+
+  // When & Then
+  assert.equal(isMaintenanceScheduleCancellable(state, now), false)
+})
+
+for (const [label, state] of [
+  [
+    'メンテナンス中',
+    {
+      kind: 'maintenance',
+      comment: '更新中',
+      updatedAt: '2026-07-27T03:00:00+09:00',
+      retryAfterSeconds: 60,
+      checkedAt: 0,
+    },
+  ],
+  [
+    '予約なしの通常稼働',
+    {
+      kind: 'operational',
+      updatedAt: '2026-07-26T12:00:00+09:00',
+      scheduledMaintenance: null,
+      checkedAt: 0,
+    },
+  ],
+] as const) {
+  test(`${label}では予約を取り消せないこと`, () => {
+    // Given
+    const now = Date.parse('2026-07-26T17:00:00Z')
+
+    // When & Then: 取り消し要求（終了と同じ）を送らない
+    assert.equal(isMaintenanceScheduleCancellable(state, now), false)
   })
 }

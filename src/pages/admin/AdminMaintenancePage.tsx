@@ -43,6 +43,7 @@ import {
 import {
   buildMaintenanceUpdateRequest,
   isMaintenanceCommentUnchanged,
+  isMaintenanceScheduleCancellable,
   type MaintenanceAction,
   type MaintenanceScheduledStartAtValidationError,
   validateMaintenanceScheduledStartAt,
@@ -372,6 +373,22 @@ const AdminMaintenancePage = (): JSX.Element => {
     setActionSuccess('')
 
     try {
+      // 確認中に予約日時を過ぎていると、取り消し（終了と同じ要求）が開始済みのメンテナンスを終了してしまう。
+      // 端末の時計に頼らないよう、送信直前にAPIの状態を取り直して開始前であることを確かめる。
+      if (confirmed.action === 'cancelSchedule') {
+        const refreshed = await refreshAvailability()
+        if (refreshed.type !== 'success') {
+          setConfirmation(null)
+          setActionError(copy.failure)
+          return
+        }
+        if (!isMaintenanceScheduleCancellable(refreshed.state, Date.now())) {
+          setConfirmation(null)
+          setActionError(ADMIN_MAINTENANCE_COPY.cancelScheduleUnavailable)
+          return
+        }
+      }
+
       const response = await updateMaintenance(
         buildMaintenanceUpdateRequest(
           confirmed.action,
