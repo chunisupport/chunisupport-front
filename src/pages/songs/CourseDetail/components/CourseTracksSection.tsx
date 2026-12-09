@@ -657,7 +657,7 @@ const CourseTrackCard = (props: {
                 }`}
               >
                 <p
-                  class={`break-words font-sans ${
+                  class={`wrap-break-word font-sans ${
                     props.picked ? 'text-xs text-text-muted' : 'text-base font-semibold text-text'
                   }`}
                 >

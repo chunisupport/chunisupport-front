@@ -725,7 +725,7 @@ const CourseManagementPage = (props: CourseManagementPageProps): JSX.Element => 
                           <CourseClassMark courseClass={course.class} />
                           <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
-                              <h2 class="break-words font-sans text-base font-semibold text-text">
+                              <h2 class="wrap-break-word font-sans text-base font-semibold text-text">
                                 {course.name}
                               </h2>
                               <Show
