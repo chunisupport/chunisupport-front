@@ -1,4 +1,8 @@
 import {
+  RECORD_STATISTIC_LAMP_DIVIDER_COLUMNS,
+  type RecordStatisticColumn,
+} from '../../components/common/record/recordStatisticColumns'
+import {
   HARD_LAMP_BADGE_BACKGROUND_CLASS,
   type SharedClearLamp,
   type SharedComboLamp,
@@ -19,10 +23,6 @@ import { formatJstDateTime } from '../../utils/jstDateTime'
 import { formatInteger } from '../../utils/numberFormat'
 import { formatPlayerRating } from '../../utils/ratingFormat'
 import { REGISTER_SCORE_INCREASE_TEXT_CLASS } from './constants'
-import {
-  type REGISTER_SCORE_STAT_COLUMNS,
-  REGISTER_SCORE_STATISTIC_DIVIDER_COLUMNS,
-} from './registerScoreStatistics'
 
 /** 楽曲またはコース名を解決できない場合の表示名 */
 export const REGISTER_SCORE_UNKNOWN_TITLE = '-'
@@ -149,15 +149,14 @@ export const getRegisterScoreStatisticDifficultyTextClass = (
 ): string => (difficulty ? (REGISTER_SCORE_STATISTIC_DIFFICULTY_TEXT_CLASS[difficulty] ?? '') : '')
 
 /**
- * RECORD STATISTICSの列に適用する区切り線クラスを返す。
+ * RECORD STATISTICSの列に適用する区切り線クラスを返す。罫線の色は表全体で指定する。
  *
  * @param column - 表示対象の統計列。
- * @returns FCH列・MAX列の左側へ区切り線を描画するTailwindクラス。対象外なら空文字。
+ * @returns LAMP表のFCH-R列・CTS列の左側へ区切り線を描画するTailwindクラス。対象外なら空文字。
  */
 export const getRegisterScoreStatisticColumnDividerClass = (
-  column: (typeof REGISTER_SCORE_STAT_COLUMNS)[number]
-): string =>
-  REGISTER_SCORE_STATISTIC_DIVIDER_COLUMNS.includes(column) ? 'border-l border-border' : ''
+  column: RecordStatisticColumn
+): string => (RECORD_STATISTIC_LAMP_DIVIDER_COLUMNS.includes(column) ? 'border-l' : '')
 
 /**
  * API由来のランプ文字列を大文字のドメイン値へ正規化する。

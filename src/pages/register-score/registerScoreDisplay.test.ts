@@ -289,16 +289,18 @@ test('集計行の難易度ラベルは難易度ごとの文字色にし、全�
   assert.equal(overall, '')
 })
 
-test('RECORD STATISTICSはFCH列とMAX列の左側だけに区切り線を引くこと', () => {
+test('RECORD STATISTICSのLAMP表はFCH-R列とCTS列の左側だけに区切り線を引くこと', () => {
   // Given / When
-  const fch = getRegisterScoreStatisticColumnDividerClass('FCH')
+  const rainbow = getRegisterScoreStatisticColumnDividerClass('FCH-R')
+  const catastrophy = getRegisterScoreStatisticColumnDividerClass('CTS')
+  const gold = getRegisterScoreStatisticColumnDividerClass('FCH-G')
   const max = getRegisterScoreStatisticColumnDividerClass('MAX')
-  const fc = getRegisterScoreStatisticColumnDividerClass('FC')
 
   // Then
-  assert.equal(fch, 'border-l border-border')
-  assert.equal(max, 'border-l border-border')
-  assert.equal(fc, '')
+  assert.equal(rainbow, 'border-l')
+  assert.equal(catastrophy, 'border-l')
+  assert.equal(gold, '')
+  assert.equal(max, '')
 })
 
 test('楽曲のランプを大文字へ正規化し、未対応の値は表示しないこと', () => {

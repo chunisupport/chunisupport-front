@@ -1,28 +1,16 @@
+import {
+  RECORD_STATISTIC_LAMP_COLUMNS,
+  RECORD_STATISTIC_SCORE_COLUMNS,
+  type RecordStatisticColumn,
+} from '../../components/common/record/recordStatisticColumns'
 import { PLAYER_DATA_STATISTICS_DIFFICULTIES } from '../../constants/difficulty'
 import type {
+  PlayerDataNullableNumberDiff,
   PlayerDataNumberDiff,
   PlayerDataStatistics,
   PlayerDataStatisticsDifficulty,
   PlayerDataStatisticsGroup,
 } from '../../types/api'
-
-/** RECORD STATISTICSで表示する集計列 */
-export const REGISTER_SCORE_STAT_COLUMNS = [
-  'AJ',
-  'FC',
-  'FCH',
-  'MAX',
-  'SSS+',
-  'SSS',
-  'SS+',
-  'SS',
-  'S+',
-  'S',
-] as const
-
-/** RECORD STATISTICSで左側に区切り線を設ける列（AJ・FC | FCH | MAX以降の区切り） */
-export const REGISTER_SCORE_STATISTIC_DIVIDER_COLUMNS: readonly (typeof REGISTER_SCORE_STAT_COLUMNS)[number][] =
-  ['FCH', 'MAX']
 
 /** 更新差分レポートで扱う固定難易度 */
 export const REGISTER_SCORE_DIFFICULTIES: readonly PlayerDataStatisticsDifficulty[] =
@@ -47,12 +35,12 @@ export type RegisterScoreTotalHighScoreRow = {
   value: PlayerDataNumberDiff
 }
 
-/** RECORD STATISTICSの1行分の表示データ */
+/** RECORD STATISTICSの1行分の表示データ。旧形式のランプ別件数は件数や増減がnullになる */
 export type RegisterScoreStatisticRow = {
   key: RegisterScoreAggregateRowKey
   label: string
   difficulty: PlayerDataStatisticsDifficulty | null
-  values: Record<(typeof REGISTER_SCORE_STAT_COLUMNS)[number], PlayerDataNumberDiff>
+  values: Record<RecordStatisticColumn, PlayerDataNumberDiff | PlayerDataNullableNumberDiff>
 }
 
 /** 集計セクションで共通利用する行ごとの設定項目 */
@@ -100,7 +88,14 @@ const toRegisterScoreStatisticRow = (
   values: {
     AJ: group.record_statistics.aj,
     FC: group.record_statistics.fc,
-    FCH: group.record_statistics.fch,
+    'FCH-R': group.record_statistics.fch_rainbow,
+    'FCH-P': group.record_statistics.fch_platinum,
+    'FCH-G': group.record_statistics.fch,
+    CTS: group.record_statistics.catastrophy,
+    ABS: group.record_statistics.absolute,
+    BRV: group.record_statistics.brave,
+    HRD: group.record_statistics.hard,
+    CLR: group.record_statistics.clr,
     MAX: group.record_statistics.max,
     'SSS+': group.record_statistics.sss_plus,
     SSS: group.record_statistics.sss,
@@ -175,10 +170,13 @@ export const createDefaultRegisterScoreTotalHighScoreRowVisibility = (
  * RECORD STATISTICSの行に表示対象の更新があるか判定する。
  *
  * @param row - 判定対象の統計行。
- * @returns 表示している集計列のいずれかに差分がある場合はtrue。
+ * @returns SCORE表・LAMP表のいずれかの列に差分がある場合はtrue。増減を計算できない列は差分なしとして扱う。
  */
 export const hasRegisterScoreStatisticRowUpdate = (row: RegisterScoreStatisticRow): boolean =>
-  REGISTER_SCORE_STAT_COLUMNS.some((column) => row.values[column].delta !== 0)
+  [...RECORD_STATISTIC_SCORE_COLUMNS, ...RECORD_STATISTIC_LAMP_COLUMNS].some((column) => {
+    const delta = row.values[column].delta
+    return delta !== null && delta !== 0
+  })
 
 /**
  * 更新がある統計行だけを有効にした初期表示状態を生成する。

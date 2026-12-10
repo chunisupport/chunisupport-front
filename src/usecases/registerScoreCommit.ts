@@ -1,6 +1,7 @@
 import { PLAYER_DATA_STATISTICS_DIFFICULTIES } from '../constants/difficulty'
 import type {
   PlayerDataMetricDiffs,
+  PlayerDataNullableNumberDiff,
   PlayerDataNumberDiff,
   PlayerDataResult,
   PlayerDataStatisticsDifficulty,
@@ -59,7 +60,18 @@ const createEmptyMetricDiffs = (): NormalizedPlayerDataMetricDiffs => ({
   overpower_percent: createEmptyFloat64Diff(),
 })
 
-/** 統計グループのゼロ値を生成する */
+/**
+ * 件数を表示できないランプ別件数の空値を生成する。
+ *
+ * @returns 登録前後の件数と増減がすべてnullの値。
+ */
+const createUnknownDiff = (): PlayerDataNullableNumberDiff => ({
+  before: null,
+  after: null,
+  delta: null,
+})
+
+/** 統計グループのゼロ値を生成する。ランプ別件数は旧形式で欠落するため、表示できない値にする */
 const createEmptyStatisticsGroup = (): PlayerDataStatisticsGroup => ({
   total_high_score: createEmptyDiff(),
   record_statistics: {
@@ -74,6 +86,12 @@ const createEmptyStatisticsGroup = (): PlayerDataStatisticsGroup => ({
     ss: createEmptyDiff(),
     s_plus: createEmptyDiff(),
     s: createEmptyDiff(),
+    fch_platinum: createUnknownDiff(),
+    fch_rainbow: createUnknownDiff(),
+    hard: createUnknownDiff(),
+    brave: createUnknownDiff(),
+    absolute: createUnknownDiff(),
+    catastrophy: createUnknownDiff(),
   },
 })
 
