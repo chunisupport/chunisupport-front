@@ -99,17 +99,32 @@ export const reloadWhenNewFrontendIsAvailable = async (
 }
 
 /**
- * route のチャンク取得失敗時に、新しいビルドが公開されていればページを再読み込みする。
+ * チャンク取得失敗時に、新しいビルドが公開されていればページを再読み込みする。
  *
  * @returns 再読み込みを実行した場合は true。
  */
-export const reloadForNewerFrontend = (): Promise<boolean> =>
+const reloadForNewerFrontend = (): Promise<boolean> =>
   reloadWhenNewFrontendIsAvailable({
     currentBuildId: __FRONTEND_BUILD_ID__,
     fetchVersion: fetchPublishedVersion,
     getSessionValue: (key) => window.sessionStorage.getItem(key),
     setSessionValue: (key, value) => window.sessionStorage.setItem(key, value),
     reload: () => window.location.reload(),
+  })
+
+/**
+ * チャンクを取得し、失敗時に新しいビルドが公開されていればページを再読み込みする。
+ * 再読み込みが始まるまでは失敗表示を出さず、読み込み中のまま待つ。
+ *
+ * @typeParam T - 取得するモジュールの型。
+ * @param load - チャンクを取得する処理。
+ * @returns 取得したモジュール。再読み込みする場合は解決しない Promise。
+ * @throws 再読み込みしない場合は取得時のエラー。
+ */
+export const loadChunkWithFrontendReload = <T>(load: () => Promise<T>): Promise<T> =>
+  load().catch(async (error: unknown) => {
+    if (await reloadForNewerFrontend()) return new Promise<never>(() => {})
+    throw error
   })
 
 /**

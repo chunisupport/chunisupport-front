@@ -14,6 +14,7 @@ import { SegmentedToggleGroup } from '../../components/common/AppTabs'
 import { WEAK_CHART_INSPECTOR_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { loadChunkWithFrontendReload } from '../../utils/frontendVersion'
 import {
   WEAK_CHART_INSPECTOR_VERSION_LABEL,
   WEAK_CHART_INSPECTOR_VERSION_OPTIONS,
@@ -26,8 +27,8 @@ import {
 
 /** 版ごとの表示内容。選んだ版だけを読み込むよう遅延 import にする。 */
 const VERSION_VIEWS: Record<WeakChartInspectorVersion, Component> = {
-  unified: lazy(() => import('./UnifiedWeakChartInspector')),
-  legacy: lazy(() => import('./LegacyWeakChartInspector')),
+  unified: lazy(() => loadChunkWithFrontendReload(() => import('./UnifiedWeakChartInspector'))),
+  legacy: lazy(() => loadChunkWithFrontendReload(() => import('./LegacyWeakChartInspector'))),
 }
 
 /**

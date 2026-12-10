@@ -25,6 +25,7 @@ import {
   calculateCandidateScoreDifference,
   calculateCandidateTargetRating,
 } from '../../../utils/candidateScoreDifference'
+import { loadChunkWithFrontendReload } from '../../../utils/frontendVersion'
 import {
   buildUserOverPowerPagePath,
   buildUserPlayHistoryPagePath,
@@ -45,10 +46,12 @@ import type {
   UserPageRecordProfile,
 } from './UserPage'
 
-const UserRecord = lazy(() => import('../UserRecord'))
-const UserOverPower = lazy(() => import('../UserOverPower/UserOverPower'))
-const WorldsendRecord = lazy(() => import('../WorldsendRecord'))
-const CourseRecord = lazy(() => import('../CourseRecord'))
+const UserRecord = lazy(() => loadChunkWithFrontendReload(() => import('../UserRecord')))
+const UserOverPower = lazy(() =>
+  loadChunkWithFrontendReload(() => import('../UserOverPower/UserOverPower'))
+)
+const WorldsendRecord = lazy(() => loadChunkWithFrontendReload(() => import('../WorldsendRecord')))
+const CourseRecord = lazy(() => loadChunkWithFrontendReload(() => import('../CourseRecord')))
 
 type Props = {
   profile: UserPageRatingProfile
