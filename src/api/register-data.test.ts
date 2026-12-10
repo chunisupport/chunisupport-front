@@ -16,6 +16,7 @@ test('更新履歴APIは認証付きで複数世代を取得する', async () =>
   // Given: 新しい順の保存済み更新結果。
   const calls = installFetchRecorder(() =>
     Response.json([
+      { schema_version: 4, imported_at: '2026-09-25T00:00:00Z' },
       { schema_version: 3, imported_at: '2026-09-24T00:00:00Z' },
       { schema_version: 1, imported_at: '2026-09-23T00:00:00Z' },
     ])
@@ -30,13 +31,13 @@ test('更新履歴APIは認証付きで複数世代を取得する', async () =>
   assert.equal(new Headers(calls[0]?.init?.headers).get('Authorization'), 'Bearer test-token')
   assert.deepEqual(
     results.map((result: PlayerLatestUpdateResult) => result.schema_version),
-    [3, 1]
+    [4, 3, 1]
   )
 })
 
 test('更新履歴APIは未対応の保存形式を拒否する', async () => {
   // Given: 未対応の形式を含む履歴。
-  installFetchRecorder(() => Response.json([{ schema_version: 4 }]))
+  installFetchRecorder(() => Response.json([{ schema_version: 5 }]))
 
   // When: 更新履歴を取得する。
   const { fetchRecentPlayerDataUpdates } = await loadRegisterDataApi()
