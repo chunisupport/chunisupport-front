@@ -716,7 +716,7 @@ const AdminMaintenancePage = (): JSX.Element => {
                 <h3 class="text-xs font-semibold text-text-muted">
                   {ADMIN_MAINTENANCE_COPY.commentPreview}
                 </h3>
-                <p class="mt-2 whitespace-pre-wrap wrap-break-word text-sm text-text">
+                <p class="mt-2 whitespace-pre-wrap wrap-break-word font-sans text-sm text-text">
                   {preview()}
                 </p>
               </section>
