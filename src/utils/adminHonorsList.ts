@@ -6,16 +6,25 @@ export type AdminHonorSortKey = 'id' | 'name' | 'type' | 'created-at' | 'image-u
 export type AdminHonorSort = `${AdminHonorSortKey}-${'asc' | 'desc'}`
 
 /**
+ * APIの画像名または画像URLから画像ファイル名を取り出す。
+ * 画像URLは共通のディレクトリ部分が長く、固定幅の列ではファイル名が隠れるため、一覧ではファイル名を表示する。
+ *
+ * @param imageUrl - APIが返した画像名または画像URL。
+ * @returns パーセントエンコードされた画像ファイル名。
+ */
+export const getAdminHonorImageName = (imageUrl: string): string => {
+  const imagePath = new URL(imageUrl, HONOR_IMAGE_BASE_URL).pathname
+  return imagePath.substring(imagePath.lastIndexOf('/') + 1)
+}
+
+/**
  * APIの画像名または画像URLから公式画像へのリンクを作る。
  *
  * @param imageUrl - APIが返した画像名または画像URL。
  * @returns 公式画像ディレクトリ内の画像URL。
  */
-export const buildAdminHonorImageHref = (imageUrl: string): string => {
-  const imagePath = new URL(imageUrl, HONOR_IMAGE_BASE_URL).pathname
-  const imageName = imagePath.substring(imagePath.lastIndexOf('/') + 1)
-  return `${HONOR_IMAGE_BASE_URL}${imageName}`
-}
+export const buildAdminHonorImageHref = (imageUrl: string): string =>
+  `${HONOR_IMAGE_BASE_URL}${getAdminHonorImageName(imageUrl)}`
 
 /**
  * 列見出しを選択したときの次の並べ替え条件を返す。

@@ -5,6 +5,7 @@ import {
   buildAdminHonorImageHref,
   filterAndSortAdminHonors,
   formatAdminHonorCreatedAt,
+  getAdminHonorImageName,
   nextAdminHonorSort,
 } from './adminHonorsList'
 
@@ -23,6 +24,20 @@ test('画像名とフルURLから公式画像リンクを作る', () => {
     buildAdminHonorImageHref('https://example.com/honors/sample.png?size=1'),
     'https://new.chunithm-net.com/chuni-mobile/html/mobile/img/sample.png'
   )
+})
+
+test('画像名とフルURLから一覧に表示する画像ファイル名を取り出す', () => {
+  // Given: 画像名だけの値と、ディレクトリやクエリを含むフルURL
+  const imageName = 'sample.png'
+  const imageUrl = 'https://example.com/honors/sample.png?size=1'
+
+  // When: 画像ファイル名を取り出す
+  const fromImageName = getAdminHonorImageName(imageName)
+  const fromImageUrl = getAdminHonorImageName(imageUrl)
+
+  // Then: どちらもファイル名だけになる
+  assert.equal(fromImageName, 'sample.png')
+  assert.equal(fromImageUrl, 'sample.png')
 })
 
 test('称号名の部分一致検索とクラス絞り込みを組み合わせられる', () => {

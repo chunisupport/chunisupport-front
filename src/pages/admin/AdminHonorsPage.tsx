@@ -6,12 +6,14 @@ import Pencil from 'lucide-solid/icons/pencil'
 import Plus from 'lucide-solid/icons/plus'
 import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { createHonor, updateHonor } from '../../api/honors'
 import { LoadError, Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppDialog } from '../../components/common/AppDialog'
 import { AppSelect, FormSelect } from '../../components/common/AppSelect'
 import { showSuccessToast } from '../../components/common/AppToast'
+import { createWindowVirtualTable } from '../../components/common/createWindowVirtualTable'
 import { SearchTextField } from '../../components/common/SearchTextField'
 import { SortableTableHeaderCell } from '../../components/common/SortableTableHeader'
 import { getHonorTypeClassName } from '../../constants/honors'
@@ -24,12 +26,15 @@ import {
   buildAdminHonorImageHref,
   filterAndSortAdminHonors,
   formatAdminHonorCreatedAt,
+  getAdminHonorImageName,
   nextAdminHonorSort,
 } from '../../utils/adminHonorsList'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import {
   ADMIN_HONORS_ALL_TYPE_VALUE,
   ADMIN_HONORS_COPY,
+  ADMIN_HONORS_GRID_TEMPLATE_COLUMNS,
+  ADMIN_HONORS_ROW_HEIGHT,
   HONOR_INPUT_LIMITS,
 } from './AdminHonorsPage.constants'
 
@@ -52,6 +57,13 @@ type HonorTypeFilterOption = { value: string; label: string }
 const HONOR_EDIT_FIELD_FOCUS_CLASS =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring'
 const HONOR_EDIT_TEXT_INPUT_CLASS = `w-full rounded border border-border-strong bg-surface px-3 py-2 hover:border-input-border-hover ${HONOR_EDIT_FIELD_FOCUS_CLASS}`
+
+/**
+ * 称号一覧のセルに共通適用するスタイル。
+ * 仮想スクロールの行の高さを揃えるため、内容を行の中央に1行で表示し、列幅からはみ出た部分は隠す。
+ */
+const HONOR_TABLE_CELL_CLASS =
+  'flex items-center justify-center overflow-hidden px-3 whitespace-nowrap'
 
 /**
  * 称号編集フォームの初期値を作成する。
@@ -215,7 +227,13 @@ const AdminHonorsPage = () => {
 
   const honorsResponse = createQuery(adminHonorsQueryOptions)
   const honorTypesResponse = createQuery(adminHonorTypesQueryOptions)
-  const honors = createMemo(() => honorsResponse.data?.honors ?? [])
+  /**
+   * 称号一覧を返す。
+   * 数千件の称号をstoreのプロキシ越しに絞り込み・並べ替えると重いため、追跡しない素のオブジェクトで読む。
+   *
+   * @returns プロキシを解除した称号一覧。未取得の場合は空配列。
+   */
+  const honors = createMemo(() => unwrap(honorsResponse.data)?.honors ?? [])
   const honorTypes = createMemo(() => honorTypesResponse.data?.honor_types ?? [])
   /** @returns 称号一覧または称号種別の取得失敗。失敗していない場合は null。 */
   const loadError = () => honorsResponse.error ?? honorTypesResponse.error
@@ -234,6 +252,11 @@ const AdminHonorsPage = () => {
       sort()
     )
   )
+  /** 数千件の行を一度に描画すると重いため、表示範囲付近の行だけを描画する仮想スクロール。 */
+  const virtualizedTable = createWindowVirtualTable<HTMLDivElement, HTMLTableSectionElement>({
+    rowCount: () => filteredHonors().length,
+    rowHeight: ADMIN_HONORS_ROW_HEIGHT,
+  })
 
   /**
    * 称号名検索を更新する。
@@ -408,16 +431,27 @@ const AdminHonorsPage = () => {
           <p class="text-sm text-text-muted" aria-live="polite">
             {ADMIN_HONORS_COPY.resultCount(filteredHonors().length, honors().length)}
           </p>
-          <div class="overflow-x-auto rounded-lg border border-border bg-surface">
-            <table class="min-w-full text-center text-sm">
-              <thead class="bg-surface-muted">
-                <tr>
+          <div
+            ref={virtualizedTable.setTableContainerRef}
+            class="overflow-x-auto overflow-y-hidden rounded-lg border border-border bg-surface"
+          >
+            {/* min-w-244(61rem) は列幅の最小値の合計。狭い画面では横スクロールにする */}
+            <table
+              class="block min-w-244 text-center text-sm"
+              aria-rowcount={filteredHonors().length + 1}
+            >
+              <thead class="block bg-surface-muted">
+                <tr
+                  class="grid"
+                  style={{ 'grid-template-columns': ADMIN_HONORS_GRID_TEMPLATE_COLUMNS }}
+                  aria-rowindex={1}
+                >
                   <SortableTableHeaderCell
                     label={ADMIN_HONORS_COPY.idColumn}
                     active={isSortActive('id')}
                     direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
                     onClick={() => handleSortChange('id')}
-                    thClass="w-0 whitespace-nowrap text-nowrap"
+                    thClass="flex"
                     buttonClass="justify-center px-3 py-2"
                   />
                   <SortableTableHeaderCell
@@ -425,6 +459,7 @@ const AdminHonorsPage = () => {
                     active={isSortActive('name')}
                     direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
                     onClick={() => handleSortChange('name')}
+                    thClass="flex"
                     buttonClass="justify-center px-3 py-2"
                   />
                   <SortableTableHeaderCell
@@ -432,7 +467,7 @@ const AdminHonorsPage = () => {
                     active={isSortActive('type')}
                     direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
                     onClick={() => handleSortChange('type')}
-                    thClass="whitespace-nowrap text-nowrap"
+                    thClass="flex"
                     buttonClass="justify-center px-3 py-2"
                   />
                   <SortableTableHeaderCell
@@ -440,7 +475,7 @@ const AdminHonorsPage = () => {
                     active={isSortActive('created-at')}
                     direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
                     onClick={() => handleSortChange('created-at')}
-                    thClass="whitespace-nowrap text-nowrap"
+                    thClass="flex"
                     buttonClass="justify-center px-3 py-2"
                   />
                   <SortableTableHeaderCell
@@ -448,60 +483,81 @@ const AdminHonorsPage = () => {
                     active={isSortActive('image-url')}
                     direction={sort().endsWith('-asc') ? 'asc' : 'desc'}
                     onClick={() => handleSortChange('image-url')}
-                    thClass="whitespace-nowrap text-nowrap"
+                    thClass="flex"
                     buttonClass="justify-center px-3 py-2"
                   />
-                  <th scope="col" class="w-0 whitespace-nowrap px-3 py-2 text-center">
+                  <th scope="col" class="whitespace-nowrap px-3 py-2 text-center">
                     {ADMIN_HONORS_COPY.actionColumn}
                   </th>
                 </tr>
               </thead>
-              <tbody>
-                <For each={filteredHonors()}>
-                  {(honor) => (
-                    <tr class="border-t border-border">
-                      <td class="whitespace-nowrap px-3 py-2 font-jost tabular-nums text-nowrap">
-                        {honor.id}
-                      </td>
-                      <td class="px-3 py-2">
-                        <span
-                          class={`user-honor-title mx-auto my-0 ${getHonorTypeClassName(honor.type_name)}`}
+              <tbody
+                ref={virtualizedTable.setTableBodyRef}
+                class="relative block"
+                style={{ height: `${virtualizedTable.getTotalSize()}px` }}
+              >
+                <For each={virtualizedTable.virtualRows()}>
+                  {(virtualRow) => (
+                    <Show when={filteredHonors()[virtualRow.index]} keyed>
+                      {(honor) => (
+                        <tr
+                          class="absolute left-0 top-0 grid min-w-full border-t border-border"
+                          style={{
+                            height: `${ADMIN_HONORS_ROW_HEIGHT}px`,
+                            'grid-template-columns': ADMIN_HONORS_GRID_TEMPLATE_COLUMNS,
+                            transform: `translateY(${virtualRow.start - virtualizedTable.scrollMargin()}px)`,
+                          }}
+                          aria-rowindex={virtualRow.index + 2}
                         >
-                          {honor.name}
-                        </span>
-                      </td>
-                      <td class="whitespace-nowrap px-3 py-2 text-nowrap">{honor.type_name}</td>
-                      <td class="whitespace-nowrap px-3 py-2 font-jost tabular-nums text-nowrap">
-                        <time datetime={honor.created_at ?? undefined}>
-                          {formatAdminHonorCreatedAt(honor.created_at)}
-                        </time>
-                      </td>
-                      <td class="whitespace-nowrap px-3 py-2 font-mono text-xs text-nowrap">
-                        <Show when={honor.image_url} fallback="-">
-                          {(imageUrl) => (
-                            <Link
-                              href={buildAdminHonorImageHref(imageUrl())}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              aria-label={ADMIN_HONORS_COPY.imageLinkAriaLabel(imageUrl())}
-                              class="text-action-primary underline underline-offset-2 hover:text-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                          <td class={`${HONOR_TABLE_CELL_CLASS} font-jost tabular-nums`}>
+                            {honor.id}
+                          </td>
+                          <td class={HONOR_TABLE_CELL_CLASS}>
+                            <span
+                              class={`user-honor-title mx-auto my-0 ${getHonorTypeClassName(honor.type_name)}`}
+                              title={honor.name}
                             >
-                              {imageUrl()}
-                              <ExternalLink class="ml-1 inline h-3.5 w-3.5" aria-hidden="true" />
-                            </Link>
-                          )}
-                        </Show>
-                      </td>
-                      <td class="w-0 whitespace-nowrap px-3 py-2">
-                        <AppIconButton
-                          aria-label={`${honor.name}を編集`}
-                          title={ADMIN_HONORS_COPY.editAction}
-                          onClick={() => openEditDialog(honor)}
-                        >
-                          <Pencil class="h-4 w-4" aria-hidden="true" />
-                        </AppIconButton>
-                      </td>
-                    </tr>
+                              <span class="user-honor-title__text truncate">{honor.name}</span>
+                            </span>
+                          </td>
+                          <td class={HONOR_TABLE_CELL_CLASS}>{honor.type_name}</td>
+                          <td class={`${HONOR_TABLE_CELL_CLASS} font-jost tabular-nums`}>
+                            <time datetime={honor.created_at ?? undefined}>
+                              {formatAdminHonorCreatedAt(honor.created_at)}
+                            </time>
+                          </td>
+                          <td class={`${HONOR_TABLE_CELL_CLASS} font-mono text-xs`}>
+                            <Show when={honor.image_url} fallback="-">
+                              {(imageUrl) => (
+                                <Link
+                                  href={buildAdminHonorImageHref(imageUrl())}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  aria-label={ADMIN_HONORS_COPY.imageLinkAriaLabel(imageUrl())}
+                                  title={imageUrl()}
+                                  class="flex min-w-0 items-center text-action-primary underline underline-offset-2 hover:text-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                                >
+                                  <span class="truncate">{getAdminHonorImageName(imageUrl())}</span>
+                                  <ExternalLink
+                                    class="ml-1 h-3.5 w-3.5 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                </Link>
+                              )}
+                            </Show>
+                          </td>
+                          <td class={HONOR_TABLE_CELL_CLASS}>
+                            <AppIconButton
+                              aria-label={ADMIN_HONORS_COPY.editAriaLabel(honor.name)}
+                              title={ADMIN_HONORS_COPY.editAction}
+                              onClick={() => openEditDialog(honor)}
+                            >
+                              <Pencil class="h-4 w-4" aria-hidden="true" />
+                            </AppIconButton>
+                          </td>
+                        </tr>
+                      )}
+                    </Show>
                   )}
                 </For>
               </tbody>
