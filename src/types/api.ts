@@ -951,7 +951,7 @@ export interface AchievementTypeDTO {
   name?: string
 }
 /** ポゼッションのマスタ名称 */
-export type PossessionName = 'normal' | 'silver' | 'gold' | 'platina' | 'rainbow'
+export type PossessionName = 'normal' | 'silver' | 'gold' | 'platina' | 'rainbow' | 'kiwami'
 
 /** 楽曲名順フォルダのマスタ。内部数値IDは公開しない。 */
 export interface NameFolderDTO {

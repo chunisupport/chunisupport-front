@@ -99,7 +99,7 @@ import NotFoundPage from './pages/NotFoundPage'
 import { currentAuthResolutionQueryOptions } from './queries/authResolution'
 import { authSession, getAuthenticatedUser } from './stores/authSession'
 import { resolveHomeView } from './usecases/auth/resolveHomeView'
-import { reloadForNewerFrontend } from './utils/frontendVersion'
+import { loadChunkWithFrontendReload } from './utils/frontendVersion'
 
 const Login = lazy(() => import('./pages/auth/Login/Login'))
 const StaffLogin = lazy(() => import('./pages/auth/StaffLogin/StaffLogin'))
@@ -249,16 +249,10 @@ const withRouteLoadBoundary = <P extends object>(Component: LazyRouteComponent<P
     const [routeModule] = createResource(
       () =>
         loadedModule ??
-        Component.preload()
-          .then((module) => {
-            loadedModule = module
-            return module
-          })
-          .catch(async (error: unknown) => {
-            // 再読み込みが始まるまでは失敗表示を出さず、読み込み中のまま待つ。
-            if (await reloadForNewerFrontend()) return new Promise<never>(() => {})
-            throw error
-          })
+        loadChunkWithFrontendReload(Component.preload).then((module) => {
+          loadedModule = module
+          return module
+        })
     )
 
     return (

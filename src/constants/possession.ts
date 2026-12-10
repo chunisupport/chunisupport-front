@@ -7,6 +7,7 @@ export const POSSESSION_NAMES = [
   'gold',
   'platina',
   'rainbow',
+  'kiwami',
 ] as const satisfies readonly PossessionName[]
 
 /** 未指定時に使うポゼッション名。APIの省略時既定値と一致する */
@@ -23,6 +24,7 @@ export const POSSESSION_CLASS_NAMES: Record<PossessionName, string> = {
   gold: 'user-nameplate--gold',
   platina: 'user-nameplate--platina',
   rainbow: 'user-nameplate--rainbow',
+  kiwami: 'user-nameplate--kiwami',
 }
 
 const POSSESSION_NAME_SET: ReadonlySet<string> = new Set(POSSESSION_NAMES)

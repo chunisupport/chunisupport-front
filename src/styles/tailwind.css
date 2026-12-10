@@ -750,6 +750,59 @@
   --cs-color-possession-rainbow-bg: var(--cs-color-honor-rainbow-3);
   --cs-color-possession-rainbow-border: var(--cs-color-honor-rainbow-2);
   --cs-gradient-possession-rainbow-bg: var(--cs-gradient-honor-rainbow-bg);
+  /* 極（profile_kiwami.png・筐体極虹準拠の高彩度プリズム＋2方向の斜め光ファセット） */
+  --cs-color-possession-kiwami-bg: #ff4fa8;
+  --cs-color-possession-kiwami-border: #9a3ec8;
+  --cs-gradient-possession-kiwami-bg:
+    linear-gradient(
+      114deg,
+      rgb(255 255 255 / 26%) 0%,
+      rgb(255 255 255 / 4%) 11%,
+      transparent 15%,
+      transparent 24%,
+      rgb(255 255 255 / 30%) 24.6%,
+      rgb(255 255 255 / 8%) 35%,
+      transparent 41%,
+      transparent 49%,
+      rgb(255 255 255 / 24%) 49.6%,
+      transparent 59%,
+      transparent 66%,
+      rgb(255 255 255 / 6%) 68%,
+      rgb(255 255 255 / 32%) 78.4%,
+      transparent 79%,
+      transparent 86%,
+      rgb(255 255 255 / 24%) 86.6%,
+      transparent 97%
+    ),
+    linear-gradient(
+      66deg,
+      transparent 0% 9%,
+      rgb(255 255 255 / 26%) 9.6%,
+      rgb(255 255 255 / 5%) 21%,
+      transparent 26%,
+      transparent 36%,
+      rgb(255 255 255 / 5%) 38%,
+      rgb(255 255 255 / 28%) 48.4%,
+      transparent 49%,
+      transparent 61%,
+      rgb(255 255 255 / 24%) 61.6%,
+      transparent 74%,
+      transparent 81%,
+      rgb(255 255 255 / 30%) 81.6%,
+      rgb(255 255 255 / 6%) 92%,
+      transparent 97%
+    ),
+    linear-gradient(
+      105deg,
+      #9f52ff 0%,
+      #ff3ca8 18%,
+      #ff6d6a 34%,
+      #ffb838 50%,
+      #fff040 64%,
+      #45eb8a 78%,
+      #2cd4ff 90%,
+      #3d82ff 100%
+    );
   --cs-shadow-honor-title: 0 1px 2px rgb(0 0 0 / 28%), 0 3px 8px rgb(0 0 0 / 22%);
 
   /* ===== スコアランク（SSSP / SSS / SS / S / A / B / C / D） ===== */
@@ -1716,6 +1769,14 @@
     --nameplate-background-color: var(--cs-color-possession-rainbow-bg);
     --nameplate-background-image: var(--cs-gradient-possession-rainbow-bg);
     --nameplate-border-color: var(--cs-color-possession-rainbow-border);
+  }
+
+  .user-nameplate--kiwami {
+    --nameplate-background-color: var(--cs-color-possession-kiwami-bg);
+    --nameplate-background-image: var(--cs-gradient-possession-kiwami-bg);
+    --nameplate-border-color: var(--cs-color-possession-kiwami-border);
+    --cs-color-possession-text-muted: var(--color-gray-800);
+    --cs-color-possession-divider: rgb(0 0 0 / 24%);
   }
 
   .user-nameplate hr {
