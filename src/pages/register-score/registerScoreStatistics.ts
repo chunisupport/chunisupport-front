@@ -167,16 +167,26 @@ export const createDefaultRegisterScoreTotalHighScoreRowVisibility = (
   ) as RegisterScoreAggregateRowVisibility
 
 /**
+ * RECORD STATISTICSの集計値の下に表示する増減を返す。
+ * 旧形式で件数を復元できない値は件数を「-」で表示するため、増減も表示しない。
+ *
+ * @param value - 表示対象の集計値。
+ * @returns 件数があり増減が0でない場合は増減。それ以外はnull。
+ */
+export const getRegisterScoreStatisticDisplayDelta = (
+  value: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+): number | null => (value.after === null || value.delta === 0 ? null : value.delta)
+
+/**
  * RECORD STATISTICSの行に表示対象の更新があるか判定する。
  *
  * @param row - 判定対象の統計行。
- * @returns SCORE表・LAMP表のいずれかの列に差分がある場合はtrue。増減を計算できない列は差分なしとして扱う。
+ * @returns SCORE表・LAMP表のいずれかの列に表示する増減がある場合はtrue。
  */
 export const hasRegisterScoreStatisticRowUpdate = (row: RegisterScoreStatisticRow): boolean =>
-  [...RECORD_STATISTIC_SCORE_COLUMNS, ...RECORD_STATISTIC_LAMP_COLUMNS].some((column) => {
-    const delta = row.values[column].delta
-    return delta !== null && delta !== 0
-  })
+  [...RECORD_STATISTIC_SCORE_COLUMNS, ...RECORD_STATISTIC_LAMP_COLUMNS].some(
+    (column) => getRegisterScoreStatisticDisplayDelta(row.values[column]) !== null
+  )
 
 /**
  * 更新がある統計行だけを有効にした初期表示状態を生成する。

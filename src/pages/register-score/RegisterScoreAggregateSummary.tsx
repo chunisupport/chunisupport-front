@@ -20,9 +20,10 @@ import {
   getRegisterScoreTotalHighScoreDeltaClass,
   REGISTER_SCORE_NO_DATA_TEXT,
 } from './registerScoreDisplay'
-import type {
-  RegisterScoreStatisticRow,
-  RegisterScoreTotalHighScoreRow,
+import {
+  getRegisterScoreStatisticDisplayDelta,
+  type RegisterScoreStatisticRow,
+  type RegisterScoreTotalHighScoreRow,
 } from './registerScoreStatistics'
 
 /**
@@ -81,7 +82,7 @@ const RegisterScoreStatisticsTable = (props: {
                   class={`whitespace-nowrap px-1 py-2 font-jost leading-4 ${REGISTER_SCORE_STATISTIC_BORDER_COLOR_CLASS} ${getRegisterScoreStatisticColumnDividerClass(column)}`}
                 >
                   <div>{row.values[column].after ?? REGISTER_SCORE_NO_DATA_TEXT}</div>
-                  <Show when={row.values[column].delta !== 0 ? row.values[column].delta : null}>
+                  <Show when={getRegisterScoreStatisticDisplayDelta(row.values[column])}>
                     {(delta) => (
                       <div class={`text-[0.65rem] font-bold ${REGISTER_SCORE_INCREASE_TEXT_CLASS}`}>
                         {formatRegisterScoreStatisticDelta(delta())}

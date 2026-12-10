@@ -9,6 +9,7 @@ import type {
 import {
   createDefaultRegisterScoreStatisticRowVisibility,
   createDefaultRegisterScoreTotalHighScoreRowVisibility,
+  getRegisterScoreStatisticDisplayDelta,
   hasRegisterScoreStatisticRowUpdate,
   toRegisterScoreStatisticRows,
 } from './registerScoreStatistics'
@@ -163,7 +164,7 @@ test('FULL CHAINとクリアランプのランプ別件数をLAMP表の各列へ
   assert.deepEqual(overallRow?.values.HRD, diffOf(6))
 })
 
-test('旧形式のランプ別件数は件数がなくても増減があれば行の更新として扱うこと', () => {
+test('旧形式で件数がないランプ別件数は増減があっても行の更新として扱わないこと', () => {
   // Given: 登録前後の件数を復元できず、増減だけがあるHARD列。
   const legacyDiff: PlayerDataNullableNumberDiff = { before: null, after: null, delta: 1 }
   const statistics = createStatistics({
@@ -172,10 +173,25 @@ test('旧形式のランプ別件数は件数がなくても増減があれば�
   const masterRow = toRegisterScoreStatisticRows(statistics).find((row) => row.key === 'MASTER')
 
   // When: MASTER行に表示対象の更新があるか判定する。
-  const result = masterRow ? hasRegisterScoreStatisticRowUpdate(masterRow) : false
+  const result = masterRow ? hasRegisterScoreStatisticRowUpdate(masterRow) : true
 
-  // Then: 増減だけでも更新行として扱われる。
-  assert.equal(result, true)
+  // Then: 増減は表示しないため、更新行として扱われない。
+  assert.equal(result, false)
+})
+
+test('集計値の増減は件数があり増減が0でない場合だけ表示対象にすること', () => {
+  // Given / When / Then
+  assert.equal(getRegisterScoreStatisticDisplayDelta({ before: 1, after: 3, delta: 2 }), 2)
+  assert.equal(getRegisterScoreStatisticDisplayDelta({ before: 3, after: 1, delta: -2 }), -2)
+  assert.equal(getRegisterScoreStatisticDisplayDelta({ before: 3, after: 3, delta: 0 }), null)
+  assert.equal(
+    getRegisterScoreStatisticDisplayDelta({ before: null, after: null, delta: 34 }),
+    null
+  )
+  assert.equal(
+    getRegisterScoreStatisticDisplayDelta({ before: null, after: null, delta: null }),
+    null
+  )
 })
 
 test('旧形式で増減も計算できないランプ別件数だけでは行の更新として扱わないこと', () => {
