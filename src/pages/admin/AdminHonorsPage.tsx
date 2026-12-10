@@ -529,20 +529,34 @@ const AdminHonorsPage = () => {
                           <td class={`${HONOR_TABLE_CELL_CLASS} font-mono text-xs`}>
                             <Show when={honor.image_url} fallback="-">
                               {(imageUrl) => (
-                                <Link
-                                  href={buildAdminHonorImageHref(imageUrl())}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  aria-label={ADMIN_HONORS_COPY.imageLinkAriaLabel(imageUrl())}
-                                  title={imageUrl()}
-                                  class="flex min-w-0 items-center text-action-primary underline underline-offset-2 hover:text-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                                // リンクを作れない不正な値は、編集で直せるよう文字列のまま表示する。
+                                <Show
+                                  when={buildAdminHonorImageHref(imageUrl())}
+                                  fallback={
+                                    <span class="truncate" title={imageUrl()}>
+                                      {imageUrl()}
+                                    </span>
+                                  }
                                 >
-                                  <span class="truncate">{getAdminHonorImageName(imageUrl())}</span>
-                                  <ExternalLink
-                                    class="ml-1 h-3.5 w-3.5 shrink-0"
-                                    aria-hidden="true"
-                                  />
-                                </Link>
+                                  {(href) => (
+                                    <Link
+                                      href={href()}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      aria-label={ADMIN_HONORS_COPY.imageLinkAriaLabel(imageUrl())}
+                                      title={imageUrl()}
+                                      class="flex min-w-0 items-center text-action-primary underline underline-offset-2 hover:text-action-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
+                                    >
+                                      <span class="truncate">
+                                        {getAdminHonorImageName(imageUrl())}
+                                      </span>
+                                      <ExternalLink
+                                        class="ml-1 h-3.5 w-3.5 shrink-0"
+                                        aria-hidden="true"
+                                      />
+                                    </Link>
+                                  )}
+                                </Show>
                               )}
                             </Show>
                           </td>

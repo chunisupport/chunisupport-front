@@ -40,6 +40,19 @@ test('画像名とフルURLから一覧に表示する画像ファイル名を�
   assert.equal(fromImageUrl, 'sample.png')
 })
 
+test('URLとして解析できない値からは画像ファイル名もリンクも作らない', () => {
+  // Given: スキームはあるがURLとして解析できない値
+  const invalidImageUrls = ['https://', 'http://exa mple.com/a.png']
+
+  // When: 画像ファイル名とリンクを作る
+  const imageNames = invalidImageUrls.map((imageUrl) => getAdminHonorImageName(imageUrl))
+  const hrefs = invalidImageUrls.map((imageUrl) => buildAdminHonorImageHref(imageUrl))
+
+  // Then: 例外にせず、どちらも作らない
+  assert.deepEqual(imageNames, [null, null])
+  assert.deepEqual(hrefs, [null, null])
+})
+
 test('称号名の部分一致検索とクラス絞り込みを組み合わせられる', () => {
   const result = filterAndSortAdminHonors(honors, '東方', 'gold', 'id-desc')
 
