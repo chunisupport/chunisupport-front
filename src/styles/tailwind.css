@@ -750,6 +750,18 @@
   --cs-color-possession-rainbow-bg: var(--cs-color-honor-rainbow-3);
   --cs-color-possession-rainbow-border: var(--cs-color-honor-rainbow-2);
   --cs-gradient-possession-rainbow-bg: var(--cs-gradient-honor-rainbow-bg);
+  /* 極（profile_kiwami.png）。デザイン検討中の仮の配色 */
+  --cs-color-possession-kiwami-bg: #e6d3f5;
+  --cs-color-possession-kiwami-border: #9c7ac0;
+  --cs-gradient-possession-kiwami-bg: linear-gradient(
+    45deg,
+    #b99ad8 0%,
+    #e6d3f5 24%,
+    #fbf6ff 42%,
+    #d4bbea 58%,
+    #f1e6fa 76%,
+    #9c7ac0 100%
+  );
   --cs-shadow-honor-title: 0 1px 2px rgb(0 0 0 / 28%), 0 3px 8px rgb(0 0 0 / 22%);
 
   /* ===== スコアランク（SSSP / SSS / SS / S / A / B / C / D） ===== */
@@ -1716,6 +1728,12 @@
     --nameplate-background-color: var(--cs-color-possession-rainbow-bg);
     --nameplate-background-image: var(--cs-gradient-possession-rainbow-bg);
     --nameplate-border-color: var(--cs-color-possession-rainbow-border);
+  }
+
+  .user-nameplate--kiwami {
+    --nameplate-background-color: var(--cs-color-possession-kiwami-bg);
+    --nameplate-background-image: var(--cs-gradient-possession-kiwami-bg);
+    --nameplate-border-color: var(--cs-color-possession-kiwami-border);
   }
 
   .user-nameplate hr {
