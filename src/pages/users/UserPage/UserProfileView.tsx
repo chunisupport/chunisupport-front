@@ -526,29 +526,34 @@ export const UserProfileView: Component<Props> = (props) => {
           >
             <AppTabContent value="standard" forceMount class={forceMountedTabContentClass}>
               <Suspense fallback={<Loading />}>
-                <Show when={hasVisited('record_normal') && recordProfile()} fallback={<Loading />}>
-                  {(profile) => (
-                    <UserRecord
-                      username={profile().username}
-                      record={profile().record}
-                      active={props.selectedPage === 'record_normal'}
-                      onReadyChange={setStandardReady}
-                    />
-                  )}
+                {/* 遷移中の transition で変わる hasVisited と、子へ渡す値の条件を分ける（Stale read 回避） */}
+                <Show when={hasVisited('record_normal')} fallback={<Loading />}>
+                  <Show when={recordProfile()} fallback={<Loading />}>
+                    {(profile) => (
+                      <UserRecord
+                        username={profile().username}
+                        record={profile().record}
+                        active={props.selectedPage === 'record_normal'}
+                        onReadyChange={setStandardReady}
+                      />
+                    )}
+                  </Show>
                 </Show>
               </Suspense>
             </AppTabContent>
             <AppTabContent value="worldsend" forceMount class={forceMountedTabContentClass}>
               <Suspense fallback={<Loading />}>
-                <Show when={hasVisited('record_we') && recordProfile()} fallback={<Loading />}>
-                  {(profile) => (
-                    <WorldsendRecord
-                      username={profile().username}
-                      records={profile().record.worldsend ?? []}
-                      active={props.selectedPage === 'record_we'}
-                      onReadyChange={setWorldsendReady}
-                    />
-                  )}
+                <Show when={hasVisited('record_we')} fallback={<Loading />}>
+                  <Show when={recordProfile()} fallback={<Loading />}>
+                    {(profile) => (
+                      <WorldsendRecord
+                        username={profile().username}
+                        records={profile().record.worldsend ?? []}
+                        active={props.selectedPage === 'record_we'}
+                        onReadyChange={setWorldsendReady}
+                      />
+                    )}
+                  </Show>
                 </Show>
               </Suspense>
             </AppTabContent>
@@ -576,16 +581,18 @@ export const UserProfileView: Component<Props> = (props) => {
 
         <AppTabContent value="overpower" forceMount class={forceMountedTabContentClass}>
           <Suspense fallback={<Loading />}>
-            <Show when={hasVisited('overpower') && recordProfile()} fallback={<Loading />}>
-              {(profile) => (
-                <UserOverPower
-                  record={profile().record}
-                  player={playerInfo()}
-                  selectedSubPage={props.selectedOverPowerSubPage}
-                  username={props.username}
-                  onLockedSongsSaved={props.onLockedSongsSaved}
-                />
-              )}
+            <Show when={hasVisited('overpower')} fallback={<Loading />}>
+              <Show when={recordProfile()} fallback={<Loading />}>
+                {(profile) => (
+                  <UserOverPower
+                    record={profile().record}
+                    player={playerInfo()}
+                    selectedSubPage={props.selectedOverPowerSubPage}
+                    username={props.username}
+                    onLockedSongsSaved={props.onLockedSongsSaved}
+                  />
+                )}
+              </Show>
             </Show>
           </Suspense>
         </AppTabContent>
