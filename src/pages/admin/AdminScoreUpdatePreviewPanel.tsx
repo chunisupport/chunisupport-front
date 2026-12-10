@@ -1,12 +1,12 @@
 import { For, Show } from 'solid-js'
 import { formatInteger } from '../../utils/numberFormat'
 import {
+  SCORE_UPDATE_PREVIEW_BORDER_COLOR_CLASS,
   SCORE_UPDATE_PREVIEW_COLUMN_BACKGROUNDS,
   SCORE_UPDATE_PREVIEW_COLUMNS,
   SCORE_UPDATE_PREVIEW_COPY,
   SCORE_UPDATE_PREVIEW_DIVIDERS,
   SCORE_UPDATE_PREVIEW_FCH_COLUMN_LABELS,
-  SCORE_UPDATE_PREVIEW_FCH_COLUMNS,
   SCORE_UPDATE_PREVIEW_LAYOUTS,
   SCORE_UPDATE_PREVIEW_ROWS,
   type ScoreUpdatePreviewTableKind,
@@ -23,16 +23,14 @@ const getPreviewCounts = (
   row: (typeof SCORE_UPDATE_PREVIEW_ROWS)[number],
   kind: ScoreUpdatePreviewTableKind
 ) => {
-  const [aj, fc, , platinum, rainbow] = row.lamps
+  const [aj, fc, gold, platinum, rainbow] = row.lamps
   switch (kind) {
     case 'current':
-      return [aj, fc, ...row.scores]
-    case 'singleFch':
-      return [aj, fc, platinum, ...row.scores]
+      return [aj, fc, gold, ...row.scores]
     case 'twoFch':
       return [aj, fc, rainbow, platinum, ...row.scores]
     case 'lamps':
-      return row.lamps
+      return [aj, fc, rainbow, platinum, gold, ...row.clears]
     case 'scores':
       return row.scores
   }
@@ -41,10 +39,14 @@ const getPreviewCounts = (
 /**
  * 難易度別の更新後件数と増減を、指定した列構成の表で表示する。
  *
- * @param props - 表に表示する統計の種類。
+ * @param props - 表に表示する統計の種類、列をバッジの配色で塗るか、罫線の色クラス。
  * @returns ランプまたはスコアの集計表。
  */
-const ScoreUpdatePreviewTable = (props: { kind: ScoreUpdatePreviewTableKind }) => (
+const ScoreUpdatePreviewTable = (props: {
+  kind: ScoreUpdatePreviewTableKind
+  colored: boolean
+  borderColorClass: string
+}) => (
   <table class="w-full table-fixed border-collapse text-center text-sm">
     <caption
       class={
@@ -55,41 +57,26 @@ const ScoreUpdatePreviewTable = (props: { kind: ScoreUpdatePreviewTableKind }) =
     >
       {SCORE_UPDATE_PREVIEW_COPY[props.kind]}
     </caption>
-    <Show when={props.kind === 'lamps'}>
+    <Show when={props.colored}>
       <colgroup>
         <col class="w-12" />
-        <col span={SCORE_UPDATE_PREVIEW_COLUMNS.lamps.length} />
-      </colgroup>
-      <colgroup>
-        <col span={SCORE_UPDATE_PREVIEW_FCH_COLUMNS.length} class="w-16" />
-      </colgroup>
-    </Show>
-    <Show when={props.kind === 'twoFch'}>
-      <colgroup>
-        <col class="w-12" />
-        <For each={SCORE_UPDATE_PREVIEW_COLUMNS.twoFch}>
+        <For each={SCORE_UPDATE_PREVIEW_COLUMNS[props.kind]}>
           {(column) => <col style={SCORE_UPDATE_PREVIEW_COLUMN_BACKGROUNDS[column]} />}
         </For>
       </colgroup>
     </Show>
-    <thead class="border-b border-border text-xs font-extrabold">
+    <thead class={`border-b text-xs font-extrabold ${props.borderColorClass}`}>
       <tr>
-        <th
-          scope="col"
-          rowSpan={props.kind === 'lamps' ? 2 : undefined}
-          class="w-12 border-r border-border"
-        >
+        <th scope="col" class={`w-12 border-r ${props.borderColorClass}`}>
           <span class="sr-only">{SCORE_UPDATE_PREVIEW_COPY.difficulty}</span>
         </th>
         <For each={SCORE_UPDATE_PREVIEW_COLUMNS[props.kind]}>
           {(column) => (
             <th
               scope="col"
-              rowSpan={props.kind === 'lamps' ? 2 : undefined}
-              class="whitespace-nowrap px-1 py-1 align-middle"
+              class={`whitespace-nowrap px-1 py-1 align-middle ${props.borderColorClass}`}
               classList={{
-                'border-l border-border':
-                  SCORE_UPDATE_PREVIEW_DIVIDERS[props.kind].includes(column),
+                'border-l': SCORE_UPDATE_PREVIEW_DIVIDERS[props.kind].includes(column),
               }}
               title={SCORE_UPDATE_PREVIEW_FCH_COLUMN_LABELS[column]}
               aria-label={SCORE_UPDATE_PREVIEW_FCH_COLUMN_LABELS[column]}
@@ -100,44 +87,24 @@ const ScoreUpdatePreviewTable = (props: { kind: ScoreUpdatePreviewTableKind }) =
             </th>
           )}
         </For>
-        <Show when={props.kind === 'lamps'}>
-          <th
-            scope="colgroup"
-            colSpan={SCORE_UPDATE_PREVIEW_FCH_COLUMNS.length}
-            class="border-b border-border px-1 pb-0.5 pt-1"
-          >
-            {SCORE_UPDATE_PREVIEW_COPY.fullChain}
-          </th>
-        </Show>
       </tr>
-      <Show when={props.kind === 'lamps'}>
-        <tr>
-          <For each={SCORE_UPDATE_PREVIEW_FCH_COLUMNS}>
-            {(column) => (
-              <th scope="col" class="whitespace-nowrap px-1 pb-1 pt-0.5">
-                {column}
-              </th>
-            )}
-          </For>
-        </tr>
-      </Show>
     </thead>
     <tbody>
       <For each={SCORE_UPDATE_PREVIEW_ROWS}>
         {(row) => (
-          <tr class="align-top not-last:border-b not-last:border-border">
+          <tr class={`align-top not-last:border-b ${props.borderColorClass}`}>
             <th
               scope="row"
-              class={`border-r border-border px-1 py-2 font-extrabold ${row.labelClass ?? ''}`}
+              class={`border-r px-1 py-2 font-extrabold ${props.borderColorClass} ${row.labelClass ?? ''}`}
             >
               {row.label}
             </th>
             <For each={getPreviewCounts(row, props.kind)}>
               {([total, delta], index) => (
                 <td
-                  class="whitespace-nowrap px-1 py-2 font-jost leading-4"
+                  class={`whitespace-nowrap px-1 py-2 font-jost leading-4 ${props.borderColorClass}`}
                   classList={{
-                    'border-l border-border': SCORE_UPDATE_PREVIEW_DIVIDERS[props.kind].includes(
+                    'border-l': SCORE_UPDATE_PREVIEW_DIVIDERS[props.kind].includes(
                       SCORE_UPDATE_PREVIEW_COLUMNS[props.kind][index()]
                     ),
                   }}
@@ -164,7 +131,7 @@ const ScoreUpdatePreviewTable = (props: { kind: ScoreUpdatePreviewTableKind }) =
 )
 
 /**
- * 同じサンプルと論理幅で、現行とFULL CHAIN追加案を比較する。
+ * 同じサンプルと論理幅で、現行デザインとFULL CHAINの色別表示案を比較する。
  *
  * @returns 管理者向けの更新差分デザインプレビュー。
  */
@@ -190,7 +157,19 @@ const AdminScoreUpdatePreviewPanel = () => (
                 {SCORE_UPDATE_PREVIEW_COPY.heading}
               </h3>
               <div class="space-y-4">
-                <For each={layout.tables}>{(kind) => <ScoreUpdatePreviewTable kind={kind} />}</For>
+                <For each={layout.tables}>
+                  {(kind) => (
+                    <ScoreUpdatePreviewTable
+                      kind={kind}
+                      colored={layout.colored}
+                      borderColorClass={
+                        'strongBorder' in layout && layout.strongBorder
+                          ? SCORE_UPDATE_PREVIEW_BORDER_COLOR_CLASS.strong
+                          : SCORE_UPDATE_PREVIEW_BORDER_COLOR_CLASS.normal
+                      }
+                    />
+                  )}
+                </For>
               </div>
             </div>
           </section>

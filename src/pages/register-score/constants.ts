@@ -20,6 +20,9 @@ export const REGISTER_SCORE_COPY = {
   changedCoursesTitle: 'COURSE RECORDS',
   totalHighScoreTitle: 'TOTAL HIGH SCORE',
   recordStatsTitle: 'RECORD STATISTICS',
+  recordStatsScoreTitle: 'SCORE',
+  recordStatsLampTitle: 'LAMP',
+  recordStatsDifficultyHeader: '難易度',
   displaySettingsTitle: '表示設定',
   hideLampOnlyChanges: 'ランプのみの更新を非表示',
   songSortTitle: '楽曲カードの並び順',
@@ -65,6 +68,9 @@ export const REGISTER_SCORE_IMAGE_PAGE_NUMBER_CLASS =
 
 /** 更新差分レポートで値の増加を表す文字色クラス。意味固定色の情報色を使う。 */
 export const REGISTER_SCORE_INCREASE_TEXT_CLASS = 'text-info'
+
+/** RECORD STATISTICSの罫線の色クラス。列を色付けしているため、通常より一段濃い罫線にする */
+export const REGISTER_SCORE_STATISTIC_BORDER_COLOR_CLASS = 'border-border-strong'
 
 /** 画像化する更新差分レポートの論理幅を固定するクラス */
 export const REGISTER_SCORE_REPORT_WIDTH_CLASS = 'w-[31rem]'

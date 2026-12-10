@@ -1301,11 +1301,22 @@ export interface PlayerDataNumberDiff {
   delta: number
 }
 
-/** 通常譜面の達成件数差分 */
+/**
+ * 保存済み最新更新結果のschema version 3以前で、登録前後の件数を復元できない整数差分。
+ * 件数は `null`、増減を計算できない場合は `delta` も `null` になる。
+ */
+export interface PlayerDataNullableNumberDiff {
+  before: number | null
+  after: number | null
+  delta: number | null
+}
+
+/** 通常譜面の達成件数差分。ランプとスコアランクはいずれもその値以上を達成した件数 */
 export interface PlayerDataRecordStatisticsDiff {
   aj: PlayerDataNumberDiff
   fc: PlayerDataNumberDiff
   clr: PlayerDataNumberDiff
+  /** FULL CHAIN GOLD以上 */
   fch: PlayerDataNumberDiff
   max: PlayerDataNumberDiff
   sss_plus: PlayerDataNumberDiff
@@ -1314,6 +1325,18 @@ export interface PlayerDataRecordStatisticsDiff {
   ss: PlayerDataNumberDiff
   s_plus: PlayerDataNumberDiff
   s: PlayerDataNumberDiff
+  /** FULL CHAIN PLATINUM以上 */
+  fch_platinum: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** FULL CHAIN RAINBOW */
+  fch_rainbow: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** HARD以上 */
+  hard: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** BRAVE以上 */
+  brave: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** ABSOLUTE以上 */
+  absolute: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** CATASTROPHY */
+  catastrophy: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
 }
 
 /** 全体、通常難易度、またはWORLD'S ENDの集計差分 */

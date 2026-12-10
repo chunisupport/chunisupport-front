@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type {
+  PlayerDataNullableNumberDiff,
   PlayerDataNumberDiff,
   PlayerDataStatistics,
   PlayerDataStatisticsGroup,
@@ -40,6 +41,12 @@ const createStatisticsGroup = (
     ss: ZERO_DIFF,
     s_plus: ZERO_DIFF,
     s: ZERO_DIFF,
+    fch_platinum: ZERO_DIFF,
+    fch_rainbow: ZERO_DIFF,
+    hard: ZERO_DIFF,
+    brave: ZERO_DIFF,
+    absolute: ZERO_DIFF,
+    catastrophy: ZERO_DIFF,
     ...overrides.recordStatistics,
   },
 })
@@ -96,7 +103,7 @@ test('RECORD STATISTICSは差分がある行だけをデフォルト表示にす
   })
 })
 
-test('表に表示しない統計項目だけの差分は行の更新として扱わないこと', () => {
+test('LAMP表のCLR列の差分も行の更新として扱うこと', () => {
   // Given: BASICのCLRだけに差分がある。
   const positiveDiff: PlayerDataNumberDiff = { before: 10, after: 11, delta: 1 }
   const statistics = createStatistics({
@@ -105,13 +112,14 @@ test('表に表示しない統計項目だけの差分は行の更新として�
   const basicRow = toRegisterScoreStatisticRows(statistics).find((row) => row.key === 'BASIC')
 
   // When: BASIC行に表示対象の更新があるか判定する。
-  const result = basicRow ? hasRegisterScoreStatisticRowUpdate(basicRow) : true
+  const result = basicRow ? hasRegisterScoreStatisticRowUpdate(basicRow) : false
 
-  // Then: 表示されないCLRの差分だけでは更新行にならない。
-  assert.equal(result, false)
+  // Then: CLR列に差分が載り、更新行として扱われる。
+  assert.deepEqual(basicRow?.values.CLR, positiveDiff)
+  assert.equal(result, true)
 })
 
-test('FULL CHAIN件数の差分はFCH列として行の更新に含めること', () => {
+test('FULL CHAIN GOLD以上の件数の差分はFCH-G列として行の更新に含めること', () => {
   // Given: BASICのFCHだけに差分がある。
   const positiveDiff: PlayerDataNumberDiff = { before: 2, after: 3, delta: 1 }
   const statistics = createStatistics({
@@ -122,9 +130,76 @@ test('FULL CHAIN件数の差分はFCH列として行の更新に含めること'
   // When: BASIC行に表示対象の更新があるか判定する。
   const result = basicRow ? hasRegisterScoreStatisticRowUpdate(basicRow) : false
 
-  // Then: FCH列に差分が載り、更新行として扱われる。
-  assert.deepEqual(basicRow?.values.FCH, positiveDiff)
+  // Then: FCH-G列に差分が載り、更新行として扱われる。
+  assert.deepEqual(basicRow?.values['FCH-G'], positiveDiff)
   assert.equal(result, true)
+})
+
+test('FULL CHAINとクリアランプのランプ別件数をLAMP表の各列へ割り当てること', () => {
+  // Given: ランプ別件数がそれぞれ異なる全体統計。
+  const diffOf = (after: number): PlayerDataNumberDiff => ({ before: after, after, delta: 0 })
+  const statistics = createStatistics({
+    overall: createStatisticsGroup({
+      recordStatistics: {
+        fch_rainbow: diffOf(1),
+        fch_platinum: diffOf(2),
+        catastrophy: diffOf(3),
+        absolute: diffOf(4),
+        brave: diffOf(5),
+        hard: diffOf(6),
+      },
+    }),
+  })
+
+  // When: 表示用の行へ変換する。
+  const overallRow = toRegisterScoreStatisticRows(statistics)[0]
+
+  // Then: 強いランプから順に並ぶ各列へ件数が載る。
+  assert.deepEqual(overallRow?.values['FCH-R'], diffOf(1))
+  assert.deepEqual(overallRow?.values['FCH-P'], diffOf(2))
+  assert.deepEqual(overallRow?.values.CTS, diffOf(3))
+  assert.deepEqual(overallRow?.values.ABS, diffOf(4))
+  assert.deepEqual(overallRow?.values.BRV, diffOf(5))
+  assert.deepEqual(overallRow?.values.HRD, diffOf(6))
+})
+
+test('旧形式のランプ別件数は件数がなくても増減があれば行の更新として扱うこと', () => {
+  // Given: 登録前後の件数を復元できず、増減だけがあるHARD列。
+  const legacyDiff: PlayerDataNullableNumberDiff = { before: null, after: null, delta: 1 }
+  const statistics = createStatistics({
+    master: createStatisticsGroup({ recordStatistics: { hard: legacyDiff } }),
+  })
+  const masterRow = toRegisterScoreStatisticRows(statistics).find((row) => row.key === 'MASTER')
+
+  // When: MASTER行に表示対象の更新があるか判定する。
+  const result = masterRow ? hasRegisterScoreStatisticRowUpdate(masterRow) : false
+
+  // Then: 増減だけでも更新行として扱われる。
+  assert.equal(result, true)
+})
+
+test('旧形式で増減も計算できないランプ別件数だけでは行の更新として扱わないこと', () => {
+  // Given: 増減も計算できないランプ別件数だけを持つMASTER行。
+  const unknownDiff: PlayerDataNullableNumberDiff = { before: null, after: null, delta: null }
+  const statistics = createStatistics({
+    master: createStatisticsGroup({
+      recordStatistics: {
+        fch_platinum: unknownDiff,
+        fch_rainbow: unknownDiff,
+        hard: unknownDiff,
+        brave: unknownDiff,
+        absolute: unknownDiff,
+        catastrophy: unknownDiff,
+      },
+    }),
+  })
+  const masterRow = toRegisterScoreStatisticRows(statistics).find((row) => row.key === 'MASTER')
+
+  // When: MASTER行に表示対象の更新があるか判定する。
+  const result = masterRow ? hasRegisterScoreStatisticRowUpdate(masterRow) : true
+
+  // Then: 更新行として扱われない。
+  assert.equal(result, false)
 })
 
 test('TOTAL HIGH SCOREは差分がある行だけをデフォルト表示にすること', () => {

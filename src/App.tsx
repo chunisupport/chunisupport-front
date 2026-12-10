@@ -505,8 +505,6 @@ const LoadableEditorSongsPage = withRouteLoadBoundary(EditorSongsPage)
 const LoadableEditorCoursesPage = withRouteLoadBoundary(EditorCoursesPage)
 const LoadableRegisterScoreTempPage = withRouteLoadBoundary(RegisterScoreTempPage)
 const LoadableUserPlayHistoryPage = withRouteLoadBoundary(UserPlayHistoryPage)
-const LoadableCoursesListPage = withRouteLoadBoundary(CoursesList)
-const LoadableCourseDetailPage = withRouteLoadBoundary(CourseDetail)
 
 /**
  * 管理者・編集者だけに直近のプレイ履歴ページを表示する。
@@ -707,28 +705,6 @@ const GuardedRegisterScoreTempPage = () => (
 )
 
 /**
- * ADMINまたはEDITOR権限を要求してコース一覧画面を表示する。
- *
- * @returns 権限制御と route module 読み込み境界を付与したコース一覧画面。
- */
-const GuardedCoursesListPage = () => (
-  <RequireRole allowedRoles={['ADMIN', 'EDITOR']}>
-    <LoadableCoursesListPage />
-  </RequireRole>
-)
-
-/**
- * ADMINまたはEDITOR権限を要求してコース詳細画面を表示する。
- *
- * @returns 権限制御と route module 読み込み境界を付与したコース詳細画面。
- */
-const GuardedCourseDetailPage = () => (
-  <RequireRole allowedRoles={['ADMIN', 'EDITOR']}>
-    <LoadableCourseDetailPage />
-  </RequireRole>
-)
-
-/**
  * ルートのコードを状態確認と並列に取得し、API可用性ゲートと共通トースト領域で包む。
  * 楽曲一覧のスクロール復元のため、直近の遷移種別も記録する。
  *
@@ -793,8 +769,11 @@ const App = () => {
         path={WORLDSEND_SONGS_PATH}
         component={withNavBar(withRouteLoadBoundary(WorldsendSongsList))}
       />
-      <Route path={COURSES_PATH} component={withNavBar(GuardedCoursesListPage)} />
-      <Route path={`${COURSES_PATH}/:displayid`} component={withNavBar(GuardedCourseDetailPage)} />
+      <Route path={COURSES_PATH} component={withNavBar(withRouteLoadBoundary(CoursesList))} />
+      <Route
+        path={`${COURSES_PATH}/:displayid`}
+        component={withNavBar(withRouteLoadBoundary(CourseDetail))}
+      />
       <Route
         path={`${WORLDSEND_SONGS_PATH}/:displayid/chart-detail`}
         component={withNavBar(withAuth(withRouteLoadBoundary(WorldsendScoreHistory)))}
