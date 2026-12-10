@@ -20,6 +20,7 @@ export const ADMIN_HONORS_COPY = {
   editSuccess: '称号を更新しました。',
   editError: '称号の更新に失敗しました。',
   editAction: '編集',
+  editAriaLabel: (honorName: string) => `${honorName}を編集`,
   emptyState: '登録されている称号がありません。',
   noResults: '条件に一致する称号がありません。',
   searchLabel: '称号名を検索',
@@ -36,6 +37,16 @@ export const ADMIN_HONORS_COPY = {
 
 /** クラス絞り込みの「すべて」に対応する選択値 */
 export const ADMIN_HONORS_ALL_TYPE_VALUE = '__all__'
+
+/**
+ * 称号一覧の列幅（ID、称号、クラス、登録日時、image_url、操作の順）。
+ * 仮想スクロールで描画する行が入れ替わっても列幅が変わらないよう、内容によらず固定する。
+ * 最小幅の合計（61rem）は一覧の table の最小幅と揃える。
+ */
+export const ADMIN_HONORS_GRID_TEMPLATE_COLUMNS = '6rem minmax(20rem, 1fr) 7rem 10rem 14rem 4rem'
+
+/** 称号一覧の1行の高さ(px)。編集ボタン(36px)の上下の余白8pxずつと、行の上罫線1pxを含める */
+export const ADMIN_HONORS_ROW_HEIGHT = 53
 
 /** 称号フォームの入力上限 */
 export const HONOR_INPUT_LIMITS = {

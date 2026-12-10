@@ -6,15 +6,28 @@ export type AdminHonorSortKey = 'id' | 'name' | 'type' | 'created-at' | 'image-u
 export type AdminHonorSort = `${AdminHonorSortKey}-${'asc' | 'desc'}`
 
 /**
+ * APIの画像名または画像URLから画像ファイル名を取り出す。
+ * 画像URLは共通のディレクトリ部分が長く、固定幅の列ではファイル名が隠れるため、一覧ではファイル名を表示する。
+ * image_url は保存時に形式を検証していないため、URLとして解析できない値で一覧全体の描画を止めないよう null を返す。
+ *
+ * @param imageUrl - APIが返した画像名または画像URL。
+ * @returns パーセントエンコードされた画像ファイル名。URLとして解析できない場合は null。
+ */
+export const getAdminHonorImageName = (imageUrl: string): string | null => {
+  if (!URL.canParse(imageUrl, HONOR_IMAGE_BASE_URL)) return null
+  const imagePath = new URL(imageUrl, HONOR_IMAGE_BASE_URL).pathname
+  return imagePath.substring(imagePath.lastIndexOf('/') + 1)
+}
+
+/**
  * APIの画像名または画像URLから公式画像へのリンクを作る。
  *
  * @param imageUrl - APIが返した画像名または画像URL。
- * @returns 公式画像ディレクトリ内の画像URL。
+ * @returns 公式画像ディレクトリ内の画像URL。画像ファイル名を取り出せない場合は null。
  */
-export const buildAdminHonorImageHref = (imageUrl: string): string => {
-  const imagePath = new URL(imageUrl, HONOR_IMAGE_BASE_URL).pathname
-  const imageName = imagePath.substring(imagePath.lastIndexOf('/') + 1)
-  return `${HONOR_IMAGE_BASE_URL}${imageName}`
+export const buildAdminHonorImageHref = (imageUrl: string): string | null => {
+  const imageName = getAdminHonorImageName(imageUrl)
+  return imageName ? `${HONOR_IMAGE_BASE_URL}${imageName}` : null
 }
 
 /**
