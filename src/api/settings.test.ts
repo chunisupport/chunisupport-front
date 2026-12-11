@@ -162,6 +162,59 @@ test('データエクスポートはPOSTして添付ファイル名とBlobを返
   assert.equal(await result.blob.text(), exportedJson)
 })
 
+test('chunirec日時補正のプレビューと確定はトークンとプレビューIDを送信する', async () => {
+  // Given: 補正対象と確定結果を返すAPI呼び出し記録。
+  const previewResponse = {
+    initial_sync_at: '2026-01-02T03:04:05Z',
+    preview_id: 'preview-1',
+    changes: [
+      {
+        id: 'song-1',
+        title: 'テスト曲',
+        difficulty: "WORLD'S END",
+        attribute: '分',
+        score: 1_000_000,
+        before: '2026-12-01T00:00:00Z',
+        after: '2026-01-02T03:04:05Z',
+      },
+    ],
+    unknown_date_count: 1,
+  }
+  const calls = installFetchRecorder((input) =>
+    String(input).endsWith('/preview')
+      ? Response.json(previewResponse)
+      : Response.json({ updated: 1 })
+  )
+
+  // When: プレビューを確認して同じ内容を確定する。
+  const { applyChunirecDateCorrection, previewChunirecDateCorrection } = await loadSettingsApi()
+  const preview = await previewChunirecDateCorrection('chunirec-token')
+  const result = await applyChunirecDateCorrection('chunirec-token', preview.preview_id)
+
+  // Then: APIのパスと本文を保ったまま結果を返す。
+  assert.deepEqual(preview, previewResponse)
+  assert.deepEqual(result, { updated: 1 })
+  assert.deepEqual(
+    calls.map((call) => ({
+      url: String(call.input),
+      method: call.init?.method,
+      body: call.init?.body,
+    })),
+    [
+      {
+        url: 'http://localhost:3000/internal/me/chunirec-date-correction/preview',
+        method: 'POST',
+        body: JSON.stringify({ token: 'chunirec-token' }),
+      },
+      {
+        url: 'http://localhost:3000/internal/me/chunirec-date-correction/apply',
+        method: 'POST',
+        body: JSON.stringify({ token: 'chunirec-token', preview_id: 'preview-1' }),
+      },
+    ]
+  )
+})
+
 test('データ移行の検証と確定は同じJSON BlobをPOSTする', async () => {
   // Given: 移行JSON Blobと検証・確定レスポンス。
   const file = new Blob(['{"signed":true}'], { type: 'application/json' })

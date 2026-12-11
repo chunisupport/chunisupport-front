@@ -113,6 +113,8 @@ export interface SongBatchDatasourceDTO {
   location_kind: SongBatchDatasourceLocationKind
   /** 取得先のURLまたはスプレッドシートID。未設定は null */
   location: string | null
+  /** DBに保存された取得先が不正で、管理画面から修復が必要な場合 true */
+  location_invalid?: boolean
   /** 設定を最後に更新した日時 */
   updated_at: string
 }
@@ -2092,6 +2094,30 @@ export interface DataTransferExportFile {
   blob: Blob
   /** ダウンロード時に使用するファイル名 */
   filename: string
+}
+
+/** chunirec日時補正の確認対象1件 */
+export interface ChunirecDateCorrectionChange {
+  id: string
+  title: string
+  difficulty: string
+  attribute?: string
+  score: number
+  before: string
+  after: string
+}
+
+/** chunirec日時補正のプレビュー */
+export interface ChunirecDateCorrectionPreviewResponse {
+  initial_sync_at: string | null
+  preview_id: string
+  changes: ChunirecDateCorrectionChange[]
+  unknown_date_count: number
+}
+
+/** chunirec日時補正の確定結果 */
+export interface ChunirecDateCorrectionApplyResponse {
+  updated: number
 }
 
 // --------------------------------

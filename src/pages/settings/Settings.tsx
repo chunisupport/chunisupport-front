@@ -38,6 +38,7 @@ import { discardLocalSession } from '../../usecases/auth/discardLocalSession'
 import { clearUsernameChangeCache } from '../../usecases/cache/clearUsernameChangeCache'
 import { ACCOUNT_DELETE_COPY } from './AccountSettings.constants'
 import { ApiTokenSettingsSection } from './ApiTokenSettingsSection'
+import { ChunirecDateCorrectionSettingsSection } from './ChunirecDateCorrectionSettingsSection'
 import { createAccountDeletion } from './createAccountDeletion'
 import { createPlayerDataDeletion } from './createPlayerDataDeletion'
 import { createPrivacySetting } from './createPrivacySetting'
@@ -267,6 +268,9 @@ const Settings = () => {
                       <DataTransferSettingsSection
                         hasUserData={Boolean(loadedSummary().profile.player)}
                         onImported={refreshAfterPlayerDataChange}
+                      />
+                      <ChunirecDateCorrectionSettingsSection
+                        onApplied={refreshAfterPlayerDataChange}
                       />
                     </div>
                   </Show>
