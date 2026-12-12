@@ -113,6 +113,8 @@ export interface SongBatchDatasourceDTO {
   location_kind: SongBatchDatasourceLocationKind
   /** 取得先のURLまたはスプレッドシートID。未設定は null */
   location: string | null
+  /** DBに保存された取得先が不正で、管理画面から修復が必要な場合 true */
+  location_invalid?: boolean
   /** 設定を最後に更新した日時 */
   updated_at: string
 }

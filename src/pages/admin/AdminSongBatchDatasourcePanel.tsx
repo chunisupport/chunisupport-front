@@ -26,14 +26,11 @@ import {
   SONG_BATCH_DATASOURCE_LABELS,
   SONG_BATCH_DATASOURCE_LOCATION_LABELS,
 } from './adminBatch.constants'
+import { canSetDatasourceEnabled } from './adminBatchDatasource'
 import { ADMIN_TEXT_INPUT_CLASS } from './adminPage.constants'
 
 /** 取得先の最大文字数。API の上限に合わせる */
 const LOCATION_MAX_LENGTH = 500
-
-const canSetDatasourceEnabled = (datasource: SongBatchDatasourceDTO, enabled: boolean): boolean =>
-  datasource.can_disable &&
-  (datasource.location !== null || (datasource.type === 'additional_songs' && !enabled))
 
 type DatasourceEditFormProps = {
   datasource: SongBatchDatasourceDTO
@@ -85,6 +82,14 @@ const DatasourceEditForm = (props: DatasourceEditFormProps): JSX.Element => {
 
   return (
     <form class="mt-4 flex flex-col gap-4" onSubmit={handleSubmit}>
+      <Show when={props.datasource.location_invalid}>
+        <p
+          class="rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning"
+          role="status"
+        >
+          {COPY.locationInvalidDescription}
+        </p>
+      </Show>
       <Show when={props.datasource.can_disable}>
         <div class="flex items-center justify-between gap-3 rounded-md border border-border bg-surface-muted px-3 py-2.5">
           <span class="text-sm font-medium text-text">{COPY.switchLabel}</span>
@@ -174,7 +179,12 @@ const DatasourceStatusBadges = (props: { datasource: SongBatchDatasourceDTO }): 
         {props.datasource.enabled ? COPY.enabled : COPY.disabled}
       </span>
     </Show>
-    <Show when={props.datasource.location === null}>
+    <Show when={props.datasource.location_invalid}>
+      <span class="inline-flex items-center rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning">
+        {COPY.locationInvalid}
+      </span>
+    </Show>
+    <Show when={!props.datasource.location_invalid && props.datasource.location === null}>
       <span class="inline-flex items-center rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning">
         {COPY.locationNotSet}
       </span>
@@ -258,7 +268,12 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
     () => datasourcesQuery.data?.filter((item) => item.enabled).length ?? 0
   )
   const hasMissingLocation = createMemo(
-    () => datasourcesQuery.data?.some((item) => item.location === null) ?? false
+    () =>
+      datasourcesQuery.data?.some((item) => !item.location_invalid && item.location === null) ??
+      false
+  )
+  const hasInvalidLocation = createMemo(
+    () => datasourcesQuery.data?.some((item) => item.location_invalid) ?? false
   )
 
   return (
@@ -286,6 +301,11 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
                   <Show when={hasMissingLocation()}>
                     <span class="rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning">
                       {COPY.missingLocationSummary}
+                    </span>
+                  </Show>
+                  <Show when={hasInvalidLocation()}>
+                    <span class="rounded-full border border-warning-border bg-warning-bg px-2 py-0.5 text-xs font-medium text-warning">
+                      {COPY.invalidLocationSummary}
                     </span>
                   </Show>
                   <span class="tabular-nums">
@@ -343,6 +363,11 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
                             >
                               {datasource.location ?? '—'}
                             </p>
+                            <Show when={datasource.location_invalid}>
+                              <p class="mt-1 text-xs text-warning" role="status">
+                                {COPY.locationInvalidDescription}
+                              </p>
+                            </Show>
                           </div>
                           <div class="flex shrink-0 items-center gap-2">
                             <Show when={datasource.can_disable}>
@@ -359,14 +384,18 @@ const AdminSongBatchDatasourcePanel = (): JSX.Element => {
                               variant="surface"
                               size="xs"
                               leftIcon={<Pencil class="h-3.5 w-3.5" aria-hidden="true" />}
-                              aria-label={COPY.editAriaLabel(name())}
+                              aria-label={
+                                datasource.location_invalid
+                                  ? COPY.repairAriaLabel(name())
+                                  : COPY.editAriaLabel(name())
+                              }
                               disabled={updateMutation.isPending}
                               onClick={() => {
                                 if (toggleError()?.type === datasource.type) setToggleError(null)
                                 setEditingType(datasource.type)
                               }}
                             >
-                              {COPY.editButton}
+                              {datasource.location_invalid ? COPY.repairButton : COPY.editButton}
                             </AppButton>
                           </div>
                         </div>
