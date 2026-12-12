@@ -19,7 +19,8 @@ interface GoalTextFieldProps {
   label: string
   ariaLabel?: string
   value: string
-  maxLength?: number
+  /** HTML の maxlength は UTF-16 単位のため、上限は案内にのみ使い、保存時に検証する。 */
+  maxCodePoints?: number
   onChange: (value: string) => void
 }
 
@@ -102,15 +103,11 @@ export const GoalTextField: Component<GoalTextFieldProps> = (props) => (
     <Show when={props.label}>
       <TextField.Label class="mb-1 block text-text-muted">{props.label}</TextField.Label>
     </Show>
-    <TextField.Input
-      class={`${GOAL_FIELD_INPUT_CLASS} font-sans`}
-      aria-label={props.ariaLabel}
-      maxLength={props.maxLength}
-    />
-    <Show when={props.maxLength}>
-      {(maxLength) => (
+    <TextField.Input class={`${GOAL_FIELD_INPUT_CLASS} font-sans`} aria-label={props.ariaLabel} />
+    <Show when={props.maxCodePoints}>
+      {(maxCodePoints) => (
         <TextField.Description class="mt-1 text-xs text-text-subtle">
-          {maxLength()}文字以内
+          {maxCodePoints()}文字以内
         </TextField.Description>
       )}
     </Show>
