@@ -409,51 +409,21 @@ test('ユーザー API キャッシュは username と更新日時・変更世�
   await saveCachedUserRating('alice', 'user-1', 1, 10, rating)
   await saveCachedUserRecord('alice', 'user-1', 1, 10, record)
 
-  // When
-  const matchedRating = await readCachedUserRating({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedRating = await readCachedUserRating({
-    username: 'bob',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedStatsRating = await readCachedUserRating({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 11,
-  })
-  const matchedRecord = await readCachedUserRecord({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedRecord = await readCachedUserRecord({
-    username: 'bob',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedStatsRecord = await readCachedUserRecord({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 11,
-  })
+  // When & Then: 空の全件結果でも、保存時と異なる条件では再取得する。
+  const match = { username: 'alice', userUpdatedAt: 'user-1', songsRevision: 1, statsRevision: 10 }
+  assert.deepEqual(await readCachedUserRating(match), rating)
+  assert.deepEqual(await readCachedUserRecord(match), record)
 
-  // Then
-  assert.deepEqual(matchedRating, rating)
-  assert.equal(mismatchedRating, null)
-  assert.equal(mismatchedStatsRating, null)
-  assert.deepEqual(matchedRecord, record)
-  assert.equal(mismatchedRecord, null)
-  assert.equal(mismatchedStatsRecord, null)
+  for (const mismatch of [
+    { username: 'bob' },
+    { userUpdatedAt: 'user-2' },
+    { songsRevision: 2 },
+    { statsRevision: 11 },
+  ]) {
+    const key = { ...match, ...mismatch }
+    assert.equal(await readCachedUserRating(key), null, JSON.stringify(mismatch))
+    assert.equal(await readCachedUserRecord(key), null, JSON.stringify(mismatch))
+  }
 })
 
 const standardSongRecord = {
@@ -559,10 +529,15 @@ test("WORLD'S END未プレイはキャッシュなしと区別して保存され
 
   // When
   const cachedNoPlay = await readCachedWorldsendSongRecord(match, 'worldsend-1')
+  const stale = await readCachedWorldsendSongRecord(
+    { ...match, userUpdatedAt: 'user-2' },
+    'worldsend-1'
+  )
   const missing = await readCachedWorldsendSongRecord(match, 'worldsend-2')
 
   // Then
   assert.equal(cachedNoPlay, null)
+  assert.equal(stale, undefined)
   assert.equal(missing, undefined)
 })
 
