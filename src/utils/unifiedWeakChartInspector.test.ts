@@ -405,7 +405,6 @@ test('未プレイ譜面と理論値超過スコアを出力と普段の失点�
       const entries = inspect(records, averages)
 
       // Then: 不適格レコードは結果に含まれず、ずれにも影響しない。
-      assert.equal(entries.length, 9)
       assert.deepEqual(entries.map(({ record }) => record.id).sort(), [
         'steady-0',
         'steady-1',
@@ -417,9 +416,6 @@ test('未プレイ譜面と理論値超過スコアを出力と普段の失点�
         'steady-7',
         'steady-8',
       ])
-      assert.ok(
-        entries.every(({ record }) => record.id !== 'unplayed' && record.id !== 'over-score')
-      )
       assert.equal(findEntry(entries, 'steady-0').deviation, baseline)
     })
   }

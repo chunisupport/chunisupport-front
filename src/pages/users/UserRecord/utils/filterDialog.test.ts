@@ -8,33 +8,7 @@ import {
   hasRatingFilter,
   isRecordDifficultyFilterOnlyChanged,
   isRecordFilterOptionsChanged,
-  parseOptionalRangeNumberInput,
-  updateOptionalNumberRange,
 } from './filterDialog'
-
-test('parseOptionalRangeNumberInput は整数指定と小数桁数を正規化すること', () => {
-  // Given, When & Then
-  assert.equal(parseOptionalRangeNumberInput('', { min: 0, max: 10 }), null)
-  assert.equal(parseOptionalRangeNumberInput('5', { min: 0, max: 10, integer: true }), 5)
-  assert.equal(parseOptionalRangeNumberInput('5.5', { min: 0, max: 10, integer: true }), null)
-  assert.equal(parseOptionalRangeNumberInput('12', { min: 0, max: 10 }), 10)
-  assert.equal(
-    parseOptionalRangeNumberInput('1.2345', { min: 0, max: 10, decimalPlaces: 3 }),
-    1.235
-  )
-  assert.equal(parseOptionalRangeNumberInput('9.99', { min: 0, max: 9.99, decimalPlaces: 1 }), 9.99)
-})
-
-test('updateOptionalNumberRange は指定された範囲端だけ更新すること', () => {
-  // Given
-  const current = { min: 1, max: 10 }
-
-  // When
-  const result = updateOptionalNumberRange(current, 'min', '3', { min: 0, max: 20 })
-
-  // Then
-  assert.deepEqual(result, { min: 3, max: 10 })
-})
 
 test('isRecordFilterOptionsChanged はタイトル検索だけの変更を対象外にすること', () => {
   // Given

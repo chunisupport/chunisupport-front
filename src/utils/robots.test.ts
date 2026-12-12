@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isNoindexPathname, ROBOTS_NOINDEX_CONTENT, resolveRobotsMetaContent } from './robots.ts'
+import { isNoindexPathname, resolveRobotsMetaContent } from './robots.ts'
 
 test('メールログイン画面は検索対象から除外し、通常ログイン画面には波及しない', () => {
   for (const pathname of ['/staff/login', '/staff/login/', '/STAFF/LOGIN']) {
-    assert.equal(resolveRobotsMetaContent(pathname, null), ROBOTS_NOINDEX_CONTENT)
+    assert.equal(resolveRobotsMetaContent(pathname, null), 'noindex')
   }
   assert.equal(resolveRobotsMetaContent('/login', null), null)
 })
 
 test('本人用の順位ページを検索対象から除外する', () => {
   for (const pathname of ['/tools/player-rank', '/tools/player-rank/', '/TOOLS/PLAYER-RANK']) {
-    assert.equal(resolveRobotsMetaContent(pathname, null), ROBOTS_NOINDEX_CONTENT)
+    assert.equal(resolveRobotsMetaContent(pathname, null), 'noindex')
   }
 })
 
@@ -46,13 +46,13 @@ test('楽曲ページなど公開コンテンツは noindex 対象ではない�
 test('サイト全体が noindex のときはユーザーページ以外でも noindex を維持すること', () => {
   // Given: HTML 初期状態が noindex の楽曲ページ
   const pathname = '/songs/foo'
-  const initialRobotsContent = ROBOTS_NOINDEX_CONTENT
+  const initialRobotsContent = 'noindex, nofollow'
 
   // When: 設定すべき robots content を決める
   const result = resolveRobotsMetaContent(pathname, initialRobotsContent)
 
   // Then: サイト全体の noindex は解除されない
-  assert.equal(result, ROBOTS_NOINDEX_CONTENT)
+  assert.equal(result, 'noindex, nofollow')
 })
 
 test('インデックス許可時はユーザーページだけ noindex にすること', () => {
@@ -64,7 +64,7 @@ test('インデックス許可時はユーザーページだけ noindex にす�
   const result = resolveRobotsMetaContent(pathname, initialRobotsContent)
 
   // Then: ユーザーページは noindex になる
-  assert.equal(result, ROBOTS_NOINDEX_CONTENT)
+  assert.equal(result, 'noindex')
 })
 
 test('インデックス許可時は楽曲ページの robots を付けないこと', () => {
