@@ -276,15 +276,27 @@ test('配信日未登録の楽曲をベスト枠から除外すること', () =>
   assert.deepEqual(result?.boundaryEntries, [])
 })
 
-test('規定枠数未満の新曲譜面は採用した譜面数で平均すること', () => {
+test('規定枠数未満のベスト枠は空き枠を0として30で割ること', () => {
+  // Given: 定数15.0の旧曲譜面が1件だけ存在する。
+  const songs = [createSong('old', '2026-07-01', [{ value: 15 }])]
+
+  // When: 30枠分のベスト枠理論値を算出する。
+  const result = calculateBestTheoreticalRating(songs, CURRENT_VERSIONS, CURRENT_DATE, 30)
+
+  // Then: 単曲レーティング17.15を30で割り、小数第4位まで残す。
+  assert.equal(result?.rating, 0.5716)
+  assert.equal(result?.entries.length, 1)
+})
+
+test('規定枠数未満の新曲譜面は空き枠を0として20で割ること', () => {
   // Given: 定数15.0の新曲譜面が1件だけ存在する。
   const songs = [createSong('new', '2026-07-02', [{ value: 15 }])]
 
   // When: 20枠分の新曲枠理論値を算出する。
   const result = calculateNewSongTheoreticalRating(songs, CURRENT_VERSIONS, CURRENT_DATE, 20)
 
-  // Then: API側の新曲枠平均と同じく、採用した1譜面で平均する。
-  assert.equal(result?.rating, 17.15)
+  // Then: 単曲レーティング17.15を20で割る。
+  assert.equal(result?.rating, 0.8575)
   assert.equal(result?.hasUnknownChartConstants, false)
   assert.equal(result?.entries.length, 1)
 })
@@ -630,9 +642,9 @@ test('バージョン稼働日当日は現行バージョンとして新曲枠�
   // When: 稼働日当日を基準日に新曲枠理論値を算出する。
   const result = calculateNewSongTheoreticalRating(songs, versions, '2026-07-02', 20)
 
-  // Then: 当日バージョンを除外せず、1譜面の理論値を返す。
+  // Then: 当日バージョンを除外せず、20枠で平均した理論値を返す。
   assert.equal(result?.entries.length, 1)
-  assert.equal(result?.rating, 17.15)
+  assert.equal(result?.rating, 0.8575)
 })
 
 test('楽曲IDと難易度が両方一致する場合だけレコードを解決すること', () => {
