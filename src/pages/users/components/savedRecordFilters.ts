@@ -105,7 +105,13 @@ export const buildUniqueRecordFilterName = (
  * @returns UTF-8 エンコード後のペイロードバイト数。
  */
 export const getRecordFilterPayloadBytes = (schemaVersion: number, filter: unknown): number =>
-  new TextEncoder().encode(JSON.stringify({ schema_version: schemaVersion, filter })).length
+  new TextEncoder().encode(
+    // Go の json.Marshal は HTML 特殊文字と行・段落区切りを Unicode エスケープする。
+    JSON.stringify({ schema_version: schemaVersion, filter }).replace(
+      /[<>&\u2028\u2029]/g,
+      (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+    )
+  ).length
 
 /**
  * 保存ペイロードが API のサイズ制限内か判定する。

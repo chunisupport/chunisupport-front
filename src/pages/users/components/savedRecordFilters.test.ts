@@ -8,6 +8,7 @@ import {
 } from '../WorldsendRecord/types/filterDefaults'
 import {
   buildUniqueRecordFilterName,
+  getRecordFilterPayloadBytes,
   hasRecordFilterNameControlCharacter,
   isRecordFilterPayloadWithinLimit,
   isValidRecordFilterName,
@@ -42,6 +43,24 @@ test('保存ペイロードは日本語を含めてUTF-8で8192バイトまで�
   assert.equal(isRecordFilterPayloadWithinLimit(schemaVersion, over), false)
 })
 
+test('APIが保存時にエスケープする文字は各6バイトとして8KBの境界を判定する', () => {
+  // Given: API側の境界テストと同じ保存形式。各特殊文字は保存時に6バイトになる。
+  const emptyBytes = Buffer.byteLength('{"schema_version":12,"filter":{"title":""}}')
+  const padding = 'x'.repeat(8192 - emptyBytes - 6)
+
+  // When & Then
+  for (const char of ['&', '<', '>', '\u2028', '\u2029']) {
+    const title = char + padding
+    assert.equal(isRecordFilterPayloadWithinLimit(12, { title }), true)
+    assert.equal(isRecordFilterPayloadWithinLimit(12, { title: `${title}x` }), false)
+  }
+})
+
+test('保存ペイロード内の同じ特殊文字は出現するたびにエスケープされる', () => {
+  const expected = '{"schema_version":12,"filter":{"title":"\\u0026\\u0026"}}'
+  assert.equal(getRecordFilterPayloadBytes(12, { title: '&&' }), Buffer.byteLength(expected))
+})
+
 test('buildUniqueRecordFilterName は重複名へ番号を付与し文字数上限内に収めること', () => {
   // Given
   const baseName = '123456789012345678901234567890'
@@ -62,16 +81,6 @@ test('isValidRecordFilterName は空欄、長すぎる名前、制御文字を�
   assert.equal(isValidRecordFilterName('a'.repeat(RECORD_FILTER_NAME_MAX_LENGTH + 1)), false)
   assert.equal(hasRecordFilterNameControlCharacter('改\n行'), true)
   assert.equal(isValidRecordFilterName('改\n行'), false)
-})
-
-test('isRecordFilterPayloadWithinLimit はAPIと同じ8KB制限を判定すること', () => {
-  // Given
-  const smallFilter = { ...DEFAULT_FILTER, title: '短い名前' }
-  const largeFilter = { ...DEFAULT_FILTER, title: 'x'.repeat(9000) }
-
-  // When & Then
-  assert.equal(isRecordFilterPayloadWithinLimit(3, smallFilter), true)
-  assert.equal(isRecordFilterPayloadWithinLimit(3, largeFilter), false)
 })
 
 test('isValidSavedStandardFilter は範囲外の定数を壊れたフィルターとして拒否すること', () => {
@@ -159,25 +168,6 @@ test('isValidSavedWorldsendFilter は型が違う保存値を壊れたフィル�
   // When & Then
   assert.equal(isValidSavedWorldsendFilter(DEFAULT_WORLDSEND_FILTER), true)
   assert.equal(isValidSavedWorldsendFilter(brokenFilter), false)
-})
-
-test('isRecordFilterPayloadWithinLimit は上限ちょうどを制限内として許可すること', () => {
-  // Given
-  const emptyTitleFilter = { ...DEFAULT_FILTER, title: '' }
-  const emptyTitleSize = Buffer.byteLength(
-    JSON.stringify({ schema_version: 3, filter: emptyTitleFilter }),
-    'utf8'
-  )
-  const boundaryFilter = { ...emptyTitleFilter, title: 'x'.repeat(8192 - emptyTitleSize) }
-  const overFilter = { ...boundaryFilter, title: `${boundaryFilter.title}x` }
-
-  // When
-  const boundaryResult = isRecordFilterPayloadWithinLimit(3, boundaryFilter)
-  const overResult = isRecordFilterPayloadWithinLimit(3, overFilter)
-
-  // Then
-  assert.equal(boundaryResult, true)
-  assert.equal(overResult, false)
 })
 
 test('isValidSavedStandardFilter はnullを壊れたフィルターとして拒否すること', () => {
