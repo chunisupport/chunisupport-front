@@ -66,7 +66,7 @@ export const isWithinDecimalPlaces = (value: number, decimalPlaces: number): boo
 export const validateGoalForm = (input: GoalFormValidationInput): string | undefined => {
   const trimmed = input.title.trim()
   if (!trimmed) return 'タイトルを入力してください。'
-  if (trimmed.length > GOAL_TITLE_MAX_LENGTH) {
+  if (Array.from(trimmed).length > GOAL_TITLE_MAX_LENGTH) {
     return `タイトルは${GOAL_TITLE_MAX_LENGTH}文字以内で入力してください。`
   }
 

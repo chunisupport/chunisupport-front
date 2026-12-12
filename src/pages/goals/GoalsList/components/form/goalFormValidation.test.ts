@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { buildCopiedGoalTitle } from '../../goalCopy'
 import {
   isWithinDecimalPlaces,
   resolveGoalGaugeStartGroupErrorMessage,
@@ -90,6 +91,18 @@ test('総スコア・OP合計の割合指定は理論値にかかわらず100を
       }
     }
   }
+})
+
+test('絵文字を含む複製タイトルは前後の空白を除いて30文字まで保存できる', () => {
+  // Given: 絵文字25文字にコピー表記が付く。
+  const title = buildCopiedGoalTitle('🎯'.repeat(26))
+
+  // When & Then
+  assert.equal(validateGoalForm({ ...validInput, title: ` ${title} ` }), undefined)
+  assert.equal(
+    validateGoalForm({ ...validInput, title: `${title}🎯` }),
+    'タイトルは30文字以内で入力してください。'
+  )
 })
 
 test('タイトルが空の場合は保存前検証でエラーになる', () => {
