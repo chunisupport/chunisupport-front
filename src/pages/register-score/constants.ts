@@ -102,3 +102,20 @@ export const REGISTER_SCORE_SHOW_SONG_METRICS = false
 
 /** 表示コードを保持したまま、更新差分の楽曲カードのOP%表示を制御する。 */
 export const REGISTER_SCORE_SHOW_SONG_OP_PERCENT = false
+
+/**
+ * 送信元が異なるアップロードを確定する前の確認画面で表示する固定文言。
+ */
+export const REGISTER_SCORE_CONFIRMATION_COPY = {
+  title: '別のネットワークから送信されたデータです',
+  description:
+    '自分でブックマークレットを実行した場合だけ登録してください。回線を切り替えた場合にも表示されます。',
+  ratingLabel: 'RATING',
+  lastPlayedLabel: '最終プレイ',
+  standardRecordsLabel: '通常譜面',
+  worldsendRecordsLabel: "WORLD'S END",
+  recordUnit: '件',
+  confirm: '登録する',
+  submitting: '登録中…',
+  cancel: '登録しない',
+} as const
