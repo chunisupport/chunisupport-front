@@ -139,9 +139,12 @@ export const fetchWithAuth = async (
     ) as Error & {
       status?: number
       code?: string
+      body?: unknown
     }
     apiError.status = response.status
     apiError.code = error?.error?.code
+    // エラーコードごとの追加情報を呼び出し元で読めるよう、解釈済みの本文も渡す。
+    apiError.body = error
     throw apiError
   }
 

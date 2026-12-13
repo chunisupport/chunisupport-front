@@ -76,3 +76,89 @@ test('登録データ送信はtext形式でクエリなしとテキストヘッ�
   assert.equal(new Headers(calls[0]?.init?.headers).get('Content-Type'), 'text/plain')
   assert.equal(calls[0]?.init?.body, 'raw-data')
 })
+
+for (const { name, confirmed, expectedBody } of [
+  {
+    name: '未確認では確認済みを送らない',
+    confirmed: false,
+    expectedBody: { uploadToken: '11111111-1111-4111-8111-111111111111' },
+  },
+  {
+    name: '本人確認後は確認済みとして送る',
+    confirmed: true,
+    expectedBody: { uploadToken: '11111111-1111-4111-8111-111111111111', confirmed: true },
+  },
+]) {
+  test(`確定APIは${name}`, async () => {
+    // Given: 確定が成功するAPI。
+    const calls = installFetchRecorder(() => Response.json({ player_id: 1 }))
+
+    // When: アップロードトークンを確定する。
+    const { postPlayerDataCommit } = await loadRegisterDataApi()
+    await postPlayerDataCommit('11111111-1111-4111-8111-111111111111', confirmed)
+
+    // Then: 確認の有無に応じた本文を認証付きで送る。
+    assert.equal(String(calls[0]?.input), 'http://localhost:3000/internal/player-data/commit')
+    assert.equal(new Headers(calls[0]?.init?.headers).get('Authorization'), 'Bearer test-token')
+    assert.deepEqual(JSON.parse(String(calls[0]?.init?.body)), expectedBody)
+  })
+}
+
+test('確定APIは本人確認の要求を公式プロフィール付きのエラーにする', async () => {
+  // Given: 公式プロフィールを添えて本人確認を求めるAPI。
+  const profile = {
+    name: 'PLAYER',
+    level: 120,
+    rating: 17.25,
+    overpower_value: 1234.56,
+    overpower_percent: 12.34,
+    class_emblem: '5',
+    class_emblem_base: null,
+    possession: 'rainbow',
+    team_name: null,
+    honors: [],
+    last_played: null,
+  }
+  installFetchRecorder(() =>
+    Response.json(
+      { error: { status: 409, code: 'confirmation_required' }, profile },
+      { status: 409 }
+    )
+  )
+
+  // When: 未確認で確定する。
+  const { postPlayerDataCommit, PlayerDataCommitConfirmationRequiredError } =
+    await loadRegisterDataApi()
+
+  // Then: 確認画面に渡せる公式プロフィールを持つエラーになる。
+  await assert.rejects(
+    postPlayerDataCommit('11111111-1111-4111-8111-111111111111'),
+    (error: unknown) => {
+      assert.ok(error instanceof PlayerDataCommitConfirmationRequiredError)
+      assert.deepEqual((error as { profile?: unknown }).profile, profile)
+      return true
+    }
+  )
+})
+
+test('確定APIは処理中の競合を本人確認の要求として扱わない', async () => {
+  // Given: 同じトークンの確定処理が実行中のAPI。
+  installFetchRecorder(() =>
+    Response.json({ error: { status: 409, code: 'conflict' } }, { status: 409 })
+  )
+
+  // When: 確定する。
+  const { postPlayerDataCommit, PlayerDataCommitConfirmationRequiredError } =
+    await loadRegisterDataApi()
+
+  // Then: 通常のAPIエラーのまま返す。
+  await assert.rejects(
+    postPlayerDataCommit('11111111-1111-4111-8111-111111111111'),
+    (error: Error & { status?: number; code?: string }) => {
+      assert.equal(error instanceof PlayerDataCommitConfirmationRequiredError, false)
+      assert.equal(error.status, 409)
+      assert.equal(error.code, 'conflict')
+      return true
+    }
+  )
+})

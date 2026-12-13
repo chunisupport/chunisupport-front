@@ -9,38 +9,12 @@ import {
   USER_NAMEPLATE_WIDTH_CLASS,
 } from '../../components/common/profile/UserNameplate.constants'
 import { getPossessionClassName } from '../../constants/possession'
-import type { HonorDTO, PossessionName } from '../../types/api'
+import type { PlayerDataConfirmationProfile } from '../../types/api'
 import { formatTruncatedFixed } from '../../utils/numberFormat'
 import {
   REGISTER_SCORE_CONFIRMATION_COPY,
   REGISTER_SCORE_OFFICIAL_METRIC_DECIMAL_PLACES,
 } from './constants'
-
-/** 確認画面に表示する、一時保存データに含まれる公式プロフィール。 */
-export type RegisterScoreConfirmationProfile = {
-  /** プレイヤー名 */
-  name: string
-  /** プレイヤーレベル */
-  level: number
-  /** 公式RATING。取得できなかった場合は null */
-  rating: number | null
-  /** 公式OVER POWER。取得できなかった場合は null */
-  overpower_value: number | null
-  /** 公式OP%。取得できなかった場合は null */
-  overpower_percent: number | null
-  /** クラスエンブレムのマスタ名。未設定・解決不能時は null */
-  class_emblem: string | null
-  /** クラスエンブレムベースのマスタ名。未設定・解決不能時は null */
-  class_emblem_base: string | null
-  /** ポゼッション名 */
-  possession: PossessionName
-  /** チーム名。未所属の場合は null */
-  team_name: string | null
-  /** 称号（スロット順） */
-  honors: HonorDTO[]
-  /** 最終プレイ日時（CHUNITHM-NETの表記のまま）。取得できなかった場合は null */
-  last_played: string | null
-}
 
 const METRIC_VALUE_CLASS = 'font-jost text-2xl/none font-semibold tracking-tight'
 const METRIC_SECONDARY_CLASS =
@@ -64,7 +38,7 @@ const formatOfficialMetric = (value: number | null): string =>
  * @param props - 表示する公式プロフィール。
  * @returns 公式プロフィールのカード。
  */
-const OfficialProfileCard = (props: { profile: RegisterScoreConfirmationProfile }) => (
+const OfficialProfileCard = (props: { profile: PlayerDataConfirmationProfile }) => (
   <div
     class={`user-nameplate relative rounded-md px-3 py-3 shadow-sm ${USER_NAMEPLATE_WIDTH_CLASS} ${getPossessionClassName(
       props.profile.possession
@@ -134,7 +108,7 @@ const OfficialProfileCard = (props: { profile: RegisterScoreConfirmationProfile 
  * @returns 登録内容の確認画面。
  */
 export const RegisterScoreConfirmation = (props: {
-  profile: RegisterScoreConfirmationProfile
+  profile: PlayerDataConfirmationProfile
   submitting: boolean
   onConfirm: () => void
   onCancel: () => void

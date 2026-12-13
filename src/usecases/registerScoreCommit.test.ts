@@ -386,6 +386,34 @@ test('commitRegisterScore: 登録結果を正規化して返す', async () => {
   assert.equal(friendRankingsInvalidated, true)
 })
 
+for (const { name, confirmed, expected } of [
+  { name: '確認の指定がなければ未確認として確定する', confirmed: undefined, expected: false },
+  { name: '本人確認後は確認済みとして確定する', confirmed: true, expected: true },
+]) {
+  test(`commitRegisterScore: ${name}`, async () => {
+    // Given: 確定APIへの指定を記録する。
+    const received: Array<[string, boolean]> = []
+
+    // When: スコア登録確定処理を実行する。
+    await commitRegisterScore(
+      { uploadToken: '11111111-1111-4111-8111-111111111111', confirmed },
+      {
+        commitPlayerData: async (uploadToken, confirmedArg) => {
+          received.push([uploadToken, confirmedArg])
+          return createPlayerDataResult()
+        },
+        clearUserApiCache: async () => {},
+        invalidateFriendRankings: async () => {},
+        ensureSongsLoaded: () => {},
+        ensureWorldsendSongsLoaded: () => {},
+      }
+    )
+
+    // Then: 確認の有無をAPIへ渡す。
+    assert.deepEqual(received, [['11111111-1111-4111-8111-111111111111', expected]])
+  })
+}
+
 test('commitRegisterScore: 補助更新の完了前に確定結果を返す', async () => {
   // Given: 保存は成功するが、補助更新はまだ終わらない。
   const result = createPlayerDataResult()
