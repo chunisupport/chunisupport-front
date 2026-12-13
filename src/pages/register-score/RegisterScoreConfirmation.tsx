@@ -138,8 +138,10 @@ export const RegisterScoreConfirmation = (props: {
   onConfirm: () => void
   onCancel: () => void
 }) => (
-  <section class="flex flex-col gap-4 rounded-lg border border-border bg-surface p-4 sm:p-6">
-    <p class="flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning">
+  <section class="flex flex-col gap-4 py-2">
+    <p
+      class={`flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning ${USER_NAMEPLATE_WIDTH_CLASS}`}
+    >
       <ShieldExclamationPoint class="mt-px h-5 w-5 shrink-0" aria-hidden="true" />
       <span>{REGISTER_SCORE_CONFIRMATION_COPY.notice}</span>
     </p>
