@@ -254,6 +254,7 @@ export type ErrorCode =
   | 'validation_failed'
   | 'resource_not_found'
   | 'conflict'
+  | 'confirmation_required'
   | 'api_token_not_found'
   | 'api_token_limit_exceeded'
   | 'api_token_name_conflict'
@@ -380,6 +381,7 @@ export const errorMessages: Record<ErrorCode, string> = {
   validation_failed: '入力内容に誤りがあります',
   resource_not_found: 'データが見つかりません',
   conflict: 'データが競合しています',
+  confirmation_required: '登録前に本人確認が必要です',
   api_token_not_found: 'APIトークンが見つかりません',
   api_token_limit_exceeded: 'APIトークンの発行上限に達しています',
   api_token_name_conflict: '同じ名前のAPIトークンがすでに存在します',
@@ -1687,6 +1689,39 @@ export interface PlayerDTO {
   honors: HonorDTO[]
   created_at: string
   updated_at: string
+}
+
+/**
+ * POST /internal/player-data/commit が本人確認を求める際に返す、一時保存データ中の公式プロフィール。
+ */
+export interface PlayerDataConfirmationProfile {
+  /** プレイヤー名 */
+  name: string
+  /** プレイヤーレベル */
+  level: number
+  /** 公式RATING。取得できなかった場合は null */
+  rating: number | null
+  /** 公式OVER POWER。取得できなかった場合は null */
+  overpower_value: number | null
+  /** 公式OP%。取得できなかった場合は null */
+  overpower_percent: number | null
+  /** クラスエンブレムのマスタ名。未設定・解決不能時は null */
+  class_emblem: string | null
+  /** クラスエンブレムベースのマスタ名。未設定・解決不能時は null */
+  class_emblem_base: string | null
+  /** ポゼッション名 */
+  possession: PossessionName
+  /** チーム名。未所属の場合は null */
+  team_name: string | null
+  /** 称号（スロット順） */
+  honors: HonorDTO[]
+  /** 最終プレイ日時（CHUNITHM-NETの表記のまま）。取得できなかった場合は null */
+  last_played: string | null
+}
+
+/** POST /internal/player-data/commit の本人確認を求める 409 応答 */
+export interface PlayerDataConfirmationRequiredResponse extends ErrorResponse {
+  profile: PlayerDataConfirmationProfile
 }
 
 export interface HonorDTO {
