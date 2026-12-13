@@ -1,6 +1,7 @@
 import ShieldExclamationPoint from 'lucide-solid/icons/shield-exclamation-point'
-import { For, Show } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 import { AppButton } from '../../components/common/AppButton'
+import { CheckboxField } from '../../components/common/CheckboxField'
 import { ClassEmblem } from '../../components/common/profile/ClassEmblem'
 import { HonorTitle } from '../../components/common/profile/UserNameplate'
 import {
@@ -127,7 +128,7 @@ const OfficialProfileCard = (props: { profile: RegisterScoreConfirmationProfile 
 
 /**
  * 一時保存データの確定前に、公式プロフィールを見せて本人のデータか確かめる。
- * 第三者が用意した登録用URLを開かされても、本人が「はい」を選ばない限り登録されないようにする。
+ * 第三者が用意した登録用URLを開かされても、本人が確認項目をすべて満たして操作しない限り登録されないようにする。
  *
  * @param props - 表示する公式プロフィールと操作。
  * @returns 登録内容の確認画面。
@@ -137,35 +138,69 @@ export const RegisterScoreConfirmation = (props: {
   submitting: boolean
   onConfirm: () => void
   onCancel: () => void
-}) => (
-  <section class="flex flex-col gap-4 py-2">
-    <p
-      class={`flex items-start gap-2 rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-sm text-warning ${USER_NAMEPLATE_WIDTH_CLASS}`}
-    >
-      <ShieldExclamationPoint class="mt-px h-5 w-5 shrink-0" aria-hidden="true" />
-      <span>{REGISTER_SCORE_CONFIRMATION_COPY.notice}</span>
-    </p>
-    <h2 class="text-center text-xl font-bold">{REGISTER_SCORE_CONFIRMATION_COPY.question}</h2>
-    <OfficialProfileCard profile={props.profile} />
-    <div class={`flex flex-col-reverse gap-2 sm:flex-row ${USER_NAMEPLATE_WIDTH_CLASS}`}>
-      <AppButton
-        variant="surface"
-        class="sm:flex-1"
-        disabled={props.submitting}
-        onClick={() => props.onCancel()}
-      >
-        {REGISTER_SCORE_CONFIRMATION_COPY.cancel}
-      </AppButton>
-      <AppButton
-        variant="primary"
-        class="sm:flex-1"
-        disabled={props.submitting}
-        onClick={() => props.onConfirm()}
-      >
-        {props.submitting
-          ? REGISTER_SCORE_CONFIRMATION_COPY.submitting
-          : REGISTER_SCORE_CONFIRMATION_COPY.confirm}
-      </AppButton>
-    </div>
-  </section>
-)
+}) => {
+  const checklist = REGISTER_SCORE_CONFIRMATION_COPY.checklist
+  /** 確認項目ごとのチェック状態 */
+  const [checkedItems, setCheckedItems] = createSignal<readonly boolean[]>(
+    checklist.map(() => false)
+  )
+  /** すべての確認項目にチェックが入っているか */
+  const allChecked = () => checkedItems().every(Boolean)
+
+  return (
+    <section class="flex flex-col gap-4 py-2">
+      <div class={`flex flex-col gap-2 ${USER_NAMEPLATE_WIDTH_CLASS}`}>
+        <h2 class="flex items-center justify-center gap-2 text-xl font-bold">
+          <ShieldExclamationPoint class="h-6 w-6 shrink-0 text-warning" aria-hidden="true" />
+          {REGISTER_SCORE_CONFIRMATION_COPY.heading}
+        </h2>
+        <p class="text-sm">
+          {REGISTER_SCORE_CONFIRMATION_COPY.description}
+          <strong class="font-bold text-danger">
+            {REGISTER_SCORE_CONFIRMATION_COPY.descriptionWarning}
+          </strong>
+        </p>
+      </div>
+      <OfficialProfileCard profile={props.profile} />
+      <fieldset class={`flex flex-col gap-2 ${USER_NAMEPLATE_WIDTH_CLASS}`}>
+        <legend class="mb-2 text-sm font-bold">
+          {REGISTER_SCORE_CONFIRMATION_COPY.checklistTitle}
+        </legend>
+        <For each={checklist}>
+          {(item, index) => (
+            <CheckboxField
+              checked={checkedItems()[index()]}
+              label={item}
+              disabled={props.submitting}
+              onChange={(checked) =>
+                setCheckedItems((current) =>
+                  current.map((value, itemIndex) => (itemIndex === index() ? checked : value))
+                )
+              }
+            />
+          )}
+        </For>
+      </fieldset>
+      <div class={`flex flex-col-reverse gap-2 sm:flex-row ${USER_NAMEPLATE_WIDTH_CLASS}`}>
+        <AppButton
+          variant="surface"
+          class="sm:flex-1"
+          disabled={props.submitting}
+          onClick={() => props.onCancel()}
+        >
+          {REGISTER_SCORE_CONFIRMATION_COPY.cancel}
+        </AppButton>
+        <AppButton
+          variant="primary"
+          class="sm:flex-1"
+          disabled={props.submitting || !allChecked()}
+          onClick={() => props.onConfirm()}
+        >
+          {props.submitting
+            ? REGISTER_SCORE_CONFIRMATION_COPY.submitting
+            : REGISTER_SCORE_CONFIRMATION_COPY.confirm}
+        </AppButton>
+      </div>
+    </section>
+  )
+}
