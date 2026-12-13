@@ -110,12 +110,19 @@ export const REGISTER_SCORE_OFFICIAL_METRIC_DECIMAL_PLACES = 2
  * 不審な登録を確定する前の確認画面で表示する固定文言。
  */
 export const REGISTER_SCORE_CONFIRMATION_COPY = {
-  notice: '不審な登録の可能性があるため、確認しています。',
-  question: 'これはあなたのデータですか？',
+  heading: 'これはあなたのデータですか？',
+  description: '不審な登録を検出しました。このまま登録を進めると、',
+  descriptionWarning: 'あなたのデータが不正に上書きされる場合があります。',
+  checklistTitle: '次の点について確認してください',
+  checklist: [
+    '表示されたプレイヤーが自分である',
+    'CHUNITHM-NETでブックマークレットを実行した後、この画面に移動した',
+    'このデータを登録したい',
+  ],
   teamLabel: 'TEAM',
   lastPlayedLabel: '最終プレイ',
   noData: '-',
-  confirm: 'はい、登録する',
+  confirm: '登録する',
   submitting: '登録中…',
-  cancel: 'いいえ',
+  cancel: '登録しない',
 } as const
