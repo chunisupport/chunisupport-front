@@ -103,19 +103,19 @@ export const REGISTER_SCORE_SHOW_SONG_METRICS = false
 /** 表示コードを保持したまま、更新差分の楽曲カードのOP%表示を制御する。 */
 export const REGISTER_SCORE_SHOW_SONG_OP_PERCENT = false
 
+/** 確認画面で公式RATING・OVER POWER・OP%を表示する小数点以下の桁数（CHUNITHM-NETの表示に合わせる）。 */
+export const REGISTER_SCORE_OFFICIAL_METRIC_DECIMAL_PLACES = 2
+
 /**
- * 送信元が異なるアップロードを確定する前の確認画面で表示する固定文言。
+ * 不審な登録を確定する前の確認画面で表示する固定文言。
  */
 export const REGISTER_SCORE_CONFIRMATION_COPY = {
-  title: '別のネットワークから送信されたデータです',
-  description:
-    '自分でブックマークレットを実行した場合だけ登録してください。回線を切り替えた場合にも表示されます。',
-  ratingLabel: 'RATING',
+  notice: '不審な登録の可能性があるため、確認しています。',
+  question: 'これはあなたのデータですか？',
+  teamLabel: 'TEAM',
   lastPlayedLabel: '最終プレイ',
-  standardRecordsLabel: '通常譜面',
-  worldsendRecordsLabel: "WORLD'S END",
-  recordUnit: '件',
-  confirm: '登録する',
+  noData: '-',
+  confirm: 'はい、登録する',
   submitting: '登録中…',
-  cancel: '登録しない',
+  cancel: 'いいえ',
 } as const
