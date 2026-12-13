@@ -24,7 +24,7 @@ export type NormalizedPlayerDataResult = NormalizedPlayerDataUpdateResult & {
 }
 
 type RegisterScoreCommitDependencies = {
-  commitPlayerData: (uploadToken: string) => Promise<PlayerDataResult>
+  commitPlayerData: (uploadToken: string, confirmed: boolean) => Promise<PlayerDataResult>
   clearUserApiCache: () => Promise<void>
   invalidateFriendRankings: () => Promise<void>
   ensureSongsLoaded: () => void
@@ -33,6 +33,8 @@ type RegisterScoreCommitDependencies = {
 
 type RegisterScoreCommitInput = {
   uploadToken: string
+  /** 本人が確認画面で、自分のデータとして登録すると確認したか。省略時は未確認 */
+  confirmed?: boolean
 }
 
 type RegisterScoreCommitResult = {
@@ -174,7 +176,7 @@ export const requestChangedSongMasters = (
 /**
  * 一時保存済みスコアを確定し、キャッシュ破棄と最新更新画面の表示準備（楽曲マスタの先読み）を開始する。
  *
- * @param input - アップロードトークン。
+ * @param input - アップロードトークンと本人確認の有無。
  * @param dependencies - API呼び出しと周辺データ取得を行う依存関数群。
  * @returns 補助キャッシュの更新完了を待たずに返す、正規化済み登録結果。正規化は楽曲マスタ先読みの判定にも使う。
  */
@@ -182,7 +184,9 @@ export const commitRegisterScore = async (
   input: RegisterScoreCommitInput,
   dependencies: RegisterScoreCommitDependencies
 ): Promise<RegisterScoreCommitResult> => {
-  const result = normalizePlayerDataResult(await dependencies.commitPlayerData(input.uploadToken))
+  const result = normalizePlayerDataResult(
+    await dependencies.commitPlayerData(input.uploadToken, input.confirmed ?? false)
+  )
 
   // 確定済みスコアの結果表示は、派生キャッシュ更新の失敗で妨げない。
   void Promise.allSettled([

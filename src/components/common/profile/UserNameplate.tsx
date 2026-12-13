@@ -181,7 +181,7 @@ const honorTypeClassNames: Record<HonorDTO['type_name'], string> = HONOR_TYPE_CL
  * @param props - 表示対象の称号とローテーションアニメーションの有無。
  * @returns 称号表示の JSX 要素。
  */
-const HonorTitle: Component<HonorTitleProps> = (props) => {
+export const HonorTitle: Component<HonorTitleProps> = (props) => {
   const [shouldScroll, setShouldScroll] = createSignal(false)
   let titleTextRef: HTMLSpanElement | undefined
 

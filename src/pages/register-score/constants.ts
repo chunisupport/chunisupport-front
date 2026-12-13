@@ -102,3 +102,27 @@ export const REGISTER_SCORE_SHOW_SONG_METRICS = false
 
 /** 表示コードを保持したまま、更新差分の楽曲カードのOP%表示を制御する。 */
 export const REGISTER_SCORE_SHOW_SONG_OP_PERCENT = false
+
+/** 確認画面で公式RATING・OVER POWER・OP%を表示する小数点以下の桁数（CHUNITHM-NETの表示に合わせる）。 */
+export const REGISTER_SCORE_OFFICIAL_METRIC_DECIMAL_PLACES = 2
+
+/**
+ * 不審な登録を確定する前の確認画面で表示する固定文言。
+ */
+export const REGISTER_SCORE_CONFIRMATION_COPY = {
+  heading: 'これはあなたのデータですか？',
+  description: '不審な登録を検出しました。このまま登録を進めると、',
+  descriptionWarning: 'あなたのデータが不正に上書きされる場合があります。',
+  checklistTitle: '次の点について確認してください',
+  checklist: [
+    '表示されたプレイヤーが自分である',
+    'CHUNITHM-NETでブックマークレットを実行した後、この画面に移動した',
+    'このデータを登録したい',
+  ],
+  teamLabel: 'TEAM',
+  lastPlayedLabel: '最終プレイ',
+  noData: '-',
+  confirm: '登録する',
+  submitting: '登録中…',
+  cancel: '登録しない',
+} as const
