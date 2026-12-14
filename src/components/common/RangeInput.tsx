@@ -47,9 +47,9 @@ type RangeTextFieldProps = {
   disabled?: boolean
   /** エラー状態として扱うか */
   invalid?: boolean
-  /** 正規化済みの入力値の通知。onInput がある場合はそちらを優先する */
+  /** 正規化済みの入力値の通知。onInput がある場合は呼ばれない */
   onChange?: (value: string) => void
-  /** 正規化済みの入力値の通知。onChange と同じタイミングで呼ばれる */
+  /** 正規化済みの入力値の通知。指定すると onChange の代わりに呼ばれる */
   onInput?: (value: string) => void
   /** 入力値を通知前に正規化する処理。null を返すと入力を無視する */
   normalizeInput?: (value: string) => string | null

@@ -20,7 +20,7 @@ type CreateNormalizedInputOptions = {
  * compositionend が届かないまま入力欄を離れた場合は、フォーカスが外れた時点で確定として扱う。
  *
  * @param options 親の入力値、正規化関数、更新関数
- * @returns TextField ルートと TextField.Input へ渡す props、表示値と各ハンドラー
+ * @returns TextField ルートへ渡す rootProps と TextField.Input へ渡す inputProps
  */
 export const createNormalizedInput = (options: CreateNormalizedInputOptions) => {
   /** IME 変換中の未確定の入力。変換中でなければ null */
@@ -95,12 +95,5 @@ export const createNormalizedInput = (options: CreateNormalizedInputOptions) => 
     onBlur: (event) => endComposition(event.currentTarget.value),
   }
 
-  return {
-    displayedValue,
-    handleChange,
-    beginComposition,
-    endComposition,
-    rootProps,
-    inputProps,
-  }
+  return { rootProps, inputProps }
 }

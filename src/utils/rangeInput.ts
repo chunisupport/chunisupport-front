@@ -28,6 +28,21 @@ export type OptionalRangeInputOptions = {
   decimalPlaces?: number
 }
 
+/** IME で入力されやすいマイナス記号（長音符・数学用マイナス） */
+const IME_MINUS_PATTERN = /[ー−]/g
+/** IME で入力されやすい小数点（句点） */
+const IME_DECIMAL_POINT_PATTERN = /。/g
+
+/**
+ * 数値入力の全角文字を半角へ揃える。
+ * NFKC で変換できない IME 由来の記号（長音符「ー」・数学用マイナス「−」・句点「。」）も半角へ揃える。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた文字列。
+ */
+const toHalfWidthNumberInput = (value: string): string =>
+  value.normalize('NFKC').replace(IME_MINUS_PATTERN, '-').replace(IME_DECIMAL_POINT_PATTERN, '.')
+
 /**
  * 数値を入力欄用の文字列へ変換する。
  *
@@ -71,7 +86,7 @@ export const sanitizeRangeInput = (value: string, allowedInput: RegExp): string 
  * @returns 半角へ揃えた入力値。数字以外を含む場合は null。
  */
 export const normalizeNonNegativeIntegerInput = (value: string): string | null => {
-  const halfWidthValue = value.normalize('NFKC')
+  const halfWidthValue = toHalfWidthNumberInput(value)
   return INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
 }
 
@@ -83,19 +98,19 @@ export const normalizeNonNegativeIntegerInput = (value: string): string | null =
  * @returns 半角へ揃えた入力値。非負の小数として不正な場合は null。
  */
 export const normalizeNonNegativeDecimalInput = (value: string): string | null => {
-  const halfWidthValue = value.normalize('NFKC').replace(',', '.')
+  const halfWidthValue = toHalfWidthNumberInput(value).replace(',', '.')
   return DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
 }
 
 /**
  * 負の値を含む小数の入力途中文字列だけを受け入れる。範囲への丸めはしない。
- * 全角数字・全角ピリオド・全角マイナスは半角へ変換し、小数点のカンマはピリオドへ揃える。
+ * 全角数字・全角ピリオド・全角マイナス・IME の長音符と句点は半角へ変換し、小数点のカンマはピリオドへ揃える。
  *
  * @param value - 入力欄から受け取った文字列。
  * @returns 半角へ揃えた入力値。小数として不正な場合は null。
  */
 export const normalizeSignedDecimalInput = (value: string): string | null => {
-  const halfWidthValue = value.normalize('NFKC').replace(',', '.')
+  const halfWidthValue = toHalfWidthNumberInput(value).replace(',', '.')
   return SIGNED_DECIMAL_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
 }
 
@@ -107,7 +122,7 @@ export const normalizeSignedDecimalInput = (value: string): string | null => {
  * @returns 入力を受け入れる場合は正規化後の文字列。数字以外を含む場合は null。
  */
 export const normalizeWorldsendLevelInput = (value: string): string | null => {
-  const halfWidthValue = value.normalize('NFKC')
+  const halfWidthValue = toHalfWidthNumberInput(value)
   if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
   return clampNumericInput(halfWidthValue, WORLDSEND_LEVEL_STAR_MIN, WORLDSEND_LEVEL_STAR_MAX)
 }
@@ -120,7 +135,7 @@ export const normalizeWorldsendLevelInput = (value: string): string | null => {
  * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
  */
 export const normalizeChartConstRangeInput = (value: string): string | null => {
-  const halfWidthValue = value.normalize('NFKC')
+  const halfWidthValue = toHalfWidthNumberInput(value)
   if (!DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
   return clampNumericInput(halfWidthValue, CHART_CONST_MIN, CHART_CONST_MAX, formatChartConst)
 }
@@ -133,7 +148,7 @@ export const normalizeChartConstRangeInput = (value: string): string | null => {
  * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
  */
 export const normalizeScoreRangeInput = (value: string): string | null => {
-  const halfWidthValue = value.normalize('NFKC')
+  const halfWidthValue = toHalfWidthNumberInput(value)
   if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
   return clampNumericInput(halfWidthValue, SCORE_MIN, MAX_SCORE)
 }
@@ -150,7 +165,7 @@ export const normalizeHundredthsInput = (
   value: string,
   max = Number.POSITIVE_INFINITY
 ): string | null => {
-  const halfWidthValue = value.normalize('NFKC')
+  const halfWidthValue = toHalfWidthNumberInput(value)
   if (!HUNDREDTHS_INPUT_PATTERN.test(halfWidthValue)) return null
   return clampNumericInput(halfWidthValue, 0, max, (clamped) =>
     clamped.toFixed(HUNDREDTHS_DECIMAL_PLACES)
