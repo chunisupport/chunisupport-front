@@ -4,6 +4,7 @@ import {
   clampNumber,
   normalizeChartConstRangeInput,
   normalizeHundredthsInput,
+  normalizeNonNegativeIntegerInput,
   normalizeScoreRangeInput,
   parseCommittedNumberInput,
   parseNumberInput,
@@ -36,6 +37,38 @@ test('sanitizeRangeInput は許可された文字だけを残すこと', () => {
 
   // Then
   assert.equal(result, '1.23')
+})
+
+test('normalizeNonNegativeIntegerInput は半角数字と空文字だけを受け入れること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeIntegerInput(''), '')
+  assert.equal(normalizeNonNegativeIntegerInput('0'), '0')
+  assert.equal(normalizeNonNegativeIntegerInput('180'), '180')
+})
+
+test('normalizeNonNegativeIntegerInput は全角数字を半角へ変換して受け入れること', () => {
+  // Given
+  const fullWidth = '１８０'
+
+  // When
+  const result = normalizeNonNegativeIntegerInput(fullWidth)
+
+  // Then
+  assert.equal(result, '180')
+})
+
+test('normalizeNonNegativeIntegerInput は数字以外を含む入力を拒否すること', () => {
+  // Given
+  const invalidInputs = ['12a', 'abc', '1.5', '1e3', '-5', '+5', ' 12', '１２ａ']
+
+  // When
+  const results = invalidInputs.map(normalizeNonNegativeIntegerInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
 })
 
 test('normalizeChartConstRangeInput は小数入力を保持し譜面定数範囲へ収めること', () => {

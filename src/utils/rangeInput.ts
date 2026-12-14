@@ -57,6 +57,18 @@ export const sanitizeRangeInput = (value: string, allowedInput: RegExp): string 
     .join('')
 
 /**
+ * 非負整数の入力途中文字列だけを受け入れる。
+ * 全角数字は半角へ変換して受け入れる。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた入力値。数字以外を含む場合は null。
+ */
+export const normalizeNonNegativeIntegerInput = (value: string): string | null => {
+  const halfWidthValue = value.normalize('NFKC')
+  return INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
  * 譜面定数入力を、入力途中の小数を保ったまま有効範囲へ収める。
  *
  * @param value - 入力欄から受け取った文字列。

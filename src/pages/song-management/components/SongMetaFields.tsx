@@ -1,7 +1,9 @@
 import type { JSX } from 'solid-js'
 import CopyFromStandardField from '../../../components/common/CopyFromStandardField'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import WikiPageTitleField from '../../../components/common/WikiPageTitleField'
 import type { MasterItemDTO } from '../../../types/api'
+import { normalizeNonNegativeIntegerInput } from '../../../utils/rangeInput'
 import type { StandardSongLookupItem } from '../../../utils/standardSongLookup'
 import { SONG_MANAGEMENT_FIELD_COPY as FIELD, SONG_MANAGEMENT_INPUT_LIMITS } from '../constants'
 import {
@@ -13,6 +15,7 @@ import {
 } from '../utils/songMetaInput'
 import {
   GenreSelectField,
+  MANAGEMENT_INPUT_CLASS,
   MANAGEMENT_TEXT_INPUT_CLASS,
   ManagementCheckbox,
   ManagementTextField,
@@ -262,6 +265,25 @@ const SongMetaIdentityFields = (props: SongMetaFieldsViewProps) => {
 }
 
 /**
+ * BPMの入力欄を描画する。数字以外の入力は受け付けない。
+ *
+ * @param props BPMの値と変更ハンドラ
+ * @returns BPMの入力欄
+ */
+const SongMetaBpmInput = (props: Pick<SongMetaFieldsViewProps, 'bpm' | 'onBpmChange'>) => (
+  <NormalizedTextField
+    class="text-sm"
+    label={FIELD.bpm}
+    labelClass="mb-1 block text-text-muted"
+    value={toSongMetaBpmInputValue(props.bpm)}
+    inputMode="numeric"
+    inputClass={MANAGEMENT_INPUT_CLASS}
+    normalizeInput={normalizeNonNegativeIntegerInput}
+    onChange={(value) => props.onBpmChange(toSongMetaBpmDraftValue(value))}
+  />
+)
+
+/**
  * BPMの入力欄を描画する。WORLD'S END では通常曲からの取り込みボタンで包む。
  *
  * @param props BPMの値、変更ハンドラ、取り込み設定
@@ -272,14 +294,7 @@ const SongMetaBpmField = (props: SongMetaFieldsViewProps) => {
   const wrapped = Boolean(props.copyEnabled && onCopied)
 
   if (!wrapped || !onCopied) {
-    return (
-      <ManagementTextField
-        label={FIELD.bpm}
-        type="number"
-        value={toSongMetaBpmInputValue(props.bpm)}
-        onInput={(value) => props.onBpmChange(toSongMetaBpmDraftValue(value))}
-      />
-    )
+    return <SongMetaBpmInput bpm={props.bpm} onBpmChange={props.onBpmChange} />
   }
 
   return (
@@ -291,12 +306,7 @@ const SongMetaBpmField = (props: SongMetaFieldsViewProps) => {
       songsLoading={props.standardSongsLoading}
       onCopied={onCopied}
     >
-      <ManagementTextField
-        label={FIELD.bpm}
-        type="number"
-        value={toSongMetaBpmInputValue(props.bpm)}
-        onInput={(value) => props.onBpmChange(toSongMetaBpmDraftValue(value))}
-      />
+      <SongMetaBpmInput bpm={props.bpm} onBpmChange={props.onBpmChange} />
     </CopyFromStandardField>
   )
 }

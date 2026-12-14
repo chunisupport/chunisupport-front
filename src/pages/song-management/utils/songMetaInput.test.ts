@@ -26,14 +26,14 @@ test('共通メタの任意テキストは空白のみを null にし、入力�
   assert.equal(toSongMetaOptionalTextInputValue(padded), padded)
 })
 
-test('BPMは空文字を null、0 と数値文字列を Number へ変換すること', () => {
+test('BPMは空文字を null、0 と数値文字列を Number へ変換し、表示値は文字列にすること', () => {
   // Given / When / Then
   assert.equal(toSongMetaBpmDraftValue(''), null)
   assert.equal(toSongMetaBpmDraftValue('0'), 0)
   assert.equal(toSongMetaBpmDraftValue('128'), 128)
   assert.equal(toSongMetaBpmInputValue(null), '')
-  assert.equal(toSongMetaBpmInputValue(0), 0)
-  assert.equal(toSongMetaBpmInputValue(128), 128)
+  assert.equal(toSongMetaBpmInputValue(0), '0')
+  assert.equal(toSongMetaBpmInputValue(128), '128')
 })
 
 test('配信日の表示は YYYY-MM-DD に揃え、入力値そのものは日付変換しないこと', () => {

@@ -19,8 +19,6 @@ import { toDateOnly } from '../../../utils/dateOnly'
 import { toInputValue } from '../../../utils/rangeInput'
 import { SONG_EDIT_COPY } from '../songEditConstants'
 
-const NON_NEGATIVE_INTEGER_PATTERN = /^\d*$/
-
 export type SongMetaEditValues = {
   genre: string | null
   bpm: number | null
@@ -89,15 +87,6 @@ export const canMarkChartConstUnknown = (constInput: string): boolean =>
  */
 export const toNullableTrimmedString = (value: string | null | undefined): string | null =>
   value?.trim() ? value.trim() : null
-
-/**
- * 非負整数の入力途中文字列だけを残す。
- *
- * @param value - 入力欄から受け取った文字列。
- * @returns 許可する入力。不正な文字列の場合は null。
- */
-export const normalizeNonNegativeIntegerInput = (value: string): string | null =>
-  NON_NEGATIVE_INTEGER_PATTERN.test(value) ? value : null
 
 /**
  * 空欄を許す非負整数入力を数値へ変換する。

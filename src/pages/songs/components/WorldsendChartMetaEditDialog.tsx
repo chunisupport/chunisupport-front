@@ -3,19 +3,17 @@ import type { Component } from 'solid-js'
 import { createEffect, createMemo, createSignal, on, Show } from 'solid-js'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
-import { WORLDSEND_LEVEL_STAR_MAX, WORLDSEND_LEVEL_STAR_MIN } from '../../../constants/chart'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import { SONG_EDIT_INPUT_LIMITS } from '../../../constants/songMaster'
 import type { UpdateWorldsendChartRequestDTO, WorldsendSongDTO } from '../../../types/api'
-import { toInputValue } from '../../../utils/rangeInput'
+import { normalizeNonNegativeIntegerInput, toInputValue } from '../../../utils/rangeInput'
 import {
   SONG_EDIT_COPY,
+  SONG_EDIT_LABEL_CLASS,
   SONG_EDIT_NUMBER_INPUT_CLASS,
   SONG_EDIT_TEXT_INPUT_CLASS,
 } from '../songEditConstants'
-import {
-  normalizeNonNegativeIntegerInput,
-  parseWorldsendChartMetaEditValues,
-} from '../utils/songMetaEdit'
+import { parseWorldsendChartMetaEditValues } from '../utils/songMetaEdit'
 import SongEditSaveButton from './SongEditSaveButton'
 
 type Props = {
@@ -126,39 +124,25 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
             />
           </TextField>
 
-          <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
-              {SONG_EDIT_COPY.levelLabel}
-            </TextField.Label>
-            <TextField.Input
-              value={levelStar()}
-              inputMode="numeric"
-              min={String(WORLDSEND_LEVEL_STAR_MIN)}
-              max={String(WORLDSEND_LEVEL_STAR_MAX)}
-              class={SONG_EDIT_NUMBER_INPUT_CLASS}
-              onInput={(event) => {
-                const next = normalizeNonNegativeIntegerInput(event.currentTarget.value)
-                if (next === null) return
-                setLevelStar(next)
-              }}
-            />
-          </TextField>
+          <NormalizedTextField
+            label={SONG_EDIT_COPY.levelLabel}
+            labelClass={SONG_EDIT_LABEL_CLASS}
+            value={levelStar()}
+            inputMode="numeric"
+            inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+            normalizeInput={normalizeNonNegativeIntegerInput}
+            onChange={setLevelStar}
+          />
 
-          <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
-              {SONG_EDIT_COPY.notesLabel}
-            </TextField.Label>
-            <TextField.Input
-              value={notes()}
-              inputMode="numeric"
-              class={SONG_EDIT_NUMBER_INPUT_CLASS}
-              onInput={(event) => {
-                const next = normalizeNonNegativeIntegerInput(event.currentTarget.value)
-                if (next === null) return
-                setNotes(next)
-              }}
-            />
-          </TextField>
+          <NormalizedTextField
+            label={SONG_EDIT_COPY.notesLabel}
+            labelClass={SONG_EDIT_LABEL_CLASS}
+            value={notes()}
+            inputMode="numeric"
+            inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+            normalizeInput={normalizeNonNegativeIntegerInput}
+            onChange={setNotes}
+          />
 
           <TextField>
             <TextField.Label class="mb-1 block text-sm text-text-muted">
