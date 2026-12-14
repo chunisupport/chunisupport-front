@@ -43,3 +43,6 @@ export const SONG_EDIT_TEXT_INPUT_CLASS =
 /** 楽曲詳細のマスタ編集フォームで使う数値入力の共通スタイル */
 export const SONG_EDIT_NUMBER_INPUT_CLASS =
   'w-full rounded border border-border-strong bg-surface px-3 py-2 hover:border-input-border-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring'
+
+/** 楽曲詳細のマスタ編集フォームで使う入力欄ラベルの共通スタイル */
+export const SONG_EDIT_LABEL_CLASS = 'mb-1 block text-sm text-text-muted'

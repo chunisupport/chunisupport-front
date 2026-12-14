@@ -6,21 +6,19 @@ import { AppDialog } from '../../../components/common/AppDialog'
 import { FormSelect } from '../../../components/common/AppSelect'
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import CopyFromStandardField from '../../../components/common/CopyFromStandardField'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import WikiPageTitleField from '../../../components/common/WikiPageTitleField'
 import type { MasterItemDTO } from '../../../types/api'
 import { toDateInputValue } from '../../../utils/dateOnly'
-import { toInputValue } from '../../../utils/rangeInput'
+import { normalizeNonNegativeIntegerInput, toInputValue } from '../../../utils/rangeInput'
 import type { StandardSongLookupItem } from '../../../utils/standardSongLookup'
 import {
   SONG_EDIT_COPY,
+  SONG_EDIT_LABEL_CLASS,
   SONG_EDIT_NUMBER_INPUT_CLASS,
   SONG_EDIT_TEXT_INPUT_CLASS,
 } from '../songEditConstants'
-import {
-  normalizeNonNegativeIntegerInput,
-  parseSongMetaEditValues,
-  type SongMetaEditValues,
-} from '../utils/songMetaEdit'
+import { parseSongMetaEditValues, type SongMetaEditValues } from '../utils/songMetaEdit'
 import SongEditSaveButton from './SongEditSaveButton'
 
 type Props = {
@@ -60,27 +58,22 @@ type BpmTextFieldProps = {
 }
 
 /**
- * 楽曲情報編集ダイアログのBPM入力欄を描画する。
+ * 楽曲情報編集ダイアログのBPM入力欄を描画する。数字以外の入力は受け付けない。
  *
  * @param props - 入力値と変更ハンドラ。
- * @returns BPM用の Kobalte TextField。
+ * @returns BPM用の入力欄。
  */
 const BpmTextField: Component<BpmTextFieldProps> = (props) => (
-  <TextField class="min-w-0">
-    <TextField.Label class="mb-1 block text-sm text-text-muted">
-      {SONG_EDIT_COPY.bpmLabel}
-    </TextField.Label>
-    <TextField.Input
-      value={props.value}
-      inputMode="numeric"
-      class={SONG_EDIT_NUMBER_INPUT_CLASS}
-      onInput={(event) => {
-        const next = normalizeNonNegativeIntegerInput(event.currentTarget.value)
-        if (next === null) return
-        props.onInput(next)
-      }}
-    />
-  </TextField>
+  <NormalizedTextField
+    class="min-w-0"
+    label={SONG_EDIT_COPY.bpmLabel}
+    labelClass={SONG_EDIT_LABEL_CLASS}
+    value={props.value}
+    inputMode="numeric"
+    inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+    normalizeInput={normalizeNonNegativeIntegerInput}
+    onChange={props.onInput}
+  />
 )
 
 /**
