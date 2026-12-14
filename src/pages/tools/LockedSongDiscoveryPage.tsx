@@ -20,6 +20,7 @@ import { AppButton } from '../../components/common/AppButton'
 import { SegmentedToggleGroup } from '../../components/common/AppTabs'
 import { LOCKED_SONG_DISCOVERY_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { genresQueryOptions, versionsQueryOptions } from '../../queries/masterData'
@@ -140,35 +141,38 @@ type ObservationFieldProps = {
 /**
  * 筐体に表示されたOPまたはOP%を入力する欄を表示する。
  * 見出しは列ヘッダーで視覚的に示すため、ラベルはスクリーンリーダー専用にする。
- * 数値以外や小数第3位以降の入力は受け付けず、直前の値へ戻す。
+ * 数値以外や小数第3位以降の入力は受け付けず、直前の値へ戻す。IME 変換中は確定時に正規化する。
  *
  * @param props - 入力欄ID、ラベル、現在値、未入力時の計算値、最大値、エラー文、入力更新処理。
  * @returns 小数入力用のテキストフィールド。
  */
-const ObservationField: Component<ObservationFieldProps> = (props) => (
-  <TextField value={props.value} validationState={props.error ? 'invalid' : 'valid'}>
-    <TextField.Label for={props.id} class="sr-only">
-      {props.label}
-    </TextField.Label>
-    <TextField.Input
-      id={props.id}
-      name={props.id}
-      type="text"
-      inputMode="decimal"
-      autocomplete="off"
-      pattern="[0-9]*[.]?[0-9]{0,2}"
-      placeholder={props.placeholder}
-      class={INPUT_CLASS}
-      aria-describedby={props.error ? `${props.id}-error` : undefined}
-      onInput={(event) => {
-        const input = event.currentTarget
-        const normalizedValue = normalizeHundredthsInput(input.value, props.max)
-        input.value = normalizedValue ?? props.value
-        if (normalizedValue !== null) props.onChange(normalizedValue)
-      }}
-    />
-  </TextField>
-)
+const ObservationField: Component<ObservationFieldProps> = (props) => {
+  const input = createNormalizedInput({
+    value: () => props.value,
+    normalizeInput: (value) => normalizeHundredthsInput(value, props.max),
+    onChange: (value) => props.onChange(value),
+  })
+
+  return (
+    <TextField {...input.rootProps} validationState={props.error ? 'invalid' : 'valid'}>
+      <TextField.Label for={props.id} class="sr-only">
+        {props.label}
+      </TextField.Label>
+      <TextField.Input
+        id={props.id}
+        name={props.id}
+        type="text"
+        inputMode="decimal"
+        autocomplete="off"
+        pattern="[0-9]*[.]?[0-9]{0,2}"
+        placeholder={props.placeholder}
+        class={INPUT_CLASS}
+        aria-describedby={props.error ? `${props.id}-error` : undefined}
+        {...input.inputProps}
+      />
+    </TextField>
+  )
+}
 
 /** 1分類分の照合行に必要な値と更新処理。 */
 type ComparisonRowProps = {

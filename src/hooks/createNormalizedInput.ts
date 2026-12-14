@@ -1,3 +1,4 @@
+import type { JSX } from 'solid-js'
 import { batch, createSignal } from 'solid-js'
 
 type CreateNormalizedInputOptions = {
@@ -12,12 +13,14 @@ type CreateNormalizedInputOptions = {
 /**
  * 正規化関数を通した入力だけを親へ伝え、IME 変換中は未確定の入力を表示用に保持する。
  *
- * Kobalte TextField のルートへ `displayedValue` と `handleChange` を渡すと、
- * 拒否した入力は直前の値へ戻る。変換中に値を書き戻すと変換が壊れるため、
- * 変換中は入力をそのまま表示し、確定時に正規化する。
+ * 戻り値の `rootProps` を Kobalte TextField のルートへ、`inputProps` を TextField.Input へ展開する。
+ * ルートが制御モードになり、拒否した入力は Kobalte の書き戻しで直前の値へ戻る。
+ * 変換中に値を書き戻すと変換が壊れるため、変換中は入力をそのまま表示し、確定時に正規化する。
+ * 変換中に親の値が変わっても表示は未確定の入力のままで、確定した入力で上書きする。
+ * compositionend が届かないまま入力欄を離れた場合は、フォーカスが外れた時点で確定として扱う。
  *
  * @param options 親の入力値、正規化関数、更新関数
- * @returns 入力欄へ渡す表示値と、変更・変換開始・変換終了のハンドラー
+ * @returns TextField ルートと TextField.Input へ渡す props、表示値と各ハンドラー
  */
 export const createNormalizedInput = (options: CreateNormalizedInputOptions) => {
   /** IME 変換中の未確定の入力。変換中でなければ null */
@@ -61,15 +64,35 @@ export const createNormalizedInput = (options: CreateNormalizedInputOptions) => 
 
   /**
    * IME 変換の確定時に、確定した入力を正規化して親へ伝える。
-   * 拒否した場合は変換前の値へ戻る。
+   * 拒否した場合は変換前の値へ戻る。変換中でなければ何もしない。
    *
    * @param value 確定後の入力欄の値
    */
   const endComposition = (value: string): void => {
+    if (composingValue() === null) return
     batch(() => {
       setComposingValue(null)
       commit(value)
     })
+  }
+
+  /** TextField ルートへ展開する props。value は表示値を読むゲッター */
+  const rootProps = {
+    get value() {
+      return displayedValue()
+    },
+    onChange: handleChange,
+  }
+
+  /** TextField.Input へ展開する props */
+  const inputProps: {
+    onCompositionStart: JSX.EventHandler<HTMLInputElement, CompositionEvent>
+    onCompositionEnd: JSX.EventHandler<HTMLInputElement, CompositionEvent>
+    onBlur: JSX.EventHandler<HTMLInputElement, FocusEvent>
+  } = {
+    onCompositionStart: (event) => beginComposition(event.currentTarget.value),
+    onCompositionEnd: (event) => endComposition(event.currentTarget.value),
+    onBlur: (event) => endComposition(event.currentTarget.value),
   }
 
   return {
@@ -77,5 +100,7 @@ export const createNormalizedInput = (options: CreateNormalizedInputOptions) => 
     handleChange,
     beginComposition,
     endComposition,
+    rootProps,
+    inputProps,
   }
 }

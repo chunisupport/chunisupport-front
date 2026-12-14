@@ -1,4 +1,10 @@
-import { CHART_CONST_MAX, CHART_CONST_MIN, SCORE_MIN } from '../constants/chart'
+import {
+  CHART_CONST_MAX,
+  CHART_CONST_MIN,
+  SCORE_MIN,
+  WORLDSEND_LEVEL_STAR_MAX,
+  WORLDSEND_LEVEL_STAR_MIN,
+} from '../constants/chart'
 import type { NumericRangeFilter } from '../types/record'
 import { formatChartConst } from './chartConstFormat'
 import { clampNumericInput } from './numberInput'
@@ -7,6 +13,7 @@ import { MAX_SCORE } from './scoreRank'
 const DECIMAL_BASE = 10
 const DECIMAL_RANGE_INPUT_PATTERN = /^\d*(?:\.\d*)?$/
 const INTEGER_RANGE_INPUT_PATTERN = /^\d*$/
+const SIGNED_DECIMAL_INPUT_PATTERN = /^-?\d*(?:\.\d*)?$/
 const HUNDREDTHS_INPUT_PATTERN = /^\d*(?:\.\d{0,2})?$/
 const HUNDREDTHS_DECIMAL_PLACES = 2
 
@@ -78,6 +85,31 @@ export const normalizeNonNegativeIntegerInput = (value: string): string | null =
 export const normalizeNonNegativeDecimalInput = (value: string): string | null => {
   const halfWidthValue = value.normalize('NFKC').replace(',', '.')
   return DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
+ * 負の値を含む小数の入力途中文字列だけを受け入れる。範囲への丸めはしない。
+ * 全角数字・全角ピリオド・全角マイナスは半角へ変換し、小数点のカンマはピリオドへ揃える。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた入力値。小数として不正な場合は null。
+ */
+export const normalizeSignedDecimalInput = (value: string): string | null => {
+  const halfWidthValue = value.normalize('NFKC').replace(',', '.')
+  return SIGNED_DECIMAL_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
+ * WORLD'S END のレベル（★の数）の入力を、整数だけ許可して有効範囲へ収める。
+ * 全角数字は半角へ変換して受け入れる。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 入力を受け入れる場合は正規化後の文字列。数字以外を含む場合は null。
+ */
+export const normalizeWorldsendLevelInput = (value: string): string | null => {
+  const halfWidthValue = value.normalize('NFKC')
+  if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, WORLDSEND_LEVEL_STAR_MIN, WORLDSEND_LEVEL_STAR_MAX)
 }
 
 /**

@@ -6,7 +6,11 @@ import { AppDialog } from '../../../components/common/AppDialog'
 import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import { SONG_EDIT_INPUT_LIMITS } from '../../../constants/songMaster'
 import type { UpdateWorldsendChartRequestDTO, WorldsendSongDTO } from '../../../types/api'
-import { normalizeNonNegativeIntegerInput, toInputValue } from '../../../utils/rangeInput'
+import {
+  normalizeNonNegativeIntegerInput,
+  normalizeWorldsendLevelInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import {
   SONG_EDIT_COPY,
   SONG_EDIT_LABEL_CLASS,
@@ -130,7 +134,7 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
             value={levelStar()}
             inputMode="numeric"
             inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
-            normalizeInput={normalizeNonNegativeIntegerInput}
+            normalizeInput={normalizeWorldsendLevelInput}
             onChange={setLevelStar}
           />
 
