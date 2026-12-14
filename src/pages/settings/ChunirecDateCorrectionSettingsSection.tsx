@@ -10,7 +10,10 @@ import {
   CHUNIREC_USER_NAME_MAX_LENGTH,
   CHUNIREC_DATE_CORRECTION_COPY as COPY,
 } from './ChunirecDateCorrectionSettings.constants'
-import { resolveChunirecDateCorrectionErrorMessage } from './chunirecDateCorrectionError'
+import {
+  isStaleChunirecDatePreviewError,
+  resolveChunirecDateCorrectionErrorMessage,
+} from './chunirecDateCorrectionError'
 import { SETTINGS_SUBSECTION_CLASS, SETTINGS_SUBSECTION_TITLE_CLASS } from './settingsStyles'
 
 /** 日時をJST固定の秒単位表記へ変換する。 */
@@ -174,8 +177,7 @@ export const ChunirecDateCorrectionSettingsSection: Component<
       setUserName('')
       await props.onApplied()
     } catch (cause) {
-      const errorWithStatus = cause as Error & { status?: number }
-      if (errorWithStatus.status === 409) {
+      if (isStaleChunirecDatePreviewError(cause)) {
         setPreview(undefined)
         setError(COPY.stalePreview)
       } else {

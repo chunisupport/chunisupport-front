@@ -25,3 +25,13 @@ export const resolveChunirecDateCorrectionErrorMessage = (
   if (code === 'service_unavailable') return COPY.unavailable
   return toUserFriendlyErrorMessage(error, fallbackMessage)
 }
+
+/**
+ * 確定APIのエラーが、プレビュー後に対象が変わったことによる409かを判定する。
+ * 同じ409でも chunirec_score_higher は同期やユーザー名の見直しが必要で、プレビューを作り直しても解消しないため含めない。
+ *
+ * @param error - 確定APIの呼び出しで捕捉したエラー。
+ * @returns プレビューの作り直しで解消するエラーなら true。
+ */
+export const isStaleChunirecDatePreviewError = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === 'conflict'

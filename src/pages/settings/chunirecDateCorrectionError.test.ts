@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { errorMessages } from '../../types/api'
 import { CHUNIREC_DATE_CORRECTION_COPY as COPY } from './ChunirecDateCorrectionSettings.constants.ts'
-import { resolveChunirecDateCorrectionErrorMessage } from './chunirecDateCorrectionError'
+import {
+  isStaleChunirecDatePreviewError,
+  resolveChunirecDateCorrectionErrorMessage,
+} from './chunirecDateCorrectionError'
 
 /**
  * fetchWithAuth が投げるAPIエラーと同じ形のエラーを作成する。
@@ -66,4 +69,29 @@ test('chunirecのユーザーが非公開または存在しない場合はコー
   // Then: 公開への変更とユーザー名の確認を促す
   assert.equal(protectedMessage, errorMessages.chunirec_user_protected)
   assert.equal(notFoundMessage, errorMessages.chunirec_user_not_found)
+})
+
+test('chunirecに自分の最高スコアを上回る記録がある場合は同期とユーザー名の確認を促すこと', () => {
+  // Given: chunirecのスコアが自分の最高スコアを上回る409
+  const error = apiError(409, 'chunirec_score_higher')
+
+  // When: 表示文言へ変換する
+  const message = resolveChunirecDateCorrectionErrorMessage(error, COPY.applyFailure)
+
+  // Then: コード専用の文言になる
+  assert.equal(message, errorMessages.chunirec_score_higher)
+})
+
+test('プレビューの作り直しを促すのはconflictの409だけであること', () => {
+  // Given: プレビュー後に対象が変わった409と、chunirecのスコアが上回る409
+  const staleError = apiError(409, 'conflict')
+  const scoreHigherError = apiError(409, 'chunirec_score_higher')
+
+  // When: プレビューが古いかを判定する
+  const stale = isStaleChunirecDatePreviewError(staleError)
+  const scoreHigher = isStaleChunirecDatePreviewError(scoreHigherError)
+
+  // Then: conflictだけが作り直しの対象になる
+  assert.equal(stale, true)
+  assert.equal(scoreHigher, false)
 })
