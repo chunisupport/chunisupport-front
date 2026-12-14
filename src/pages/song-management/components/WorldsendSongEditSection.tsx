@@ -1,7 +1,11 @@
 import { Show } from 'solid-js'
 import { Loading } from '../../../components'
 import type { MasterItemDTO, NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
-import { normalizeNonNegativeIntegerInput, toInputValue } from '../../../utils/rangeInput'
+import {
+  normalizeNonNegativeIntegerInput,
+  normalizeWorldsendLevelInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import type { StandardSongLookupItem } from '../../../utils/standardSongLookup'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
@@ -155,7 +159,7 @@ const WorldsendSongEditSection = (props: WorldsendSongEditSectionProps) => {
                           label={FIELD.level}
                           value={toInputValue(currentDraft().level_star)}
                           inputMode="numeric"
-                          normalizeInput={normalizeNonNegativeIntegerInput}
+                          normalizeInput={normalizeWorldsendLevelInput}
                           onChange={(value) =>
                             props.management.updateDraftField(
                               'level_star',

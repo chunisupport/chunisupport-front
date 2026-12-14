@@ -46,13 +46,7 @@ export const NormalizedTextField = (props: NormalizedTextFieldProps): JSX.Elemen
   })
 
   return (
-    <TextField
-      id={props.id}
-      class={props.class}
-      value={input.displayedValue()}
-      onChange={input.handleChange}
-      disabled={props.disabled}
-    >
+    <TextField id={props.id} class={props.class} {...input.rootProps} disabled={props.disabled}>
       <TextField.Label class={props.labelClass}>{props.label}</TextField.Label>
       <TextField.Input
         inputMode={props.inputMode}
@@ -61,8 +55,7 @@ export const NormalizedTextField = (props: NormalizedTextFieldProps): JSX.Elemen
         onFocus={(event) => {
           if (props.selectOnFocus) event.currentTarget.select()
         }}
-        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
-        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+        {...input.inputProps}
       />
     </TextField>
   )

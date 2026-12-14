@@ -7,6 +7,8 @@ import {
   normalizeNonNegativeDecimalInput,
   normalizeNonNegativeIntegerInput,
   normalizeScoreRangeInput,
+  normalizeSignedDecimalInput,
+  normalizeWorldsendLevelInput,
   parseCommittedNumberInput,
   parseNumberInput,
   parseOptionalRangeNumberInput,
@@ -93,6 +95,60 @@ test('normalizeNonNegativeDecimalInput は数字以外や負の値を拒否す�
 
   // When
   const results = invalidInputs.map(normalizeNonNegativeDecimalInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeSignedDecimalInput は入力途中を含む負の小数を受け入れること', () => {
+  // Given
+  const validInputs = ['', '-', '-1', '-1.', '-1.25', '0.5', '.5', '12']
+
+  // When
+  const results = validInputs.map(normalizeSignedDecimalInput)
+
+  // Then
+  assert.deepEqual(results, validInputs)
+})
+
+test('normalizeSignedDecimalInput は全角の数字・マイナスと小数点のカンマを半角へ揃えること', () => {
+  // Given, When & Then
+  assert.equal(normalizeSignedDecimalInput('－１．５'), '-1.5')
+  assert.equal(normalizeSignedDecimalInput('-1,5'), '-1.5')
+})
+
+test('normalizeSignedDecimalInput は数字以外や符号の位置が不正な入力を拒否すること', () => {
+  // Given
+  const invalidInputs = ['12a', '1e3', '1-', '--1', '+1', '1.2.3', ' 12']
+
+  // When
+  const results = invalidInputs.map(normalizeSignedDecimalInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeWorldsendLevelInput は全角数字を半角へ揃え、レベルの範囲へ収めること', () => {
+  // Given, When & Then
+  assert.equal(normalizeWorldsendLevelInput(''), '')
+  assert.equal(normalizeWorldsendLevelInput('3'), '3')
+  assert.equal(normalizeWorldsendLevelInput('４'), '4')
+  assert.equal(normalizeWorldsendLevelInput('0'), '1')
+  assert.equal(normalizeWorldsendLevelInput('35'), '5')
+})
+
+test('normalizeWorldsendLevelInput は数字以外を含む入力を拒否すること', () => {
+  // Given
+  const invalidInputs = ['3a', '-1', '2.5', '1e2']
+
+  // When
+  const results = invalidInputs.map(normalizeWorldsendLevelInput)
 
   // Then
   assert.deepEqual(

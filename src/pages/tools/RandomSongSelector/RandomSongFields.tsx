@@ -61,7 +61,7 @@ type RandomSongSelectOption<T extends string> = {
 const getRandomSongInputPattern = (
   inputMode?: RandomSongTextFieldProps['inputMode']
 ): string | undefined =>
-  inputMode === 'numeric' ? '[0-9]*' : inputMode === 'decimal' ? '[0-9]*[.,]?[0-9]*' : undefined
+  inputMode === 'numeric' ? '[0-9]*' : inputMode === 'decimal' ? '[0-9]*[.]?[0-9]*' : undefined
 
 /**
  * ランダム選曲ツールで使うテキスト入力欄を表示する。
@@ -79,7 +79,7 @@ export const RandomSongTextField: Component<RandomSongTextFieldProps> = (props) 
   })
 
   return (
-    <TextField class="block text-sm" value={input.displayedValue()} onChange={input.handleChange}>
+    <TextField class="block text-sm" {...input.rootProps}>
       <TextField.Label class="mb-1 block font-medium text-text-muted" for={props.id}>
         {props.label}
       </TextField.Label>
@@ -93,8 +93,7 @@ export const RandomSongTextField: Component<RandomSongTextFieldProps> = (props) 
         autocomplete="off"
         placeholder={props.placeholder}
         disabled={props.disabled}
-        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
-        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+        {...input.inputProps}
       />
     </TextField>
   )

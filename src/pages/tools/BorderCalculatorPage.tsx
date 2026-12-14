@@ -119,7 +119,7 @@ const BorderFormField: Component<BorderFormFieldProps> = (props) => {
   })
 
   return (
-    <TextField class="block text-sm" value={input.displayedValue()} onChange={input.handleChange}>
+    <TextField class="block text-sm" {...input.rootProps}>
       <TextField.Label class="mb-1 block font-medium text-text-muted" for={props.id}>
         {props.label}
         <Show when={props.required}>
@@ -133,8 +133,7 @@ const BorderFormField: Component<BorderFormFieldProps> = (props) => {
         inputMode="numeric"
         pattern="[0-9]*"
         required={props.required}
-        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
-        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+        {...input.inputProps}
       />
       <Show when={props.helpText}>
         {(helpText) => (
@@ -189,7 +188,7 @@ const CompactNotesField: Component<{
   })
 
   return (
-    <TextField class="block text-sm" value={input.displayedValue()} onChange={input.handleChange}>
+    <TextField class="block text-sm" {...input.rootProps}>
       <TextField.Label class="mb-1 block font-medium text-text-muted" for="notes">
         {BORDER_CALCULATOR_COPY.notesLabel}
       </TextField.Label>
@@ -200,8 +199,7 @@ const CompactNotesField: Component<{
         inputMode="numeric"
         pattern="[0-9]*"
         required
-        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
-        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+        {...input.inputProps}
       />
       <Show when={props.helpText}>
         {(helpText) => (

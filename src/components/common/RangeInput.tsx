@@ -1,6 +1,7 @@
 import { TextField } from '@kobalte/core/text-field'
 import type { JSX } from 'solid-js'
 import { createUniqueId, Show } from 'solid-js'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
 import { AppSelect, type AppSelectProps } from './AppSelect'
 
 /** 範囲の開始側フィールドに使うスクリーンリーダー向け接尾辞 */
@@ -46,9 +47,9 @@ type RangeTextFieldProps = {
   disabled?: boolean
   /** エラー状態として扱うか */
   invalid?: boolean
-  /** TextField の変更通知 */
+  /** 正規化済みの入力値の通知。onInput がある場合はそちらを優先する */
   onChange?: (value: string) => void
-  /** Input の入力イベント通知 */
+  /** 正規化済みの入力値の通知。onChange と同じタイミングで呼ばれる */
   onInput?: (value: string) => void
   /** 入力値を通知前に正規化する処理。null を返すと入力を無視する */
   normalizeInput?: (value: string) => string | null
@@ -136,55 +137,57 @@ export const RangeControlRow = (props: RangeControlRowProps): JSX.Element => (
 /**
  * 範囲入力の片側に表示する Kobalte TextField を組み立てる。
  *
- * @param props - テキスト入力欄の設定。
+ * 入力は createNormalizedInput で正規化し、拒否した入力や IME 変換中の書き戻しを防ぐ。
+ * フォーカスが外れたときは、変換中の入力を確定させてから onCommit へ通知する。
+ *
+ * @param props - テキスト入力欄の設定と入力欄のクラス。
  * @returns 範囲入力用のテキストフィールド。
  */
-const RangeTextField = (props: { field: RangeTextFieldProps; inputClass: string }): JSX.Element => (
-  <TextField
-    value={props.field.value}
-    onChange={(value) => {
-      if (props.field.onInput) return
-      const normalizedValue = normalizeRangeTextFieldValue(props.field, value)
-      if (normalizedValue !== null) props.field.onChange?.(normalizedValue)
-    }}
-    class="w-full"
-  >
-    <TextField.Label class="sr-only" for={props.field.id}>
-      {props.field.label}
-    </TextField.Label>
-    <TextField.Input
-      id={props.field.id}
-      name={props.field.name ?? props.field.id}
-      type="text"
-      class={props.inputClass}
-      value={props.field.value}
-      placeholder={props.field.placeholder}
-      inputMode={props.field.inputMode}
-      pattern={props.field.pattern}
-      autocomplete="off"
-      disabled={props.field.disabled}
-      aria-invalid={props.field.invalid ? 'true' : 'false'}
-      onInput={(event) => {
-        const normalizedValue = normalizeRangeTextFieldValue(props.field, event.currentTarget.value)
-        if (normalizedValue !== null) {
-          props.field.onInput?.(normalizedValue)
-        }
-      }}
-      onFocus={(event) => event.currentTarget.select()}
-      onBlur={(event) => {
-        const normalizedValue = normalizeRangeTextFieldValue(props.field, event.currentTarget.value)
-        if (normalizedValue !== null) props.field.onCommit?.(normalizedValue)
-      }}
-    />
-  </TextField>
-)
+const RangeTextField = (props: { field: RangeTextFieldProps; inputClass: string }): JSX.Element => {
+  const input = createNormalizedInput({
+    value: () => props.field.value,
+    normalizeInput: (value) => normalizeRangeTextFieldValue(props.field, value),
+    onChange: (value) => (props.field.onInput ?? props.field.onChange)?.(value),
+  })
+
+  return (
+    <TextField {...input.rootProps} class="w-full">
+      <TextField.Label class="sr-only" for={props.field.id}>
+        {props.field.label}
+      </TextField.Label>
+      <TextField.Input
+        id={props.field.id}
+        name={props.field.name ?? props.field.id}
+        type="text"
+        class={props.inputClass}
+        placeholder={props.field.placeholder}
+        inputMode={props.field.inputMode}
+        pattern={props.field.pattern}
+        autocomplete="off"
+        disabled={props.field.disabled}
+        aria-invalid={props.field.invalid ? 'true' : 'false'}
+        onCompositionStart={input.inputProps.onCompositionStart}
+        onCompositionEnd={input.inputProps.onCompositionEnd}
+        onFocus={(event) => event.currentTarget.select()}
+        onBlur={(event) => {
+          input.inputProps.onBlur(event)
+          const normalizedValue = normalizeRangeTextFieldValue(
+            props.field,
+            event.currentTarget.value
+          )
+          if (normalizedValue !== null) props.field.onCommit?.(normalizedValue)
+        }}
+      />
+    </TextField>
+  )
+}
 
 /**
  * 範囲テキスト入力値をフィールド設定に応じて正規化する。
  *
  * @param field - 入力欄の設定。
  * @param value - 入力欄から受け取った文字列。
- * @returns 正規化後の入力値。不正な入力で更新しない場合は null。
+ * @returns 正規化後の入力値。正規化関数がない場合は入力値そのまま。不正な入力で更新しない場合は null。
  */
 const normalizeRangeTextFieldValue = (field: RangeTextFieldProps, value: string): string | null =>
   field.normalizeInput ? field.normalizeInput(value) : value

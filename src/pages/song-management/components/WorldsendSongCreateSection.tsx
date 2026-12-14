@@ -1,7 +1,11 @@
 import Plus from 'lucide-solid/icons/plus'
 import { AppButton } from '../../../components/common/AppButton'
 import type { MasterItemDTO } from '../../../types/api'
-import { normalizeNonNegativeIntegerInput, toInputValue } from '../../../utils/rangeInput'
+import {
+  normalizeNonNegativeIntegerInput,
+  normalizeWorldsendLevelInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import type { StandardSongLookupItem } from '../../../utils/standardSongLookup'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
@@ -102,7 +106,7 @@ const WorldsendSongCreateSection = (props: WorldsendSongCreateSectionProps) => {
               label={FIELD.level}
               value={toInputValue(draft().level_star)}
               inputMode="numeric"
-              normalizeInput={normalizeNonNegativeIntegerInput}
+              normalizeInput={normalizeWorldsendLevelInput}
               onChange={(value) =>
                 props.management.updateCreateDraftField('level_star', toOptionalNumberInput(value))
               }

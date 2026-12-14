@@ -57,7 +57,7 @@ const CalculatorField: Component<{
   })
 
   return (
-    <TextField class="block" value={input.displayedValue()} onChange={input.handleChange}>
+    <TextField class="block" {...input.rootProps}>
       <TextField.Label class="mb-1 block text-sm font-medium text-text-muted" for={props.id}>
         {props.label}
       </TextField.Label>
@@ -69,8 +69,7 @@ const CalculatorField: Component<{
         inputMode={props.inputMode}
         pattern={props.inputMode === 'numeric' ? '[0-9]*' : '[0-9]*[.]?[0-9]*'}
         required
-        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
-        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+        {...input.inputProps}
       />
     </TextField>
   )
