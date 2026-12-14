@@ -12,12 +12,7 @@ import type { PlayerRecordDTO } from '../types/api'
 import type { NumericRangeFilter } from '../types/record'
 import type { FilterState } from '../types/recordFilter'
 import { formatChartConst, truncateChartConst } from './chartConstFormat'
-import {
-  getChartLevelConstRange,
-  getChartLevelFilterBoundary,
-  getChartLevelSortKey,
-  toChartLevelLabel,
-} from './chartLevel'
+import { getChartLevelConstRange, getChartLevelSortKey, toChartLevelLabel } from './chartLevel'
 import { COMBO_LAMP_UNACHIEVED_FILTERS, HARD_LAMP_UNACHIEVED_FILTERS } from './goalLamp'
 import { formatFileTimestamp } from './localDateTime'
 import {
@@ -191,16 +186,11 @@ const toUniFillMatrixLevelConst = (
 ): UniFillMatrixLevelConst => {
   if (axis === 'level') {
     const level = toChartLevelLabel(chartConst)
-    const constRange = getChartLevelConstRange(level)
-    // 6以下はフィルターのレベル指定が「5 = 5.0〜5.9」にまとまるため、範囲が一致しない項目は数値指定にする
-    const isFilterLevelRange =
-      getChartLevelFilterBoundary(level, 'min') === constRange.min &&
-      getChartLevelFilterBoundary(level, 'max') === constRange.max
     return {
       key: getChartLevelSortKey(level),
       label: level,
-      constRange,
-      constFilterMode: isFilterLevelRange ? 'level' : 'number',
+      constRange: getChartLevelConstRange(level),
+      constFilterMode: 'level',
     }
   }
   const truncated = truncateChartConst(chartConst)

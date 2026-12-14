@@ -24,6 +24,28 @@ test('譜面定数の小数第1位が.5以上ならプラス付きレベルを�
   assert.equal(toChartLevelLabel(14.5), '14+')
 })
 
+test('7未満の譜面定数は小数第1位が.5以上でもプラスなしのレベルを返す', () => {
+  // Given: 「+」のないLv.6とLv.1に含まれる譜面定数
+  const lowConsts = [6.5, 6.9, 1.5]
+
+  // When
+  const result = lowConsts.map(toChartLevelLabel)
+
+  // Then
+  assert.deepEqual(result, ['6', '6', '1'])
+})
+
+test('7以上の譜面定数は小数第1位でプラスの有無が分かれる', () => {
+  // Given: Lv.7とLv.7+の境界にある譜面定数
+  const consts = [7.0, 7.4, 7.5]
+
+  // When
+  const result = consts.map(toChartLevelLabel)
+
+  // Then
+  assert.deepEqual(result, ['7', '7', '7+'])
+})
+
 test('10未満のプラス付きレベルを低レベルとして判定する', () => {
   assert.equal(toChartLevelLabel(9.5), '9+')
   assert.equal(isLowChartLevel('9+'), true)
@@ -37,11 +59,25 @@ test('表示レベルのソートキーはプラスなし、プラス付きの�
 
 test('表示レベルを対応する譜面定数範囲へ変換する', () => {
   // Given, When & Then
-  assert.deepEqual(getChartLevelConstRange('6'), { min: 6, max: 6.4 })
-  assert.deepEqual(getChartLevelConstRange('6+'), { min: 6.5, max: 6.9 })
+  assert.deepEqual(getChartLevelConstRange('7'), { min: 7, max: 7.4 })
+  assert.deepEqual(getChartLevelConstRange('7+'), { min: 7.5, max: 7.9 })
   assert.deepEqual(getChartLevelConstRange('14'), { min: 14, max: 14.4 })
   assert.deepEqual(getChartLevelConstRange('14+'), { min: 14.5, max: 14.9 })
   assert.deepEqual(getChartLevelConstRange('16'), { min: 16, max: 16 })
+})
+
+test('プラスのない7未満のレベルは小数9までを譜面定数範囲に含む', () => {
+  // Given: 「+」のないLv.6とLv.1
+  const labels = ['6', '1'] as const
+
+  // When
+  const result = labels.map(getChartLevelConstRange)
+
+  // Then
+  assert.deepEqual(result, [
+    { min: 6, max: 6.9 },
+    { min: 1, max: 1.9 },
+  ])
 })
 
 test('フィルター用レベルは6以下をプラスなしで表す', () => {

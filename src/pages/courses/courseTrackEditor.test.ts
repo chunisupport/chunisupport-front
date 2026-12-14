@@ -31,6 +31,38 @@ test('構成をトラック番号順に展開し、選曲方式に必要な項�
   assert.deepEqual(result[0], { track_no: 1, selection_type: 'FIXED', charts: [] })
 })
 
+test('保存済みのLv.7未満の「+」付きレベルは絞り込み結果が同じ選択肢へ置き換える', () => {
+  // Given: 旧仕様の選択肢で保存された下限6+、上限5+の条件
+  const filtered: CourseTrackDTO = {
+    track_no: 1,
+    selection_type: 'RANDOM_FILTER',
+    filter: { min_level: '6+', max_level: '5+' },
+  }
+
+  // When
+  const [draft] = createCourseTrackDrafts([filtered])
+
+  // Then: 下限は次のレベル、上限は同じ整数レベルになる
+  assert.equal(draft.minLevel, '7')
+  assert.equal(draft.maxLevel, '5')
+})
+
+test('選択肢にある保存済みレベルはそのまま編集状態にする', () => {
+  // Given
+  const filtered: CourseTrackDTO = {
+    track_no: 1,
+    selection_type: 'RANDOM_FILTER',
+    filter: { min_level: '7+', max_level: '6' },
+  }
+
+  // When
+  const [draft] = createCourseTrackDrafts([filtered])
+
+  // Then
+  assert.equal(draft.minLevel, '7+')
+  assert.equal(draft.maxLevel, '6')
+})
+
 test('未設定の枠、空のフィルターと逆順の範囲を拒否する', () => {
   // Given
   const [draft] = createCourseTrackDrafts([])

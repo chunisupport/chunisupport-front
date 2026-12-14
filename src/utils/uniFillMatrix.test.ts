@@ -516,7 +516,7 @@ test('名前順フォルダの軸を含まないマスは楽曲名順を全フ�
   assert.equal(result.nameFolders, null)
 })
 
-test('レベル6以下はフィルターのレベル指定と範囲が異なるため数値指定になる', () => {
+test('レベル6以下のマスもフィルターのレベル指定と同じ範囲をレベル指定する', () => {
   // Given
   const levelConst = getLevelConst(createRecord({ id: 'pops-1', const: 5.5 }))
 
@@ -529,8 +529,8 @@ test('レベル6以下はフィルターのレベル指定と範囲が異なる�
   })
 
   // Then
-  assert.deepEqual(result.const, { min: 5.5, max: 5.9 })
-  assert.equal(result.constFilterMode, 'number')
+  assert.deepEqual(result.const, { min: 5, max: 5.9 })
+  assert.equal(result.constFilterMode, 'level')
 })
 
 test('譜面定数別のマスは単一の譜面定数を数値指定したフィルターになる', () => {
