@@ -99,6 +99,17 @@ test('normalizeScoreRangeInput は整数だけを許可しスコア範囲へ収�
   assert.equal(normalizeScoreRangeInput('abc'), null)
 })
 
+test('normalizeScoreRangeInput は全角数字を半角へ変換して受け入れること', () => {
+  // Given
+  const fullWidth = '１００７５００'
+
+  // When
+  const result = normalizeScoreRangeInput(fullWidth)
+
+  // Then
+  assert.equal(result, '1007500')
+})
+
 test('parseNumberInput は確定済みの数値だけを返すこと', () => {
   // Given, When & Then
   assert.equal(parseNumberInput(''), undefined)

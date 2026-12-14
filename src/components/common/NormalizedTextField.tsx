@@ -3,6 +3,8 @@ import type { JSX } from 'solid-js'
 import { batch, createSignal } from 'solid-js'
 
 type NormalizedTextFieldProps = {
+  /** TextField ルートの ID。入力欄の ID はこれをもとに生成される */
+  id?: string
   /** 入力欄の表示ラベル */
   label: string
   /** 入力中の文字列 */
@@ -19,6 +21,8 @@ type NormalizedTextFieldProps = {
   labelClass: string
   /** 入力欄のクラス */
   inputClass: string
+  /** フォーカス時に入力値を全選択するか */
+  selectOnFocus?: boolean
 }
 
 /**
@@ -29,7 +33,7 @@ type NormalizedTextFieldProps = {
  * ルートを制御モードにして、拒否した入力は直前の値へ戻す。
  * IME 変換中に値を書き換えると変換が壊れるため、変換中は入力をそのまま表示し、確定時に正規化する。
  *
- * @param props - ラベル、入力値、正規化関数、変更ハンドラ、スタイル。
+ * @param props - ID、ラベル、入力値、正規化関数、変更ハンドラ、スタイル、フォーカス時の全選択。
  * @returns 正規化付きの Kobalte TextField。
  */
 export const NormalizedTextField = (props: NormalizedTextFieldProps): JSX.Element => {
@@ -48,6 +52,7 @@ export const NormalizedTextField = (props: NormalizedTextFieldProps): JSX.Elemen
 
   return (
     <TextField
+      id={props.id}
       class={props.class}
       value={composingValue() ?? props.value}
       onChange={(value) => {
@@ -60,6 +65,9 @@ export const NormalizedTextField = (props: NormalizedTextFieldProps): JSX.Elemen
         inputMode={props.inputMode}
         autocomplete="off"
         class={props.inputClass}
+        onFocus={(event) => {
+          if (props.selectOnFocus) event.currentTarget.select()
+        }}
         onCompositionStart={(event) => setComposingValue(event.currentTarget.value)}
         onCompositionEnd={(event) => {
           const value = event.currentTarget.value
