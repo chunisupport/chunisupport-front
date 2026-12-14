@@ -4,6 +4,7 @@ import {
   clampNumber,
   normalizeChartConstRangeInput,
   normalizeHundredthsInput,
+  normalizeNonNegativeDecimalInput,
   normalizeNonNegativeIntegerInput,
   normalizeScoreRangeInput,
   parseCommittedNumberInput,
@@ -63,6 +64,35 @@ test('normalizeNonNegativeIntegerInput は数字以外を含む入力を拒否�
 
   // When
   const results = invalidInputs.map(normalizeNonNegativeIntegerInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeNonNegativeDecimalInput は入力途中を含む非負の小数を丸めずに受け入れること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput(''), '')
+  assert.equal(normalizeNonNegativeDecimalInput('0'), '0')
+  assert.equal(normalizeNonNegativeDecimalInput('13.'), '13.')
+  assert.equal(normalizeNonNegativeDecimalInput('.5'), '.5')
+  assert.equal(normalizeNonNegativeDecimalInput('99.75'), '99.75')
+})
+
+test('normalizeNonNegativeDecimalInput は全角数字と小数点のカンマを半角ピリオドへ揃えること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput('１３．５'), '13.5')
+  assert.equal(normalizeNonNegativeDecimalInput('13,5'), '13.5')
+})
+
+test('normalizeNonNegativeDecimalInput は数字以外や負の値を拒否すること', () => {
+  // Given
+  const invalidInputs = ['12a', '1e3', '-5', '1.2.3', '1,2,3', ' 12']
+
+  // When
+  const results = invalidInputs.map(normalizeNonNegativeDecimalInput)
 
   // Then
   assert.deepEqual(

@@ -1,7 +1,7 @@
 import Plus from 'lucide-solid/icons/plus'
 import { AppButton } from '../../../components/common/AppButton'
-import { WORLDSEND_LEVEL_STAR_MAX, WORLDSEND_LEVEL_STAR_MIN } from '../../../constants/chart'
 import type { MasterItemDTO } from '../../../types/api'
+import { normalizeNonNegativeIntegerInput, toInputValue } from '../../../utils/rangeInput'
 import type { StandardSongLookupItem } from '../../../utils/standardSongLookup'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
@@ -11,7 +11,11 @@ import {
 } from '../constants'
 import type { WorldsendSongManagement } from '../hooks/createWorldsendSongManagement'
 import { toOptionalNumberInput, toOptionalTextInput } from '../utils/songDraftCommon'
-import { MANAGEMENT_TEXT_INPUT_CLASS, ManagementTextField } from './ManagementFields'
+import {
+  MANAGEMENT_TEXT_INPUT_CLASS,
+  ManagementNumberField,
+  ManagementTextField,
+} from './ManagementFields'
 import SongMetaFields from './SongMetaFields'
 
 type WorldsendSongCreateSectionProps = {
@@ -94,22 +98,21 @@ const WorldsendSongCreateSection = (props: WorldsendSongCreateSectionProps) => {
                 props.management.updateCreateDraftField('attribute', toOptionalTextInput(value))
               }
             />
-            <ManagementTextField
+            <ManagementNumberField
               label={FIELD.level}
-              type="number"
-              min={String(WORLDSEND_LEVEL_STAR_MIN)}
-              max={String(WORLDSEND_LEVEL_STAR_MAX)}
-              value={draft().level_star ?? ''}
-              onInput={(value) =>
+              value={toInputValue(draft().level_star)}
+              inputMode="numeric"
+              normalizeInput={normalizeNonNegativeIntegerInput}
+              onChange={(value) =>
                 props.management.updateCreateDraftField('level_star', toOptionalNumberInput(value))
               }
             />
-            <ManagementTextField
+            <ManagementNumberField
               label={FIELD.notes}
-              type="number"
-              min="0"
-              value={draft().notes ?? ''}
-              onInput={(value) =>
+              value={toInputValue(draft().notes)}
+              inputMode="numeric"
+              normalizeInput={normalizeNonNegativeIntegerInput}
+              onChange={(value) =>
                 props.management.updateCreateDraftField('notes', toOptionalNumberInput(value))
               }
             />

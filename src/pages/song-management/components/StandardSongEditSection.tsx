@@ -4,7 +4,13 @@ import { createSignal, Index, Show } from 'solid-js'
 import { Loading } from '../../../components'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppConfirmDialog } from '../../../components/common/AppConfirmDialog'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import type { MasterItemDTO, NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
+import {
+  normalizeNonNegativeDecimalInput,
+  normalizeNonNegativeIntegerInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
   formatUltimaDeleteTargetMessage,
@@ -188,21 +194,21 @@ const StandardSongEditSection = (props: StandardSongEditSectionProps) => {
                             <tr class="border-t border-border">
                               <td class="px-3 py-2">{chart().difficulty_name}</td>
                               <td class="px-3 py-2">
-                                <TextField>
-                                  <TextField.Input
-                                    type="text"
-                                    inputMode="decimal"
-                                    value={chart().const}
-                                    onInput={(event) =>
-                                      props.management.updateDraftChart(
-                                        chart().difficulty_id,
-                                        'const',
-                                        event.currentTarget.value
-                                      )
-                                    }
-                                    class="w-20 rounded border border-border-strong px-2 py-1"
-                                  />
-                                </TextField>
+                                <NormalizedTextField
+                                  label={`${chart().difficulty_name} ${FIELD.const}`}
+                                  labelClass="sr-only"
+                                  value={chart().const}
+                                  inputMode="decimal"
+                                  inputClass="w-20 rounded border border-border-strong px-2 py-1"
+                                  normalizeInput={normalizeNonNegativeDecimalInput}
+                                  onChange={(value) =>
+                                    props.management.updateDraftChart(
+                                      chart().difficulty_id,
+                                      'const',
+                                      value
+                                    )
+                                  }
+                                />
                               </td>
                               <td class="px-3 py-2">
                                 <ManagementCheckbox
@@ -218,20 +224,21 @@ const StandardSongEditSection = (props: StandardSongEditSectionProps) => {
                                 />
                               </td>
                               <td class="px-3 py-2">
-                                <TextField>
-                                  <TextField.Input
-                                    type="number"
-                                    value={chart().notes ?? ''}
-                                    onInput={(event) =>
-                                      props.management.updateDraftChart(
-                                        chart().difficulty_id,
-                                        'notes',
-                                        toOptionalNumberInput(event.currentTarget.value)
-                                      )
-                                    }
-                                    class="w-20 rounded border border-border-strong px-2 py-1"
-                                  />
-                                </TextField>
+                                <NormalizedTextField
+                                  label={`${chart().difficulty_name} ${FIELD.notes}`}
+                                  labelClass="sr-only"
+                                  value={toInputValue(chart().notes)}
+                                  inputMode="numeric"
+                                  inputClass="w-20 rounded border border-border-strong px-2 py-1"
+                                  normalizeInput={normalizeNonNegativeIntegerInput}
+                                  onChange={(value) =>
+                                    props.management.updateDraftChart(
+                                      chart().difficulty_id,
+                                      'notes',
+                                      toOptionalNumberInput(value)
+                                    )
+                                  }
+                                />
                               </td>
                               <td class="px-3 py-2">
                                 <TextField disabled={!hasNotesDesigner(chart().difficulty_name)}>

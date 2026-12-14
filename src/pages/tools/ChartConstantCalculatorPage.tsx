@@ -6,15 +6,15 @@ import { createMemo, createSignal, For, Show } from 'solid-js'
 import { SelectableCardItem } from '../../components/common/SelectableCardButton'
 import { CHART_CONSTANT_CALCULATOR_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import {
   type ChartConstantLamp,
   calculateChartConstant,
-  MAX_CHART_CONSTANT_SCORE,
-  MIN_CHART_CONSTANT_SCORE,
   resolveLampForScore,
 } from '../../utils/chartConstantCalculator'
 import { formatFixed } from '../../utils/numberFormat'
+import { normalizeNonNegativeDecimalInput, normalizeScoreRangeInput } from '../../utils/rangeInput'
 import {
   CHART_CONSTANT_CALCULATOR_COPY,
   CHART_CONSTANT_DEFAULTS,
@@ -27,47 +27,54 @@ const INPUT_CLASS = `${FIELD_CONTROL_CLASS} w-full py-3 focus-visible:outline-no
 
 /**
  * フォームの数値文字列を計算用の数値へ変換する。
+ * 小数点のカンマは入力時の正規化でピリオドへ揃えている。
  *
  * @param value - 数値入力欄の現在値。
  * @returns 空欄の場合はNaN、それ以外は変換後の数値。
  */
 const parseCalculatorNumber = (value: string): number =>
-  value.trim() === '' ? Number.NaN : Number(value.replace(',', '.'))
+  value.trim() === '' ? Number.NaN : Number(value)
 
 /**
- * 譜面定数計算機の数値入力欄を表示する。
+ * 譜面定数計算機の数値入力欄を表示する。数字以外の入力は受け付けない。
  *
- * @param props - 入力欄の識別子、ラベル、値、制約、変更ハンドラ。
+ * @param props - 入力欄の識別子、ラベル、値、キーボードの種類、正規化関数、変更ハンドラ。
  * @returns Kobalte TextFieldを使った数値入力欄。
  */
 const CalculatorField: Component<{
   id: string
   label: string
   value: string
-  min: number
-  max?: number
-  step: string
   inputMode: 'numeric' | 'decimal'
+  /** 入力途中の文字列を検証・整形する。受け入れない入力は null を返す */
+  normalizeInput: (value: string) => string | null
   onChange: (value: string) => void
-}> = (props) => (
-  <TextField class="block" value={props.value} onChange={props.onChange}>
-    <TextField.Label class="mb-1 block text-sm font-medium text-text-muted" for={props.id}>
-      {props.label}
-    </TextField.Label>
-    <TextField.Input
-      id={props.id}
-      name={props.id}
-      type="text"
-      class={INPUT_CLASS}
-      inputMode={props.inputMode}
-      pattern={props.inputMode === 'numeric' ? '[0-9]*' : '[0-9]*[.,]?[0-9]*'}
-      min={props.min}
-      max={props.max}
-      step={props.step}
-      required
-    />
-  </TextField>
-)
+}> = (props) => {
+  const input = createNormalizedInput({
+    value: () => props.value,
+    normalizeInput: (value) => props.normalizeInput(value),
+    onChange: (value) => props.onChange(value),
+  })
+
+  return (
+    <TextField class="block" value={input.displayedValue()} onChange={input.handleChange}>
+      <TextField.Label class="mb-1 block text-sm font-medium text-text-muted" for={props.id}>
+        {props.label}
+      </TextField.Label>
+      <TextField.Input
+        id={props.id}
+        name={props.id}
+        type="text"
+        class={INPUT_CLASS}
+        inputMode={props.inputMode}
+        pattern={props.inputMode === 'numeric' ? '[0-9]*' : '[0-9]*[.]?[0-9]*'}
+        required
+        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
+        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+      />
+    </TextField>
+  )
+}
 
 /**
  * CHUNITHMの譜面定数計算機ページを表示する。
@@ -137,19 +144,16 @@ const ChartConstantCalculatorPage = (): JSX.Element => {
               id="chart-constant-score"
               label={CHART_CONSTANT_CALCULATOR_COPY.scoreLabel}
               value={score()}
-              min={MIN_CHART_CONSTANT_SCORE}
-              max={MAX_CHART_CONSTANT_SCORE}
-              step="1"
               inputMode="numeric"
+              normalizeInput={normalizeScoreRangeInput}
               onChange={handleScoreChange}
             />
             <CalculatorField
               id="chart-constant-over-power-change"
               label={CHART_CONSTANT_CALCULATOR_COPY.overPowerChangeLabel}
               value={overPowerChange()}
-              min={0}
-              step="0.01"
               inputMode="decimal"
+              normalizeInput={normalizeNonNegativeDecimalInput}
               onChange={setOverPowerChange}
             />
           </div>
