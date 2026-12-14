@@ -13,7 +13,6 @@ import { MAX_SCORE } from './scoreRank'
 const DECIMAL_BASE = 10
 const DECIMAL_RANGE_INPUT_PATTERN = /^\d*(?:\.\d*)?$/
 const INTEGER_RANGE_INPUT_PATTERN = /^\d*$/
-const SIGNED_DECIMAL_INPUT_PATTERN = /^-?\d*(?:\.\d*)?$/
 const HUNDREDTHS_INPUT_PATTERN = /^\d*(?:\.\d{0,2})?$/
 const HUNDREDTHS_DECIMAL_PLACES = 2
 
@@ -28,20 +27,18 @@ export type OptionalRangeInputOptions = {
   decimalPlaces?: number
 }
 
-/** IME で入力されやすいマイナス記号（長音符・数学用マイナス） */
-const IME_MINUS_PATTERN = /[ー−]/g
 /** IME で入力されやすい小数点（句点） */
 const IME_DECIMAL_POINT_PATTERN = /。/g
 
 /**
  * 数値入力の全角文字を半角へ揃える。
- * NFKC で変換できない IME 由来の記号（長音符「ー」・数学用マイナス「−」・句点「。」）も半角へ揃える。
+ * NFKC で変換できない IME 由来の句点「。」は小数点へ揃える。
  *
  * @param value - 入力欄から受け取った文字列。
  * @returns 半角へ揃えた文字列。
  */
 const toHalfWidthNumberInput = (value: string): string =>
-  value.normalize('NFKC').replace(IME_MINUS_PATTERN, '-').replace(IME_DECIMAL_POINT_PATTERN, '.')
+  value.normalize('NFKC').replace(IME_DECIMAL_POINT_PATTERN, '.')
 
 /**
  * 数値を入力欄用の文字列へ変換する。
@@ -100,18 +97,6 @@ export const normalizeNonNegativeIntegerInput = (value: string): string | null =
 export const normalizeNonNegativeDecimalInput = (value: string): string | null => {
   const halfWidthValue = toHalfWidthNumberInput(value).replace(',', '.')
   return DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
-}
-
-/**
- * 負の値を含む小数の入力途中文字列だけを受け入れる。範囲への丸めはしない。
- * 全角数字・全角ピリオド・全角マイナス・IME の長音符と句点は半角へ変換し、小数点のカンマはピリオドへ揃える。
- *
- * @param value - 入力欄から受け取った文字列。
- * @returns 半角へ揃えた入力値。小数として不正な場合は null。
- */
-export const normalizeSignedDecimalInput = (value: string): string | null => {
-  const halfWidthValue = toHalfWidthNumberInput(value).replace(',', '.')
-  return SIGNED_DECIMAL_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
 }
 
 /**

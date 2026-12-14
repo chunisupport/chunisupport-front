@@ -55,7 +55,7 @@ import {
   REQUIRED_CHART_LAMP_COLUMNS,
 } from '../../utils/overPowerCalculatorConstants'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../utils/overPowerFormat'
-import { normalizeSignedDecimalInput } from '../../utils/rangeInput'
+import { normalizeNonNegativeDecimalInput } from '../../utils/rangeInput'
 import { calculateRequiredChartCountResult } from '../../utils/requiredChartCount'
 import {
   DEFAULT_MANUAL_FILL_SCORE,
@@ -202,10 +202,10 @@ const OverPowerCalculatorPage = (): JSX.Element => {
     calculationSongsError,
   } = useSongsData()
   const [addValue, setAddValue] = createSignal('')
-  /** 加算値の入力欄。負の値も受け付け、数値以外の入力は画面に残さない */
+  /** 加算値の入力欄。0 以上の小数だけを受け付け、それ以外の入力は画面に残さない */
   const addValueInput = createNormalizedInput({
     value: addValue,
-    normalizeInput: normalizeSignedDecimalInput,
+    normalizeInput: normalizeNonNegativeDecimalInput,
     onChange: setAddValue,
   })
   const [excludeLockedSongs, setExcludeLockedSongs] = createSignal(true)

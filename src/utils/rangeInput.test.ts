@@ -7,7 +7,6 @@ import {
   normalizeNonNegativeDecimalInput,
   normalizeNonNegativeIntegerInput,
   normalizeScoreRangeInput,
-  normalizeSignedDecimalInput,
   normalizeWorldsendLevelInput,
   parseCommittedNumberInput,
   parseNumberInput,
@@ -103,47 +102,10 @@ test('normalizeNonNegativeDecimalInput は数字以外や負の値を拒否す�
   )
 })
 
-test('normalizeSignedDecimalInput は入力途中を含む負の小数を受け入れること', () => {
-  // Given
-  const validInputs = ['', '-', '-1', '-1.', '-1.25', '0.5', '.5', '12']
-
-  // When
-  const results = validInputs.map(normalizeSignedDecimalInput)
-
-  // Then
-  assert.deepEqual(results, validInputs)
-})
-
-test('normalizeSignedDecimalInput は全角の数字・マイナスと小数点のカンマを半角へ揃えること', () => {
-  // Given, When & Then
-  assert.equal(normalizeSignedDecimalInput('－１．５'), '-1.5')
-  assert.equal(normalizeSignedDecimalInput('-1,5'), '-1.5')
-})
-
-test('normalizeSignedDecimalInput は IME で入力した長音符・数学用マイナス・句点を半角へ揃えること', () => {
-  // Given, When & Then
-  assert.equal(normalizeSignedDecimalInput('ー１。５'), '-1.5')
-  assert.equal(normalizeSignedDecimalInput('−2'), '-2')
-})
-
-test('normalizeNonNegativeDecimalInput は IME で入力した句点を小数点として受け入れ、マイナスは拒否すること', () => {
+test('normalizeNonNegativeDecimalInput は IME で入力した句点を小数点として受け入れ、長音符は拒否すること', () => {
   // Given, When & Then
   assert.equal(normalizeNonNegativeDecimalInput('１３。５'), '13.5')
   assert.equal(normalizeNonNegativeDecimalInput('ー5'), null)
-})
-
-test('normalizeSignedDecimalInput は数字以外や符号の位置が不正な入力を拒否すること', () => {
-  // Given
-  const invalidInputs = ['12a', '1e3', '1-', '--1', '+1', '1.2.3', ' 12']
-
-  // When
-  const results = invalidInputs.map(normalizeSignedDecimalInput)
-
-  // Then
-  assert.deepEqual(
-    results,
-    invalidInputs.map(() => null)
-  )
 })
 
 test('normalizeWorldsendLevelInput は全角数字を半角へ揃え、レベルの範囲へ収めること', () => {
