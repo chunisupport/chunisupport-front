@@ -2,7 +2,13 @@ import { TextField } from '@kobalte/core/text-field'
 import Plus from 'lucide-solid/icons/plus'
 import { Index } from 'solid-js'
 import { AppButton } from '../../../components/common/AppButton'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import type { MasterItemDTO } from '../../../types/api'
+import {
+  normalizeNonNegativeDecimalInput,
+  normalizeNonNegativeIntegerInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
   SONG_MANAGEMENT_ACTION_COPY,
@@ -106,21 +112,18 @@ const StandardSongCreateSection = (props: StandardSongCreateSectionProps) => {
                     </td>
                     <td class="px-3 py-2">{chart().difficulty_name}</td>
                     <td class="px-3 py-2">
-                      <TextField disabled={!chart().enabled}>
-                        <TextField.Input
-                          type="text"
-                          inputMode="decimal"
-                          value={chart().const}
-                          onInput={(event) =>
-                            props.management.updateCreateChart(
-                              chartIndex,
-                              'const',
-                              event.currentTarget.value
-                            )
-                          }
-                          class="w-20 rounded border border-border-strong px-2 py-1"
-                        />
-                      </TextField>
+                      <NormalizedTextField
+                        label={`${chart().difficulty_name} ${FIELD.const}`}
+                        labelClass="sr-only"
+                        value={chart().const}
+                        disabled={!chart().enabled}
+                        inputMode="decimal"
+                        inputClass="w-20 rounded border border-border-strong px-2 py-1"
+                        normalizeInput={normalizeNonNegativeDecimalInput}
+                        onChange={(value) =>
+                          props.management.updateCreateChart(chartIndex, 'const', value)
+                        }
+                      />
                     </td>
                     <td class="px-3 py-2">
                       <ManagementCheckbox
@@ -137,20 +140,22 @@ const StandardSongCreateSection = (props: StandardSongCreateSectionProps) => {
                       />
                     </td>
                     <td class="px-3 py-2">
-                      <TextField disabled={!chart().enabled}>
-                        <TextField.Input
-                          type="number"
-                          value={chart().notes ?? ''}
-                          onInput={(event) =>
-                            props.management.updateCreateChart(
-                              chartIndex,
-                              'notes',
-                              toOptionalNumberInput(event.currentTarget.value)
-                            )
-                          }
-                          class="w-24 rounded border border-border-strong px-2 py-1"
-                        />
-                      </TextField>
+                      <NormalizedTextField
+                        label={`${chart().difficulty_name} ${FIELD.notes}`}
+                        labelClass="sr-only"
+                        value={toInputValue(chart().notes)}
+                        disabled={!chart().enabled}
+                        inputMode="numeric"
+                        inputClass="w-24 rounded border border-border-strong px-2 py-1"
+                        normalizeInput={normalizeNonNegativeIntegerInput}
+                        onChange={(value) =>
+                          props.management.updateCreateChart(
+                            chartIndex,
+                            'notes',
+                            toOptionalNumberInput(value)
+                          )
+                        }
+                      />
                     </td>
                     <td class="px-3 py-2">
                       <TextField

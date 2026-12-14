@@ -44,19 +44,7 @@ const SongManagementPage = (props: SongManagementPageProps) => {
   const genres = () => masterData()?.genres ?? []
 
   return (
-    <div class="song-management mx-auto w-full max-w-6xl p-4 space-y-6">
-      <style>{`
-        .song-management input[type='number'] {
-          appearance: textfield;
-          -moz-appearance: textfield;
-        }
-
-        .song-management input[type='number']::-webkit-outer-spin-button,
-        .song-management input[type='number']::-webkit-inner-spin-button {
-          -webkit-appearance: none;
-          margin: 0;
-        }
-      `}</style>
+    <div class="mx-auto w-full max-w-6xl p-4 space-y-6">
       <div>
         <h1 class="text-2xl font-semibold">{props.title}</h1>
         <p class="mt-2 text-sm text-text-muted">{SONG_MANAGEMENT_SECTION_COPY.description}</p>

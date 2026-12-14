@@ -69,6 +69,18 @@ export const normalizeNonNegativeIntegerInput = (value: string): string | null =
 }
 
 /**
+ * 非負の小数の入力途中文字列だけを受け入れる。範囲への丸めはしない。
+ * 全角数字・全角ピリオドは半角へ変換し、小数点のカンマはピリオドへ揃える。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた入力値。非負の小数として不正な場合は null。
+ */
+export const normalizeNonNegativeDecimalInput = (value: string): string | null => {
+  const halfWidthValue = value.normalize('NFKC').replace(',', '.')
+  return DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
  * 譜面定数入力を、入力途中の小数を保ったまま有効範囲へ収める。
  * 全角数字・全角ピリオドは半角へ変換して受け入れる。
  *

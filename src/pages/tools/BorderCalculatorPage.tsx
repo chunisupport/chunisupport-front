@@ -10,10 +10,12 @@ import { PLAYER_DATA_DIFFICULTIES } from '../../constants/difficulty'
 import { BORDER_CALCULATOR_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { createComposingSearchInput } from '../../hooks/createComposingSearchInput'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { sortSongsByReleaseDescAndIdxDesc, useSongsData } from '../../stores/songsData'
 import type { SongDTO } from '../../types/api'
 import { type BorderCalculatorResult, calculateBorder } from '../../utils/borderCalculator'
+import { normalizeNonNegativeIntegerInput, normalizeScoreRangeInput } from '../../utils/rangeInput'
 import { buildSearchableItems, filterSearchableItems } from '../../utils/searchHelpers'
 
 /** ボーダー計算機の表示文言。タイトルと説明文はツール一覧の定義を参照すること。 */
@@ -51,6 +53,8 @@ type BorderFormFieldProps = {
   value: string
   required?: boolean
   helpText?: string
+  /** 入力途中の文字列を検証・整形する。受け入れない入力は null を返す */
+  normalizeInput: (value: string) => string | null
   onChange: (value: string) => void
 }
 
@@ -102,34 +106,46 @@ const getChartNotes = (
 /**
  * ボーダー計算機の数値入力欄を表示する。
  *
- * @param props - 入力欄の識別子、ラベル、値、補足文、変更ハンドラ。
+ * 数字以外の入力は受け付けない。
+ *
+ * @param props - 入力欄の識別子、ラベル、値、補足文、正規化関数、変更ハンドラ。
  * @returns Kobalte TextField を使った数値入力欄。
  */
-const BorderFormField: Component<BorderFormFieldProps> = (props) => (
-  <TextField class="block text-sm" value={props.value} onChange={props.onChange}>
-    <TextField.Label class="mb-1 block font-medium text-text-muted" for={props.id}>
-      {props.label}
-      <Show when={props.required}>
-        <span class="ml-1 text-danger">*</span>
+const BorderFormField: Component<BorderFormFieldProps> = (props) => {
+  const input = createNormalizedInput({
+    value: () => props.value,
+    normalizeInput: (value) => props.normalizeInput(value),
+    onChange: (value) => props.onChange(value),
+  })
+
+  return (
+    <TextField class="block text-sm" value={input.displayedValue()} onChange={input.handleChange}>
+      <TextField.Label class="mb-1 block font-medium text-text-muted" for={props.id}>
+        {props.label}
+        <Show when={props.required}>
+          <span class="ml-1 text-danger">*</span>
+        </Show>
+      </TextField.Label>
+      <TextField.Input
+        id={props.id}
+        name={props.id}
+        class={FIELD_INPUT_CLASS}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        required={props.required}
+        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
+        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+      />
+      <Show when={props.helpText}>
+        {(helpText) => (
+          <p id={`${props.id}-help`} class="mt-1 text-xs text-text-muted">
+            {helpText()}
+          </p>
+        )}
       </Show>
-    </TextField.Label>
-    <TextField.Input
-      id={props.id}
-      name={props.id}
-      class={FIELD_INPUT_CLASS}
-      inputMode="numeric"
-      pattern="[0-9]*"
-      required={props.required}
-    />
-    <Show when={props.helpText}>
-      {(helpText) => (
-        <p id={`${props.id}-help`} class="mt-1 text-xs text-text-muted">
-          {helpText()}
-        </p>
-      )}
-    </Show>
-  </TextField>
-)
+    </TextField>
+  )
+}
 
 /**
  * ボーダー計算機で利用する譜面選択欄をコンパクトに表示する。
@@ -156,7 +172,7 @@ const DifficultySelectField: Component<{
 )
 
 /**
- * ノーツ数入力欄をコンパクトに表示する。
+ * ノーツ数入力欄をコンパクトに表示する。数字以外の入力は受け付けない。
  *
  * @param props - 入力値、補足文、変更ハンドラ。
  * @returns Kobalte TextField を使ったノーツ数入力欄。
@@ -165,28 +181,38 @@ const CompactNotesField: Component<{
   value: string
   helpText?: string
   onChange: (value: string) => void
-}> = (props) => (
-  <TextField class="block text-sm" value={props.value} onChange={props.onChange}>
-    <TextField.Label class="mb-1 block font-medium text-text-muted" for="notes">
-      {BORDER_CALCULATOR_COPY.notesLabel}
-    </TextField.Label>
-    <TextField.Input
-      id="notes"
-      name="notes"
-      class={`${COMPACT_FIELD_INPUT_CLASS} text-right font-jost tabular-nums`}
-      inputMode="numeric"
-      pattern="[0-9]*"
-      required
-    />
-    <Show when={props.helpText}>
-      {(helpText) => (
-        <p id="notes-help" class="mt-1 text-xs text-text-muted">
-          {helpText()}
-        </p>
-      )}
-    </Show>
-  </TextField>
-)
+}> = (props) => {
+  const input = createNormalizedInput({
+    value: () => props.value,
+    normalizeInput: normalizeNonNegativeIntegerInput,
+    onChange: (value) => props.onChange(value),
+  })
+
+  return (
+    <TextField class="block text-sm" value={input.displayedValue()} onChange={input.handleChange}>
+      <TextField.Label class="mb-1 block font-medium text-text-muted" for="notes">
+        {BORDER_CALCULATOR_COPY.notesLabel}
+      </TextField.Label>
+      <TextField.Input
+        id="notes"
+        name="notes"
+        class={`${COMPACT_FIELD_INPUT_CLASS} text-right font-jost tabular-nums`}
+        inputMode="numeric"
+        pattern="[0-9]*"
+        required
+        onCompositionStart={(event) => input.beginComposition(event.currentTarget.value)}
+        onCompositionEnd={(event) => input.endComposition(event.currentTarget.value)}
+      />
+      <Show when={props.helpText}>
+        {(helpText) => (
+          <p id="notes-help" class="mt-1 text-xs text-text-muted">
+            {helpText()}
+          </p>
+        )}
+      </Show>
+    </TextField>
+  )
+}
 
 /**
  * 楽曲検索入力を選択中の曲名表示欄としても表示する。
@@ -520,12 +546,14 @@ const BorderCalculatorPage = (): JSX.Element => {
                       label={BORDER_CALCULATOR_COPY.targetScoreLabel}
                       value={targetScore()}
                       required
+                      normalizeInput={normalizeScoreRangeInput}
                       onChange={setTargetScore}
                     />
                     <BorderFormField
                       id="targetJustice"
                       label={BORDER_CALCULATOR_COPY.targetJusticeLabel}
                       value={targetJustice()}
+                      normalizeInput={normalizeNonNegativeIntegerInput}
                       onChange={setTargetJustice}
                     />
                   </div>
