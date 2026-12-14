@@ -421,6 +421,37 @@ test('未プレイ譜面と理論値超過スコアを出力と普段の失点�
   }
 })
 
+test('FAILEDの記録はレート帯平均と比べず、CLEAR以上の記録は従来どおり判定する', () => {
+  // Given: CLEARの譜面を含む適格な譜面に、平均を大きく下回るFAILEDの譜面を加える。
+  const { records, averages } = createCharts(createSteadyCharts('steady', 14, 1))
+  records.push(
+    createRecord('cleared', MAX_SCORE - DEFAULT_AVERAGE_LOSS, 'MASTER', { clear_lamp: 'CLEAR' })
+  )
+  averages.push({
+    songId: 'cleared',
+    difficulty: 'MASTER',
+    averageScore: MAX_SCORE - DEFAULT_AVERAGE_LOSS,
+  })
+  const baseline = findEntry(inspect(records, averages), 'steady-0').deviation
+  records.push(createRecord('failed', 900000, 'MASTER', { clear_lamp: 'FAILED' }))
+  averages.push({
+    songId: 'failed',
+    difficulty: 'MASTER',
+    averageScore: MAX_SCORE - DEFAULT_AVERAGE_LOSS,
+  })
+
+  // When: 全レコードを分析関数へ渡す。
+  const entries = inspect(records, averages)
+
+  // Then: FAILEDの譜面は結果に含まれず普段の失点比にも影響せず、CLEARの譜面は判定される。
+  assert.equal(
+    entries.some(({ record }) => record.id === 'failed'),
+    false
+  )
+  assert.notEqual(findEntry(entries, 'cleared').category, 'unavailable')
+  assert.equal(findEntry(entries, 'steady-0').deviation, baseline)
+})
+
 test('失点比のばらつきがない場合も下限で割り、わずかなずれは過敏に判定しない', () => {
   // Given: 半数以上の譜面が平均どおりで、失点が5%多い譜面と3倍の譜面がある。
   const { records, averages } = createCharts([
