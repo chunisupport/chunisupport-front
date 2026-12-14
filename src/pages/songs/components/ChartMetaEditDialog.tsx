@@ -174,7 +174,7 @@ const ChartMetaEditDialog: Component<Props> = (props) => {
 
                   <Show when={hasNotesDesigner(draft().difficulty)}>
                     <TextField>
-                      <TextField.Label class="mb-1 block text-sm text-text-muted">
+                      <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
                         {SONG_EDIT_COPY.notesDesignerLabel}
                       </TextField.Label>
                       <TextField.Input

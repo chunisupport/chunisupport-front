@@ -212,7 +212,7 @@ const SongMetaEditDialog: Component<Props> = (props) => {
             </Show>
 
             <TextField class="min-w-0">
-              <TextField.Label class="mb-1 block text-sm text-text-muted">
+              <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
                 {SONG_EDIT_COPY.releaseLabel}
               </TextField.Label>
               <TextField.Input
