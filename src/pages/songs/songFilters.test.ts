@@ -31,6 +31,17 @@ test('片側だけのBPM範囲も適用する', () => {
   ])
 })
 
+test('末尾が小数点のBPMは整数部分として適用する', () => {
+  // Given: 入力途中の「180.」で止めた上限
+  const filters = { ...createSongFilters(), bpmMax: '180.' }
+
+  // When
+  const result = filterSongs(songs, filters, versions)
+
+  // Then: 上限 180 として絞り込まれる
+  assert.deepEqual(result, [songs[0]])
+})
+
 test('追加日の両端を含み、時刻に影響されず不明値を除外する', () => {
   const filters = { ...createSongFilters(), releaseMin: '2015-07-16', releaseMax: '2016-02-03' }
   assert.deepEqual(filterSongs(songs, filters, versions), songs.slice(0, 2))

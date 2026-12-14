@@ -46,11 +46,15 @@ export const createSongFilters = (): SongFilters => ({
 
 /**
  * BPM入力を有限の非負数に変換する。
+ * 「120.」のような末尾の小数点は整数部分として扱う。
  * @param value - 入力値。
  * @returns 未指定の場合はnull、それ以外はBPM。
  */
 export const parseBpmFilter = (value: string): number | null =>
-  parseOptionalRangeNumberInput(value, { min: 0, max: Number.MAX_VALUE })
+  parseOptionalRangeNumberInput(value.endsWith('.') ? value.slice(0, -1) : value, {
+    min: 0,
+    max: Number.MAX_VALUE,
+  })
 
 /**
  * 楽曲属性の条件をすべて満たす楽曲を抽出する。
