@@ -3,7 +3,10 @@ import { PLAYER_DATA_DIFFICULTIES } from '../constants/difficulty'
 import type { PlayerRecordDTO } from '../types/api'
 import type { ChartScoresResponse } from '../types/chartScores'
 import { truncateChartConst } from './chartConstFormat'
-import { compareRecordsWithRatingBand } from './onlineWeakChartInspector'
+import {
+  compareRecordsWithRatingBand,
+  isRatingBandComparisonTarget,
+} from './onlineWeakChartInspector'
 import { quantile } from './quantile'
 import { compareSongsByReading } from './songTitleSorting'
 import type { SortDirection } from './sortingQuery'
@@ -255,14 +258,16 @@ const toConstStep = (chartConst: number): number => Math.round(truncateChartCons
  * @param records - 選択した集計条件内の通常譜面レコード。比較平均の有無で絞り込まない。
  * @param snapshots - 難易度別のスコア統計。
  * @param ratingBand - 比較するレート帯。
- * @returns 優先順位順のプレイ済み譜面。平均欠損譜面も含む。
+ * @returns 優先順位順のプレイ済み譜面（FAILEDを除く）。平均欠損譜面も含む。
  */
 export const inspectUnifiedWeakCharts = (
   records: readonly PlayerRecordDTO[],
   snapshots: readonly ChartScoresResponse[],
   ratingBand: string
 ): UnifiedWeakChartEntry[] => {
-  const played = records.filter(isWeakChartInspectionTarget)
+  const played = records.filter(
+    (record) => isWeakChartInspectionTarget(record) && isRatingBandComparisonTarget(record)
+  )
   const comparisons = compareRecordsWithRatingBand(played, snapshots, ratingBand).map((entry) => ({
     record: entry.record,
     ratio: toLossRatio(entry.record.score, entry.averageScore),

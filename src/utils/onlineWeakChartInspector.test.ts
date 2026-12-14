@@ -65,6 +65,37 @@ test('選択レート帯の平均があるプレイ済み譜面だけを差分�
   assert.equal(result[0].difference, -2000)
 })
 
+test('FAILEDの記録はレート帯平均と比べず、CLEAR以上の記録は比べる', () => {
+  // Given: 平均がある譜面に、FAILED・CLEAR・HARDの記録がある。
+  const snapshots: ChartScoresResponse[] = [
+    {
+      generated_at: '2026-09-17T00:00:00+09:00',
+      difficulty: 'MASTER',
+      charts: ['failed', 'clear', 'hard'].map((song_id) => ({
+        song_id,
+        scores: [{ rating_band: '16.0', average_score: 1000000, median_score: 1000000 }],
+      })),
+    },
+  ]
+
+  // When: 選択レート帯と照合する。
+  const result = compareRecordsWithRatingBand(
+    [
+      record({ id: 'failed', clear_lamp: 'FAILED' }),
+      record({ id: 'clear', clear_lamp: 'CLEAR' }),
+      record({ id: 'hard', clear_lamp: 'HARD' }),
+    ],
+    snapshots,
+    '16.0'
+  )
+
+  // Then: FAILEDの記録だけが比較対象から外れる。
+  assert.deepEqual(
+    result.map(({ record }) => record.id),
+    ['clear', 'hard']
+  )
+})
+
 test('Onlineの表示条件は難易度と譜面定数を絞り、表では点差を制限しない', () => {
   // Given: 境界値と範囲外の比較結果。
   const entries = [

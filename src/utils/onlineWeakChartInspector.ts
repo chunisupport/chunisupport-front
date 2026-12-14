@@ -251,12 +251,23 @@ export const formatOnlineWeakChartTooltipDetail = (
   `${record.difficulty} ${formatChartConst(record.const)} / ${formatInteger(record.score)} (${formatScoreDifference(difference)})`
 
 /**
+ * レコードをレート帯の平均スコアと比べてよいか判定する。
+ *
+ * レート帯の平均はFAILEDの記録を除いて集計されているため、自分のFAILEDの記録も比べない。
+ *
+ * @param record - 判定対象の通常譜面レコード。
+ * @returns プレイ済みかつFAILEDでない場合はtrue。
+ */
+export const isRatingBandComparisonTarget = (record: PlayerRecordDTO): boolean =>
+  record.is_played && record.clear_lamp !== 'FAILED'
+
+/**
  * プレイ済み譜面と選択レート帯の平均スコアを照合する。
  *
  * @param records - ログインユーザーの通常譜面レコード。
  * @param scoreSnapshots - 難易度別の公開スコア統計。
  * @param ratingBand - 比較するベスト枠平均レート帯。
- * @returns 比較先の平均があるプレイ済み譜面とスコア差。
+ * @returns 比較先の平均があるプレイ済み譜面（FAILEDを除く）とスコア差。
  */
 export const compareRecordsWithRatingBand = (
   records: readonly PlayerRecordDTO[],
@@ -275,7 +286,7 @@ export const compareRecordsWithRatingBand = (
   }
 
   return records.flatMap((record) => {
-    if (!record.is_played) return []
+    if (!isRatingBandComparisonTarget(record)) return []
     const averageScore = averages.get(`${record.id}:${record.difficulty.toUpperCase()}`)
     if (averageScore === undefined) return []
     return [{ record, averageScore, difference: record.score - Math.trunc(averageScore) }]
