@@ -49,3 +49,14 @@ test('上限値と等しい小数表記は入力を保持すること', () => {
   // Then
   assert.equal(result, '10.0')
 })
+
+test('桁数が多く Infinity になる数値も上限へ丸めること', () => {
+  // Given: Number へ変換すると Infinity になる 309 桁の数字
+  const hugeValue = '9'.repeat(309)
+
+  // When
+  const result = clampNumericInput(hugeValue, 1, 5)
+
+  // Then
+  assert.equal(result, '5')
+})

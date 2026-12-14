@@ -1,7 +1,11 @@
 import { Show } from 'solid-js'
 import { Loading } from '../../../components'
-import { WORLDSEND_LEVEL_STAR_MAX, WORLDSEND_LEVEL_STAR_MIN } from '../../../constants/chart'
 import type { MasterItemDTO, NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
+import {
+  normalizeNonNegativeIntegerInput,
+  normalizeWorldsendLevelInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import type { StandardSongLookupItem } from '../../../utils/standardSongLookup'
 import {
   SONG_MANAGEMENT_FIELD_COPY as FIELD,
@@ -19,6 +23,7 @@ import ManagedSongListPanel from './ManagedSongListPanel'
 import {
   MANAGEMENT_READONLY_INPUT_CLASS,
   MANAGEMENT_TEXT_INPUT_CLASS,
+  ManagementNumberField,
   ManagementTextField,
 } from './ManagementFields'
 import SongMetaFields from './SongMetaFields'
@@ -149,27 +154,26 @@ const WorldsendSongEditSection = (props: WorldsendSongEditSectionProps) => {
                             )
                           }
                         />
-                        <ManagementTextField
+                        <ManagementNumberField
                           class="col-span-1 text-sm"
                           label={FIELD.level}
-                          type="number"
-                          min={String(WORLDSEND_LEVEL_STAR_MIN)}
-                          max={String(WORLDSEND_LEVEL_STAR_MAX)}
-                          value={currentDraft().level_star ?? ''}
-                          onInput={(value) =>
+                          value={toInputValue(currentDraft().level_star)}
+                          inputMode="numeric"
+                          normalizeInput={normalizeWorldsendLevelInput}
+                          onChange={(value) =>
                             props.management.updateDraftField(
                               'level_star',
                               toOptionalNumberInput(value)
                             )
                           }
                         />
-                        <ManagementTextField
+                        <ManagementNumberField
                           class="col-span-1 text-sm"
                           label={FIELD.notes}
-                          type="number"
-                          min="0"
-                          value={currentDraft().notes ?? ''}
-                          onInput={(value) =>
+                          value={toInputValue(currentDraft().notes)}
+                          inputMode="numeric"
+                          normalizeInput={normalizeNonNegativeIntegerInput}
+                          onChange={(value) =>
                             props.management.updateDraftField('notes', toOptionalNumberInput(value))
                           }
                         />

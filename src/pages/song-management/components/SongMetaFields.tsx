@@ -1,6 +1,5 @@
 import type { JSX } from 'solid-js'
 import CopyFromStandardField from '../../../components/common/CopyFromStandardField'
-import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import WikiPageTitleField from '../../../components/common/WikiPageTitleField'
 import type { MasterItemDTO } from '../../../types/api'
 import { normalizeNonNegativeIntegerInput } from '../../../utils/rangeInput'
@@ -15,11 +14,9 @@ import {
 } from '../utils/songMetaInput'
 import {
   GenreSelectField,
-  MANAGEMENT_FIELD_CLASS,
-  MANAGEMENT_INPUT_CLASS,
-  MANAGEMENT_LABEL_CLASS,
   MANAGEMENT_TEXT_INPUT_CLASS,
   ManagementCheckbox,
+  ManagementNumberField,
   ManagementTextField,
 } from './ManagementFields'
 
@@ -273,13 +270,10 @@ const SongMetaIdentityFields = (props: SongMetaFieldsViewProps) => {
  * @returns BPMの入力欄
  */
 const SongMetaBpmInput = (props: Pick<SongMetaFieldsViewProps, 'bpm' | 'onBpmChange'>) => (
-  <NormalizedTextField
-    class={MANAGEMENT_FIELD_CLASS}
+  <ManagementNumberField
     label={FIELD.bpm}
-    labelClass={MANAGEMENT_LABEL_CLASS}
     value={toSongMetaBpmInputValue(props.bpm)}
     inputMode="numeric"
-    inputClass={MANAGEMENT_INPUT_CLASS}
     normalizeInput={normalizeNonNegativeIntegerInput}
     onChange={(value) => props.onBpmChange(toSongMetaBpmDraftValue(value))}
   />

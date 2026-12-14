@@ -24,6 +24,7 @@ import { OwnDataNotice } from '../../components/LoginRequiredState'
 import { getPossessionClassName } from '../../constants/possession'
 import { OVER_POWER_CALCULATOR_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
 import { createOverPowerCalculatorInputs } from '../../hooks/createOverPowerCalculatorInputs'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -54,6 +55,7 @@ import {
   REQUIRED_CHART_LAMP_COLUMNS,
 } from '../../utils/overPowerCalculatorConstants'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../utils/overPowerFormat'
+import { normalizeNonNegativeDecimalInput } from '../../utils/rangeInput'
 import { calculateRequiredChartCountResult } from '../../utils/requiredChartCount'
 import {
   DEFAULT_MANUAL_FILL_SCORE,
@@ -200,6 +202,12 @@ const OverPowerCalculatorPage = (): JSX.Element => {
     calculationSongsError,
   } = useSongsData()
   const [addValue, setAddValue] = createSignal('')
+  /** 加算値の入力欄。0 以上の小数だけを受け付け、それ以外の入力は画面に残さない */
+  const addValueInput = createNormalizedInput({
+    value: addValue,
+    normalizeInput: normalizeNonNegativeDecimalInput,
+    onChange: setAddValue,
+  })
   const [excludeLockedSongs, setExcludeLockedSongs] = createSignal(true)
   const [unplayedFillMode, setUnplayedFillMode] = createSignal<UnplayedOverPowerFillMode>('none')
   const [manualFillScore, setManualFillScore] = createSignal(DEFAULT_MANUAL_FILL_SCORE)
@@ -459,14 +467,16 @@ const OverPowerCalculatorPage = (): JSX.Element => {
           >
             <CornerLeftUp class="h-6 w-6 shrink-0 text-text-subtle" aria-hidden="true" />
             <div class="flex min-w-0 flex-1">
-              <TextField value={addValue()} onChange={setAddValue} class="min-w-0 flex-1">
+              <TextField {...addValueInput.rootProps} class="min-w-0 flex-1">
                 <TextField.Label class="sr-only">
                   {OVER_POWER_CALCULATOR_COPY.addValueLabel}
                 </TextField.Label>
                 <TextField.Input
                   id="over-power-add-value"
                   inputMode="decimal"
+                  autocomplete="off"
                   class={`${INPUT_CLASS} rounded-r-none! border-r-0!`}
+                  {...addValueInput.inputProps}
                 />
               </TextField>
               <AppButton

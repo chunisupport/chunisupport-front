@@ -4,8 +4,10 @@ import {
   clampNumber,
   normalizeChartConstRangeInput,
   normalizeHundredthsInput,
+  normalizeNonNegativeDecimalInput,
   normalizeNonNegativeIntegerInput,
   normalizeScoreRangeInput,
+  normalizeWorldsendLevelInput,
   parseCommittedNumberInput,
   parseNumberInput,
   parseOptionalRangeNumberInput,
@@ -63,6 +65,64 @@ test('normalizeNonNegativeIntegerInput は数字以外を含む入力を拒否�
 
   // When
   const results = invalidInputs.map(normalizeNonNegativeIntegerInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeNonNegativeDecimalInput は入力途中を含む非負の小数を丸めずに受け入れること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput(''), '')
+  assert.equal(normalizeNonNegativeDecimalInput('0'), '0')
+  assert.equal(normalizeNonNegativeDecimalInput('13.'), '13.')
+  assert.equal(normalizeNonNegativeDecimalInput('.5'), '.5')
+  assert.equal(normalizeNonNegativeDecimalInput('99.75'), '99.75')
+})
+
+test('normalizeNonNegativeDecimalInput は全角数字と小数点のカンマを半角ピリオドへ揃えること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput('１３．５'), '13.5')
+  assert.equal(normalizeNonNegativeDecimalInput('13,5'), '13.5')
+})
+
+test('normalizeNonNegativeDecimalInput は数字以外や負の値を拒否すること', () => {
+  // Given
+  const invalidInputs = ['12a', '1e3', '-5', '1.2.3', '1,2,3', ' 12']
+
+  // When
+  const results = invalidInputs.map(normalizeNonNegativeDecimalInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeNonNegativeDecimalInput は IME で入力した句点を小数点として受け入れ、長音符は拒否すること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput('１３。５'), '13.5')
+  assert.equal(normalizeNonNegativeDecimalInput('ー5'), null)
+})
+
+test('normalizeWorldsendLevelInput は全角数字を半角へ揃え、レベルの範囲へ収めること', () => {
+  // Given, When & Then
+  assert.equal(normalizeWorldsendLevelInput(''), '')
+  assert.equal(normalizeWorldsendLevelInput('3'), '3')
+  assert.equal(normalizeWorldsendLevelInput('４'), '4')
+  assert.equal(normalizeWorldsendLevelInput('0'), '1')
+  assert.equal(normalizeWorldsendLevelInput('35'), '5')
+})
+
+test('normalizeWorldsendLevelInput は数字以外を含む入力を拒否すること', () => {
+  // Given
+  const invalidInputs = ['3a', '-1', '2.5', '1e2']
+
+  // When
+  const results = invalidInputs.map(normalizeWorldsendLevelInput)
 
   // Then
   assert.deepEqual(

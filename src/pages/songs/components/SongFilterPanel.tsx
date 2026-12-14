@@ -16,6 +16,7 @@ import { useFilterResetLongPress } from '../../../components/common/filterReset/
 import { SONG_FILTER_INPUT_CLASS } from '../../../components/common/filterStyles'
 import { RangeControlRow, TextRangeInput } from '../../../components/common/RangeInput'
 import type { NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
+import { normalizeNonNegativeDecimalInput } from '../../../utils/rangeInput'
 import { getShortVersionName, sortVersionsNewestFirst } from '../../../utils/versionConverter'
 import {
   createSongFilters,
@@ -182,7 +183,7 @@ export default function SongFilterPanel(props: Props) {
             value: draft().bpmMin,
             inputMode: 'decimal',
             invalid: bpmInvalid(),
-            normalizeInput: normalizeBpmInput,
+            normalizeInput: normalizeNonNegativeDecimalInput,
             onChange: (value) => update('bpmMin', value),
           }}
           end={{
@@ -191,7 +192,7 @@ export default function SongFilterPanel(props: Props) {
             value: draft().bpmMax,
             inputMode: 'decimal',
             invalid: bpmInvalid(),
-            normalizeInput: normalizeBpmInput,
+            normalizeInput: normalizeNonNegativeDecimalInput,
             onChange: (value) => update('bpmMax', value),
           }}
         />
@@ -224,15 +225,6 @@ export default function SongFilterPanel(props: Props) {
       </div>
     </AppDialog>
   )
-}
-
-/**
- * BPM欄で非負の小数と入力途中の値を許可する。
- * @param value - 入力文字列。
- * @returns 許可する入力。不正な文字列はnull。
- */
-function normalizeBpmInput(value: string): string | null {
-  return /^\d*(?:\.\d*)?$/.test(value) ? value : null
 }
 
 /**

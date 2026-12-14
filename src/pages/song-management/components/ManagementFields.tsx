@@ -2,6 +2,7 @@ import { TextField } from '@kobalte/core/text-field'
 import type { Component } from 'solid-js'
 import { FormSelect } from '../../../components/common/AppSelect'
 import { CheckboxField } from '../../../components/common/CheckboxField'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import type { MasterItemDTO } from '../../../types/api'
 
 /** 楽曲管理画面の入力欄の共通クラス */
@@ -25,14 +26,26 @@ type ManagementTextFieldProps = {
   value: string | number
   class?: string
   inputClass?: string
-  type?: 'text' | 'search' | 'number' | 'date'
+  type?: 'text' | 'search' | 'date'
   maxLength?: number
-  min?: string
-  max?: string
   disabled?: boolean
   placeholder?: string
-  inputMode?: 'decimal'
   onInput?: (value: string) => void
+}
+
+type ManagementNumberFieldProps = {
+  /** 表示ラベル */
+  label: string
+  /** 入力中の文字列 */
+  value: string
+  /** TextField ルートのクラス。グリッド配置などで上書きする */
+  class?: string
+  /** スマートフォンで表示するキーボードの種類 */
+  inputMode: 'numeric' | 'decimal'
+  /** 入力途中の文字列を検証・整形する。受け入れない入力は null を返す */
+  normalizeInput: (value: string) => string | null
+  /** 正規化済みの入力値を反映する処理 */
+  onChange: (value: string) => void
 }
 
 type GenreSelectFieldProps = {
@@ -65,14 +78,30 @@ export const ManagementTextField: Component<ManagementTextFieldProps> = (props) 
       type={props.type ?? 'text'}
       value={props.value}
       maxLength={props.maxLength}
-      min={props.min}
-      max={props.max}
       placeholder={props.placeholder}
-      inputMode={props.inputMode}
       class={props.inputClass ?? MANAGEMENT_INPUT_CLASS}
       onInput={(event) => props.onInput?.(event.currentTarget.value)}
     />
   </TextField>
+)
+
+/**
+ * 楽曲管理画面で利用する数値入力欄を描画します。数字以外の入力は受け付けません。
+ *
+ * @param props 表示ラベル、入力値、キーボードの種類、正規化関数、変更ハンドラを含むプロパティ
+ * @returns 正規化付きの入力欄
+ */
+export const ManagementNumberField: Component<ManagementNumberFieldProps> = (props) => (
+  <NormalizedTextField
+    class={props.class ?? MANAGEMENT_FIELD_CLASS}
+    label={props.label}
+    labelClass={MANAGEMENT_LABEL_CLASS}
+    value={props.value}
+    inputMode={props.inputMode}
+    inputClass={MANAGEMENT_INPUT_CLASS}
+    normalizeInput={props.normalizeInput}
+    onChange={props.onChange}
+  />
 )
 
 /**

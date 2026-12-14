@@ -3,6 +3,8 @@ import type { Component } from 'solid-js'
 import { FormSelect } from '../../../components/common/AppSelect'
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import { TextRangeInput } from '../../../components/common/RangeInput'
+import { createNormalizedInput } from '../../../hooks/createNormalizedInput'
+import { normalizeNonNegativeDecimalInput } from '../../../utils/rangeInput'
 import { RANDOM_SONG_SELECTOR_COPY } from '../randomSongSelector.constants'
 
 const FIELD_INPUT_CLASS =
@@ -15,6 +17,8 @@ type RandomSongTextFieldProps = {
   inputMode?: 'numeric' | 'decimal'
   placeholder?: string
   disabled?: boolean
+  /** 入力途中の文字列を検証・整形する。受け入れない入力は null を返す */
+  normalizeInput: (value: string) => string | null
   onChange: (value: string) => void
 }
 
@@ -57,32 +61,43 @@ type RandomSongSelectOption<T extends string> = {
 const getRandomSongInputPattern = (
   inputMode?: RandomSongTextFieldProps['inputMode']
 ): string | undefined =>
-  inputMode === 'numeric' ? '[0-9]*' : inputMode === 'decimal' ? '[0-9]*[.,]?[0-9]*' : undefined
+  inputMode === 'numeric' ? '[0-9]*' : inputMode === 'decimal' ? '[0-9]*[.]?[0-9]*' : undefined
 
 /**
  * ランダム選曲ツールで使うテキスト入力欄を表示する。
  *
- * @param props - 入力欄の識別子、ラベル、表示有無、値、入力種別、変更ハンドラ。
+ * 正規化関数を通らない入力は受け付けない。
+ *
+ * @param props - 入力欄の識別子、ラベル、表示有無、値、入力種別、正規化関数、変更ハンドラ。
  * @returns Kobalte TextField の入力欄。
  */
-export const RandomSongTextField: Component<RandomSongTextFieldProps> = (props) => (
-  <TextField class="block text-sm" value={props.value} onChange={props.onChange}>
-    <TextField.Label class="mb-1 block font-medium text-text-muted" for={props.id}>
-      {props.label}
-    </TextField.Label>
-    <TextField.Input
-      id={props.id}
-      name={props.id}
-      type="text"
-      class={FIELD_INPUT_CLASS}
-      inputMode={props.inputMode}
-      pattern={getRandomSongInputPattern(props.inputMode)}
-      autocomplete="off"
-      placeholder={props.placeholder}
-      disabled={props.disabled}
-    />
-  </TextField>
-)
+export const RandomSongTextField: Component<RandomSongTextFieldProps> = (props) => {
+  const input = createNormalizedInput({
+    value: () => props.value,
+    normalizeInput: (value) => props.normalizeInput(value),
+    onChange: (value) => props.onChange(value),
+  })
+
+  return (
+    <TextField class="block text-sm" {...input.rootProps}>
+      <TextField.Label class="mb-1 block font-medium text-text-muted" for={props.id}>
+        {props.label}
+      </TextField.Label>
+      <TextField.Input
+        id={props.id}
+        name={props.id}
+        type="text"
+        class={FIELD_INPUT_CLASS}
+        inputMode={props.inputMode}
+        pattern={getRandomSongInputPattern(props.inputMode)}
+        autocomplete="off"
+        placeholder={props.placeholder}
+        disabled={props.disabled}
+        {...input.inputProps}
+      />
+    </TextField>
+  )
+}
 
 /**
  * ランダム選曲ツールで使う範囲入力欄を表示する。
@@ -139,6 +154,7 @@ export const RandomSongWeightField: Component<RandomSongWeightFieldProps> = (pro
       inputMode="decimal"
       placeholder={props.placeholder}
       disabled={props.disabled}
+      normalizeInput={normalizeNonNegativeDecimalInput}
       onChange={props.onChange}
     />
     <p class="mt-1 text-xs text-text-muted">

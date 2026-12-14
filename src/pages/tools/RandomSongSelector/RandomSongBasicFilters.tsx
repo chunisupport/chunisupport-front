@@ -18,6 +18,7 @@ import {
   RANDOM_SONG_SELECTOR_DIFFICULTY_FILTERS,
   type RandomSongDifficultyFilter,
 } from '../../../utils/randomSongSelector'
+import { normalizeNonNegativeIntegerInput } from '../../../utils/rangeInput'
 import {
   RANDOM_SONG_SELECTOR_COPY,
   RANDOM_SONG_SELECTOR_DIFFICULTY_FILTER_LABELS,
@@ -61,6 +62,7 @@ export const RandomSongBasicFilters = (props: RandomSongBasicFiltersProps): JSX.
           label={RANDOM_SONG_SELECTOR_COPY.countLabel}
           value={props.model.count()}
           inputMode="numeric"
+          normalizeInput={normalizeNonNegativeIntegerInput}
           onChange={props.model.setCount}
         />
       </div>
