@@ -1,17 +1,16 @@
 import { TextField } from '@kobalte/core/text-field'
-import ExternalLink from 'lucide-solid/icons/external-link'
 import type { Component } from 'solid-js'
 import { createSignal, For, Show } from 'solid-js'
 import { applyChunirecDateCorrection, previewChunirecDateCorrection } from '../../api/settings'
 import { Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import type { ChunirecDateCorrectionPreviewResponse } from '../../types/api'
-import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { formatJstDateTime } from '../../utils/jstDateTime'
 import {
-  CHUNIREC_API_DOCUMENTATION_URL,
+  CHUNIREC_USER_NAME_MAX_LENGTH,
   CHUNIREC_DATE_CORRECTION_COPY as COPY,
 } from './ChunirecDateCorrectionSettings.constants'
+import { resolveChunirecDateCorrectionErrorMessage } from './chunirecDateCorrectionError'
 import { SETTINGS_SUBSECTION_CLASS, SETTINGS_SUBSECTION_TITLE_CLASS } from './settingsStyles'
 
 /** 日時をJST固定の秒単位表記へ変換する。 */
@@ -120,37 +119,42 @@ const Preview: Component<PreviewProps> = (props) => (
 export const ChunirecDateCorrectionSettingsSection: Component<
   ChunirecDateCorrectionSettingsSectionProps
 > = (props) => {
-  const [token, setToken] = createSignal('')
+  const [userName, setUserName] = createSignal('')
   const [preview, setPreview] = createSignal<ChunirecDateCorrectionPreviewResponse>()
   const [previewing, setPreviewing] = createSignal(false)
   const [applying, setApplying] = createSignal(false)
   const [error, setError] = createSignal('')
   const [success, setSuccess] = createSignal('')
   let previewRequestId = 0
+  /** APIへ送る前後の空白を除いたユーザー名。 */
+  const trimmedUserName = () => userName().trim()
+  /** APIと同じくコードポイント数で上限を超えたかを判定する。 */
+  const userNameTooLong = () => [...trimmedUserName()].length > CHUNIREC_USER_NAME_MAX_LENGTH
+  const canSubmitUserName = () => trimmedUserName() !== '' && !userNameTooLong()
 
   const handlePreview = async (): Promise<void> => {
-    const requestToken = token().trim()
-    if (!requestToken) return
+    const requestUserName = trimmedUserName()
+    if (!canSubmitUserName()) return
     const requestId = ++previewRequestId
     setError('')
     setSuccess('')
     setPreview(undefined)
     setPreviewing(true)
     try {
-      const result = await previewChunirecDateCorrection(requestToken)
+      const result = await previewChunirecDateCorrection(requestUserName)
       if (requestId === previewRequestId) setPreview(result)
     } catch (cause) {
       if (requestId === previewRequestId) {
-        setError(toUserFriendlyErrorMessage(cause, COPY.previewFailure))
+        setError(resolveChunirecDateCorrectionErrorMessage(cause, COPY.previewFailure))
       }
     } finally {
       if (requestId === previewRequestId) setPreviewing(false)
     }
   }
 
-  const handleTokenChange = (value: string): void => {
+  const handleUserNameChange = (value: string): void => {
     previewRequestId += 1
-    setToken(value)
+    setUserName(value)
     setPreview(undefined)
     setPreviewing(false)
     setError('')
@@ -159,15 +163,15 @@ export const ChunirecDateCorrectionSettingsSection: Component<
 
   const handleApply = async (): Promise<void> => {
     const currentPreview = preview()
-    if (!currentPreview || !token().trim()) return
+    if (!currentPreview || !canSubmitUserName()) return
     setError('')
     setSuccess('')
     setApplying(true)
     try {
-      const result = await applyChunirecDateCorrection(token().trim(), currentPreview.preview_id)
+      const result = await applyChunirecDateCorrection(trimmedUserName(), currentPreview.preview_id)
       setSuccess(`${result.updated.toLocaleString('ja-JP')}${COPY.success}`)
       setPreview(undefined)
-      setToken('')
+      setUserName('')
       await props.onApplied()
     } catch (cause) {
       const errorWithStatus = cause as Error & { status?: number }
@@ -175,7 +179,7 @@ export const ChunirecDateCorrectionSettingsSection: Component<
         setPreview(undefined)
         setError(COPY.stalePreview)
       } else {
-        setError(toUserFriendlyErrorMessage(cause, COPY.applyFailure))
+        setError(resolveChunirecDateCorrectionErrorMessage(cause, COPY.applyFailure))
       }
     } finally {
       setApplying(false)
@@ -193,35 +197,35 @@ export const ChunirecDateCorrectionSettingsSection: Component<
           void handlePreview()
         }}
       >
-        <TextField value={token()} onChange={handleTokenChange} disabled={applying()}>
+        <TextField
+          value={userName()}
+          onChange={handleUserNameChange}
+          disabled={applying()}
+          validationState={userNameTooLong() ? 'invalid' : 'valid'}
+        >
           <TextField.Label class="block text-sm font-semibold text-text">
-            {COPY.tokenLabel}
+            {COPY.userNameLabel}
           </TextField.Label>
           <TextField.Input
-            type="password"
+            type="text"
             autocomplete="off"
+            autocapitalize="none"
             required
             spellcheck={false}
-            placeholder={COPY.tokenPlaceholder}
+            placeholder={COPY.userNamePlaceholder}
             class="mt-2 w-full rounded border border-border-strong bg-surface px-3 py-2 font-sans text-text placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
           />
           <TextField.Description class="mt-2 text-xs text-text-subtle">
-            {COPY.tokenDescription}
+            {COPY.userNameDescription}
           </TextField.Description>
+          <TextField.ErrorMessage class="mt-1 block text-sm text-danger">
+            {COPY.userNameTooLong}
+          </TextField.ErrorMessage>
         </TextField>
-        <a
-          href={CHUNIREC_API_DOCUMENTATION_URL}
-          target="_blank"
-          rel="noreferrer"
-          class="mt-3 inline-flex items-center gap-1 text-sm text-action-primary underline underline-offset-2"
-        >
-          {COPY.tokenDocumentation}
-          <ExternalLink aria-hidden="true" class="h-4 w-4" />
-        </a>
         <AppButton
           type="submit"
           class="mt-4"
-          disabled={!token().trim() || previewing() || applying()}
+          disabled={!canSubmitUserName() || previewing() || applying()}
           aria-busy={previewing()}
           leftIcon={previewing() ? <Loading size="inline" ariaHidden /> : undefined}
         >

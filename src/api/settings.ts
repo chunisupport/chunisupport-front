@@ -184,16 +184,16 @@ export const importUserDataTransfer = async (file: Blob): Promise<DataTransferIm
 /**
  * chunirec APIから取得した日時補正の対象を確認する。
  *
- * @param token - chunirec APIアクセストークン。保存せずリクエストにだけ使用する。
+ * @param userName - chunirecのユーザー名。記録の取得はサーバーが運営者のトークンで行う。
  * @returns 初回同期日時と変更前後の一覧。
  */
 export const previewChunirecDateCorrection = async (
-  token: string
+  userName: string
 ): Promise<ChunirecDateCorrectionPreviewResponse> => {
   const response = await fetchWithAuth(`${CHUNIREC_DATE_CORRECTION_API_PATH}/preview`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token }),
+    body: JSON.stringify({ user_name: userName }),
   })
 
   return response.json()
@@ -202,18 +202,18 @@ export const previewChunirecDateCorrection = async (
 /**
  * 確認済みのchunirec日時補正を確定する。
  *
- * @param token - プレビュー時と同じchunirec APIアクセストークン。
+ * @param userName - プレビュー時と同じchunirecのユーザー名。
  * @param previewId - プレビューAPIが発行した一時識別子。
  * @returns 更新件数。
  */
 export const applyChunirecDateCorrection = async (
-  token: string,
+  userName: string,
   previewId: string
 ): Promise<ChunirecDateCorrectionApplyResponse> => {
   const response = await fetchWithAuth(`${CHUNIREC_DATE_CORRECTION_API_PATH}/apply`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ token, preview_id: previewId }),
+    body: JSON.stringify({ user_name: userName, preview_id: previewId }),
   })
 
   return response.json()

@@ -162,7 +162,7 @@ test('データエクスポートはPOSTして添付ファイル名とBlobを返
   assert.equal(await result.blob.text(), exportedJson)
 })
 
-test('chunirec日時補正のプレビューと確定はトークンとプレビューIDを送信する', async () => {
+test('chunirec日時補正のプレビューと確定はユーザー名とプレビューIDを送信する', async () => {
   // Given: 補正対象と確定結果を返すAPI呼び出し記録。
   const previewResponse = {
     initial_sync_at: '2026-01-02T03:04:05Z',
@@ -188,8 +188,8 @@ test('chunirec日時補正のプレビューと確定はトークンとプレビ
 
   // When: プレビューを確認して同じ内容を確定する。
   const { applyChunirecDateCorrection, previewChunirecDateCorrection } = await loadSettingsApi()
-  const preview = await previewChunirecDateCorrection('chunirec-token')
-  const result = await applyChunirecDateCorrection('chunirec-token', preview.preview_id)
+  const preview = await previewChunirecDateCorrection('chunirec-user')
+  const result = await applyChunirecDateCorrection('chunirec-user', preview.preview_id)
 
   // Then: APIのパスと本文を保ったまま結果を返す。
   assert.deepEqual(preview, previewResponse)
@@ -204,12 +204,12 @@ test('chunirec日時補正のプレビューと確定はトークンとプレビ
       {
         url: 'http://localhost:3000/internal/me/chunirec-date-correction/preview',
         method: 'POST',
-        body: JSON.stringify({ token: 'chunirec-token' }),
+        body: JSON.stringify({ user_name: 'chunirec-user' }),
       },
       {
         url: 'http://localhost:3000/internal/me/chunirec-date-correction/apply',
         method: 'POST',
-        body: JSON.stringify({ token: 'chunirec-token', preview_id: 'preview-1' }),
+        body: JSON.stringify({ user_name: 'chunirec-user', preview_id: 'preview-1' }),
       },
     ]
   )

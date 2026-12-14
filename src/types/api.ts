@@ -240,6 +240,9 @@ export type ErrorCode =
   | 'data_transfer_invalid_data'
   | 'data_transfer_unresolved_reference'
   | 'data_transfer_destination_not_empty'
+  // chunirec日時補正
+  | 'chunirec_user_protected'
+  | 'chunirec_user_not_found'
   // 楽曲・譜面
   | 'song_not_found'
   | 'chart_not_found'
@@ -368,6 +371,10 @@ export const errorMessages: Record<ErrorCode, string> = {
   data_transfer_invalid_data: '移行ファイル内のデータが不正です',
   data_transfer_unresolved_reference: '移行先で参照できないデータが含まれています',
   data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
+  chunirec_user_protected:
+    'chunirecで非公開に設定されています。chunirecで一時的に公開に変更してから再度お試しください',
+  chunirec_user_not_found:
+    'chunirecにこのユーザー名のユーザーが見つかりません。ユーザー名を確認してください',
   song_not_found: '楽曲が見つかりません',
   chart_not_found: '譜面が見つかりません',
   ultima_already_exists: 'この楽曲にはすでにULTIMA譜面があります',
