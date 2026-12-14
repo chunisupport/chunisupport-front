@@ -57,25 +57,41 @@ export const sanitizeRangeInput = (value: string, allowedInput: RegExp): string 
     .join('')
 
 /**
+ * 非負整数の入力途中文字列だけを受け入れる。
+ * 全角数字は半角へ変換して受け入れる。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた入力値。数字以外を含む場合は null。
+ */
+export const normalizeNonNegativeIntegerInput = (value: string): string | null => {
+  const halfWidthValue = value.normalize('NFKC')
+  return INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
  * 譜面定数入力を、入力途中の小数を保ったまま有効範囲へ収める。
+ * 全角数字・全角ピリオドは半角へ変換して受け入れる。
  *
  * @param value - 入力欄から受け取った文字列。
  * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
  */
 export const normalizeChartConstRangeInput = (value: string): string | null => {
-  if (!DECIMAL_RANGE_INPUT_PATTERN.test(value)) return null
-  return clampNumericInput(value, CHART_CONST_MIN, CHART_CONST_MAX, formatChartConst)
+  const halfWidthValue = value.normalize('NFKC')
+  if (!DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, CHART_CONST_MIN, CHART_CONST_MAX, formatChartConst)
 }
 
 /**
  * スコア入力を、整数だけ許可して有効なスコア範囲へ収める。
+ * 全角数字は半角へ変換して受け入れる。
  *
  * @param value - 入力欄から受け取った文字列。
  * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
  */
 export const normalizeScoreRangeInput = (value: string): string | null => {
-  if (!INTEGER_RANGE_INPUT_PATTERN.test(value)) return null
-  return clampNumericInput(value, SCORE_MIN, MAX_SCORE)
+  const halfWidthValue = value.normalize('NFKC')
+  if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, SCORE_MIN, MAX_SCORE)
 }
 
 /**

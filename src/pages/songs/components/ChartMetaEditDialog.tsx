@@ -5,11 +5,16 @@ import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import { DifficultyBadge } from '../../../components/common/DifficultyBadge'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import { SONG_EDIT_INPUT_LIMITS } from '../../../constants/songMaster'
 import type { PlayerDataDifficulty, SongDTO, UpdateChartRequestDTO } from '../../../types/api'
-import { normalizeChartConstRangeInput } from '../../../utils/rangeInput'
+import {
+  normalizeChartConstRangeInput,
+  normalizeNonNegativeIntegerInput,
+} from '../../../utils/rangeInput'
 import {
   SONG_EDIT_COPY,
+  SONG_EDIT_LABEL_CLASS,
   SONG_EDIT_NUMBER_INPUT_CLASS,
   SONG_EDIT_TEXT_INPUT_CLASS,
 } from '../songEditConstants'
@@ -18,7 +23,6 @@ import {
   type ChartMetaEditDraft,
   canMarkChartConstUnknown,
   hasNotesDesigner,
-  normalizeNonNegativeIntegerInput,
   parseChartMetaDrafts,
 } from '../utils/songMetaEdit'
 import SongEditSaveButton from './SongEditSaveButton'
@@ -126,41 +130,33 @@ const ChartMetaEditDialog: Component<Props> = (props) => {
                   <DifficultyBadge difficulty={draft().difficulty} />
 
                   <div class="grid grid-cols-2 gap-3">
-                    <TextField>
-                      <TextField.Label class="mb-1 block text-sm text-text-muted">
-                        {SONG_EDIT_COPY.constLabel}
-                      </TextField.Label>
-                      <TextField.Input
-                        value={draft().const}
-                        inputMode="decimal"
-                        class={SONG_EDIT_NUMBER_INPUT_CLASS}
-                        onInput={(event) => {
-                          const next = normalizeChartConstRangeInput(event.currentTarget.value)
-                          if (next === null) return
-                          setDrafts((current) =>
-                            patchChartDraft(current, draft().difficulty, { const: next })
-                          )
-                        }}
-                      />
-                    </TextField>
+                    <NormalizedTextField
+                      label={SONG_EDIT_COPY.constLabel}
+                      labelClass={SONG_EDIT_LABEL_CLASS}
+                      value={draft().const}
+                      inputMode="decimal"
+                      inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+                      normalizeInput={normalizeChartConstRangeInput}
+                      onChange={(next) =>
+                        setDrafts((current) =>
+                          patchChartDraft(current, draft().difficulty, { const: next })
+                        )
+                      }
+                    />
 
-                    <TextField>
-                      <TextField.Label class="mb-1 block text-sm text-text-muted">
-                        {SONG_EDIT_COPY.notesLabel}
-                      </TextField.Label>
-                      <TextField.Input
-                        value={draft().notes}
-                        inputMode="numeric"
-                        class={SONG_EDIT_NUMBER_INPUT_CLASS}
-                        onInput={(event) => {
-                          const next = normalizeNonNegativeIntegerInput(event.currentTarget.value)
-                          if (next === null) return
-                          setDrafts((current) =>
-                            patchChartDraft(current, draft().difficulty, { notes: next })
-                          )
-                        }}
-                      />
-                    </TextField>
+                    <NormalizedTextField
+                      label={SONG_EDIT_COPY.notesLabel}
+                      labelClass={SONG_EDIT_LABEL_CLASS}
+                      value={draft().notes}
+                      inputMode="numeric"
+                      inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+                      normalizeInput={normalizeNonNegativeIntegerInput}
+                      onChange={(next) =>
+                        setDrafts((current) =>
+                          patchChartDraft(current, draft().difficulty, { notes: next })
+                        )
+                      }
+                    />
                   </div>
 
                   <CheckboxField
@@ -178,7 +174,7 @@ const ChartMetaEditDialog: Component<Props> = (props) => {
 
                   <Show when={hasNotesDesigner(draft().difficulty)}>
                     <TextField>
-                      <TextField.Label class="mb-1 block text-sm text-text-muted">
+                      <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
                         {SONG_EDIT_COPY.notesDesignerLabel}
                       </TextField.Label>
                       <TextField.Input

@@ -1,4 +1,5 @@
 import { toDateInputValue } from '../../../utils/dateOnly'
+import { toInputValue } from '../../../utils/rangeInput'
 import { toOptionalNumberInput, toOptionalTextInput } from './songDraftCommon'
 
 /**
@@ -36,9 +37,9 @@ export const toSongMetaBpmDraftValue = (value: string): number | null =>
  * 0 は未入力と区別し、そのまま表示する。
  *
  * @param value ドラフトの BPM。未入力は null
- * @returns 入力欄へ渡す数値。未入力なら空文字
+ * @returns 入力欄へ渡す文字列。未入力なら空文字
  */
-export const toSongMetaBpmInputValue = (value: number | null): number | '' => value ?? ''
+export const toSongMetaBpmInputValue = (value: number | null): string => toInputValue(value)
 
 /**
  * 配信日のドラフト値を date 入力欄の表示値へ変換する。
