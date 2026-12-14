@@ -32,10 +32,21 @@ export const CHART_LEVEL_FILTER_OPTIONS: readonly ChartLevelLabel[] = [
   '16',
 ]
 
+/** 表示レベルに「+」が付く最小の整数レベル。Lv.1〜6 には「+」がない。 */
+const MIN_PLUS_CHART_LEVEL = 7
+
+/**
+ * 譜面定数を表示レベルへ変換する。
+ *
+ * @param chartConst - 変換する譜面定数。
+ * @returns 7以上は小数第1位が.5以上なら「+」付き、7未満は整数部だけの表示レベル。
+ */
 export const toChartLevelLabel = (chartConst: number): ChartLevelLabel => {
   const integerPart = Math.floor(chartConst)
   const decimalPart = Math.round((chartConst - integerPart) * 10)
-  return decimalPart >= 5 ? `${integerPart}+` : `${integerPart}`
+  return integerPart >= MIN_PLUS_CHART_LEVEL && decimalPart >= 5
+    ? `${integerPart}+`
+    : `${integerPart}`
 }
 
 export const getChartLevelSortKey = (label: ChartLevelLabel): number => {
@@ -51,13 +62,13 @@ export const isLowChartLevel = (label: ChartLevelLabel): boolean =>
  * 表示レベルを対応する譜面定数範囲へ変換する。
  *
  * @param label - `14`、`14+`などの表示レベル。
- * @returns 指定レベルに含まれる譜面定数の最小値と最大値。
+ * @returns 指定レベルに含まれる譜面定数の最小値と最大値。「+」のない7未満のレベルは小数9までを含む。
  */
 export const getChartLevelConstRange = (label: ChartLevelLabel): NumericRangeFilter => {
   const isPlus = label.endsWith('+')
   const base = Number.parseInt(isPlus ? label.slice(0, -1) : label, 10)
   const min = isPlus ? base + 0.5 : base
-  const max = isPlus ? base + 0.9 : base + 0.4
+  const max = isPlus || base < MIN_PLUS_CHART_LEVEL ? base + 0.9 : base + 0.4
 
   return {
     min: Math.max(CHART_CONST_MIN, min),
@@ -69,12 +80,10 @@ export const getChartLevelConstRange = (label: ChartLevelLabel): NumericRangeFil
  * 譜面定数を範囲フィルターの選択レベルへ変換する。
  *
  * @param chartConst - 変換する譜面定数。
- * @returns 6以下をプラスなしでまとめた表示レベル。
+ * @returns 譜面定数を選択可能な範囲に収めた表示レベル。
  */
-export const toChartLevelFilterLabel = (chartConst: number): ChartLevelLabel => {
-  const normalized = Math.max(CHART_CONST_MIN, Math.min(chartConst, CHART_CONST_MAX))
-  return normalized <= 6.9 ? `${Math.floor(normalized)}` : toChartLevelLabel(normalized)
-}
+export const toChartLevelFilterLabel = (chartConst: number): ChartLevelLabel =>
+  toChartLevelLabel(Math.max(CHART_CONST_MIN, Math.min(chartConst, CHART_CONST_MAX)))
 
 /**
  * 範囲フィルターの表示レベルを譜面定数の端点へ変換する。
@@ -86,12 +95,7 @@ export const toChartLevelFilterLabel = (chartConst: number): ChartLevelLabel => 
 export const getChartLevelFilterBoundary = (
   label: ChartLevelLabel,
   endpoint: 'min' | 'max'
-): number => {
-  const base = Number.parseInt(label, 10)
-  if (base <= 6) return endpoint === 'min' ? base : base + 0.9
-  const range = getChartLevelConstRange(label)
-  return range[endpoint]
-}
+): number => getChartLevelConstRange(label)[endpoint]
 
 /**
  * 譜面定数範囲の両端が、レベル指定で選べる境界と一致するか判定する。
