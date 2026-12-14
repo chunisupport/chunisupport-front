@@ -10,6 +10,12 @@ export const MANAGEMENT_INPUT_CLASS = 'w-full rounded border border-border-stron
 /** 楽曲管理画面の自由入力テキスト欄のクラス */
 export const MANAGEMENT_TEXT_INPUT_CLASS = `${MANAGEMENT_INPUT_CLASS} font-sans`
 
+/** 楽曲管理画面の入力欄を包む TextField の既定クラス */
+export const MANAGEMENT_FIELD_CLASS = 'text-sm'
+
+/** 楽曲管理画面の入力欄ラベルのクラス */
+export const MANAGEMENT_LABEL_CLASS = 'mb-1 block text-text-muted'
+
 /** 楽曲管理画面の読み取り専用入力欄のクラス */
 export const MANAGEMENT_READONLY_INPUT_CLASS =
   'w-full rounded border border-border-strong bg-surface-hover px-3 py-2 text-text-muted'
@@ -53,8 +59,8 @@ type ManagementCheckboxProps = {
  * @returns Kobalte TextField を利用した入力欄
  */
 export const ManagementTextField: Component<ManagementTextFieldProps> = (props) => (
-  <TextField class={props.class ?? 'text-sm'} disabled={props.disabled}>
-    <TextField.Label class="mb-1 block text-text-muted">{props.label}</TextField.Label>
+  <TextField class={props.class ?? MANAGEMENT_FIELD_CLASS} disabled={props.disabled}>
+    <TextField.Label class={MANAGEMENT_LABEL_CLASS}>{props.label}</TextField.Label>
     <TextField.Input
       type={props.type ?? 'text'}
       value={props.value}

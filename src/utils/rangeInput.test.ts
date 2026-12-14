@@ -79,6 +79,17 @@ test('normalizeChartConstRangeInput は小数入力を保持し譜面定数範�
   assert.equal(normalizeChartConstRangeInput('abc'), null)
 })
 
+test('normalizeChartConstRangeInput は全角数字と全角ピリオドを半角へ変換して受け入れること', () => {
+  // Given
+  const fullWidth = '１３．５'
+
+  // When
+  const result = normalizeChartConstRangeInput(fullWidth)
+
+  // Then
+  assert.equal(result, '13.5')
+})
+
 test('normalizeScoreRangeInput は整数だけを許可しスコア範囲へ収めること', () => {
   // Given, When & Then
   assert.equal(normalizeScoreRangeInput(''), '')

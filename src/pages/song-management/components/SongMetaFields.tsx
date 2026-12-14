@@ -15,7 +15,9 @@ import {
 } from '../utils/songMetaInput'
 import {
   GenreSelectField,
+  MANAGEMENT_FIELD_CLASS,
   MANAGEMENT_INPUT_CLASS,
+  MANAGEMENT_LABEL_CLASS,
   MANAGEMENT_TEXT_INPUT_CLASS,
   ManagementCheckbox,
   ManagementTextField,
@@ -272,9 +274,9 @@ const SongMetaIdentityFields = (props: SongMetaFieldsViewProps) => {
  */
 const SongMetaBpmInput = (props: Pick<SongMetaFieldsViewProps, 'bpm' | 'onBpmChange'>) => (
   <NormalizedTextField
-    class="text-sm"
+    class={MANAGEMENT_FIELD_CLASS}
     label={FIELD.bpm}
-    labelClass="mb-1 block text-text-muted"
+    labelClass={MANAGEMENT_LABEL_CLASS}
     value={toSongMetaBpmInputValue(props.bpm)}
     inputMode="numeric"
     inputClass={MANAGEMENT_INPUT_CLASS}

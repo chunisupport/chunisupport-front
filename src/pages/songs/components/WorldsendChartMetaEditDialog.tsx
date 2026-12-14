@@ -114,7 +114,7 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
       <form class="mt-5 flex min-h-0 flex-col" onSubmit={handleSubmit}>
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto">
           <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
+            <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
               {SONG_EDIT_COPY.attributeLabel}
             </TextField.Label>
             <TextField.Input
@@ -145,7 +145,7 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
           />
 
           <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
+            <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
               {SONG_EDIT_COPY.notesDesignerLabel}
             </TextField.Label>
             <TextField.Input
