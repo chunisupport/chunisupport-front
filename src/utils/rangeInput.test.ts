@@ -120,6 +120,18 @@ test('normalizeSignedDecimalInput は全角の数字・マイナスと小数点�
   assert.equal(normalizeSignedDecimalInput('-1,5'), '-1.5')
 })
 
+test('normalizeSignedDecimalInput は IME で入力した長音符・数学用マイナス・句点を半角へ揃えること', () => {
+  // Given, When & Then
+  assert.equal(normalizeSignedDecimalInput('ー１。５'), '-1.5')
+  assert.equal(normalizeSignedDecimalInput('−2'), '-2')
+})
+
+test('normalizeNonNegativeDecimalInput は IME で入力した句点を小数点として受け入れ、マイナスは拒否すること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput('１３。５'), '13.5')
+  assert.equal(normalizeNonNegativeDecimalInput('ー5'), null)
+})
+
 test('normalizeSignedDecimalInput は数字以外や符号の位置が不正な入力を拒否すること', () => {
   // Given
   const invalidInputs = ['12a', '1e3', '1-', '--1', '+1', '1.2.3', ' 12']
