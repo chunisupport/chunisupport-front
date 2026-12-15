@@ -2,6 +2,7 @@ import { TextField } from '@kobalte/core/text-field'
 import ArrowRight from 'lucide-solid/icons/arrow-right'
 import CalendarClock from 'lucide-solid/icons/calendar-clock'
 import CircleCheck from 'lucide-solid/icons/circle-check'
+import ExternalLink from 'lucide-solid/icons/external-link'
 import Search from 'lucide-solid/icons/search'
 import type { Component } from 'solid-js'
 import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js'
@@ -15,14 +16,16 @@ import {
 } from '../../components/common/record/RecordBadges'
 import { WORLDSEND_SCORE_LABEL, WORLDSEND_SHORT_LABEL } from '../../constants/chart'
 import { normalizePlayerDataDifficulty } from '../../constants/difficulty'
+import { EXTERNAL_LINK_NEW_TAB_DESCRIPTION } from '../../constants/externalLink'
 import type {
   ChunirecDateCorrectionChange,
   ChunirecDateCorrectionPreviewResponse,
 } from '../../types/api'
 import { formatJstDate } from '../../utils/jstDateTime'
 import {
+  CHUNIREC_API_DOCUMENTATION_URL,
   CHUNIREC_DATE_CORRECTION_LIST_VIRTUAL,
-  CHUNIREC_USER_NAME_MAX_LENGTH,
+  CHUNIREC_TOKEN_MAX_LENGTH,
   CHUNIREC_DATE_CORRECTION_COPY as COPY,
 } from './ChunirecDateCorrectionSettings.constants'
 import {
@@ -248,15 +251,15 @@ type ChunirecDateCorrectionSettingsSectionProps = {
 }
 
 /**
- * 設定画面でchunirecのユーザー名を入力し、確認ダイアログ上で更新日時を補正するセクション。
+ * 設定画面でchunirec APIアクセストークンを入力し、確認ダイアログ上で更新日時を補正するセクション。
  *
  * @param props - プレイヤーデータ有無と補正後にデータを更新する処理。
- * @returns ユーザー名入力フォームと確認ダイアログを含む設定セクション。
+ * @returns トークン入力フォームと確認ダイアログを含む設定セクション。
  */
 export const ChunirecDateCorrectionSettingsSection: Component<
   ChunirecDateCorrectionSettingsSectionProps
 > = (props) => {
-  const [userName, setUserName] = createSignal('')
+  const [token, setToken] = createSignal('')
   const [preview, setPreview] = createSignal<ChunirecDateCorrectionPreviewResponse>()
   const [previewing, setPreviewing] = createSignal(false)
   const [applying, setApplying] = createSignal(false)
@@ -265,12 +268,11 @@ export const ChunirecDateCorrectionSettingsSection: Component<
   const [success, setSuccess] = createSignal('')
   let previewRequestId = 0
 
-  /** APIへ送る前後の空白を除いたユーザー名。 */
-  const trimmedUserName = () => userName().trim()
+  /** APIへ送る前後の空白を除いたトークン。 */
+  const trimmedToken = () => token().trim()
   /** APIと同じくコードポイント数で上限を超えたかを判定する。 */
-  const userNameTooLong = () => [...trimmedUserName()].length > CHUNIREC_USER_NAME_MAX_LENGTH
-  const canSubmitUserName = () =>
-    props.hasUserData && trimmedUserName() !== '' && !userNameTooLong()
+  const tokenTooLong = () => [...trimmedToken()].length > CHUNIREC_TOKEN_MAX_LENGTH
+  const canSubmitToken = () => props.hasUserData && trimmedToken() !== '' && !tokenTooLong()
   const previewChangeCount = () => preview()?.changes.length ?? 0
   /** 確認ダイアログの見出し補足に表示する件数・メタ情報の要約。 */
   const previewSummary = () => {
@@ -292,13 +294,13 @@ export const ChunirecDateCorrectionSettingsSection: Component<
   }
 
   /**
-   * 入力されたユーザー名でchunirecの記録と照合し、補正対象を取得して確認ダイアログを開く。
+   * 入力されたトークンで取得したchunirecの記録と照合し、補正対象を取得して確認ダイアログを開く。
    *
    * @returns 照合完了後に解決されるPromise。
    */
   const handlePreview = async (): Promise<void> => {
-    const requestUserName = trimmedUserName()
-    if (!canSubmitUserName() || previewing() || applying()) return
+    const requestToken = trimmedToken()
+    if (!canSubmitToken() || previewing() || applying()) return
     const requestId = ++previewRequestId
     setPreviewError('')
     setApplyError('')
@@ -306,7 +308,7 @@ export const ChunirecDateCorrectionSettingsSection: Component<
     setPreview(undefined)
     setPreviewing(true)
     try {
-      const result = await previewChunirecDateCorrection(requestUserName)
+      const result = await previewChunirecDateCorrection(requestToken)
       if (requestId === previewRequestId) setPreview(result)
     } catch (cause) {
       if (requestId === previewRequestId) {
@@ -318,14 +320,14 @@ export const ChunirecDateCorrectionSettingsSection: Component<
   }
 
   /**
-   * ユーザー名の変更を反映し、以前の照合結果とメッセージを破棄する。
+   * トークンの変更を反映し、以前の照合結果とメッセージを破棄する。
    *
    * @param value - 変更後の入力文字列。
    * @returns なし。
    */
-  const handleUserNameChange = (value: string): void => {
+  const handleTokenChange = (value: string): void => {
     previewRequestId += 1
-    setUserName(value)
+    setToken(value)
     setPreview(undefined)
     setPreviewing(false)
     setPreviewError('')
@@ -340,14 +342,14 @@ export const ChunirecDateCorrectionSettingsSection: Component<
    */
   const handleApply = async (): Promise<void> => {
     const currentPreview = preview()
-    if (!currentPreview || !canSubmitUserName() || previewing() || applying()) return
+    if (!currentPreview || !canSubmitToken() || previewing() || applying()) return
     setApplyError('')
     setApplying(true)
     try {
-      const result = await applyChunirecDateCorrection(trimmedUserName(), currentPreview.preview_id)
+      const result = await applyChunirecDateCorrection(trimmedToken(), currentPreview.preview_id)
       await props.onApplied().catch(() => undefined)
       setSuccess(COPY.success(result.updated))
-      setUserName('')
+      setToken('')
       setPreview(undefined)
     } catch (cause) {
       if (isStaleChunirecDatePreviewError(cause)) {
@@ -381,29 +383,29 @@ export const ChunirecDateCorrectionSettingsSection: Component<
         }}
       >
         <TextField
-          value={userName()}
-          onChange={handleUserNameChange}
+          value={token()}
+          onChange={handleTokenChange}
           disabled={!props.hasUserData || applying()}
-          validationState={userNameTooLong() ? 'invalid' : 'valid'}
+          validationState={tokenTooLong() ? 'invalid' : 'valid'}
         >
           <TextField.Label class="block text-sm font-medium text-text">
-            {COPY.userNameLabel}
+            {COPY.tokenLabel}
           </TextField.Label>
           <div class="mt-1.5 flex flex-col gap-2 sm:flex-row">
             <TextField.Input
-              type="text"
+              type="password"
               autocomplete="off"
               autocapitalize="none"
               required
               spellcheck={false}
-              placeholder={COPY.userNamePlaceholder}
+              placeholder={COPY.tokenPlaceholder}
               class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 font-sans text-sm text-text placeholder:text-text-placeholder transition focus:border-action-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60"
             />
             <AppButton
               type="submit"
               variant="primary"
               class="shrink-0"
-              disabled={!canSubmitUserName() || previewing() || applying()}
+              disabled={!canSubmitToken() || previewing() || applying()}
               aria-busy={previewing()}
               leftIcon={
                 previewing() ? (
@@ -417,12 +419,22 @@ export const ChunirecDateCorrectionSettingsSection: Component<
             </AppButton>
           </div>
           <TextField.Description class="mt-1.5 block text-xs text-text-subtle">
-            {props.hasUserData ? COPY.userNameDescription : COPY.noPlayerData}
+            {props.hasUserData ? COPY.tokenDescription : COPY.noPlayerData}
           </TextField.Description>
           <TextField.ErrorMessage class="mt-1 block text-sm text-danger">
-            {COPY.userNameTooLong}
+            {COPY.tokenTooLong}
           </TextField.ErrorMessage>
         </TextField>
+        <a
+          href={CHUNIREC_API_DOCUMENTATION_URL}
+          target="_blank"
+          rel="noreferrer"
+          class="mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-action-primary underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+        >
+          {COPY.tokenDocumentation}
+          <ExternalLink class="size-4" aria-hidden="true" />
+          <span class="sr-only">{EXTERNAL_LINK_NEW_TAB_DESCRIPTION}</span>
+        </a>
       </form>
 
       <p class="mt-3 text-sm text-danger empty:hidden" role="alert">

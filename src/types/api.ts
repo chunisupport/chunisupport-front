@@ -241,8 +241,6 @@ export type ErrorCode =
   | 'data_transfer_unresolved_reference'
   | 'data_transfer_destination_not_empty'
   // chunirec日時補正
-  | 'chunirec_user_protected'
-  | 'chunirec_user_not_found'
   | 'chunirec_score_higher'
   // 楽曲・譜面
   | 'song_not_found'
@@ -372,12 +370,8 @@ export const errorMessages: Record<ErrorCode, string> = {
   data_transfer_invalid_data: '移行ファイル内のデータが不正です',
   data_transfer_unresolved_reference: '移行先で参照できないデータが含まれています',
   data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
-  chunirec_user_protected:
-    'chunirecのプロフィールが非公開に設定されています。公開に変更してから再度お試しください',
-  chunirec_user_not_found:
-    '指定されたユーザー名がchunirecで見つかりませんでした。入力内容を確認してください',
   chunirec_score_higher:
-    'chunirecにChuniSupportの自己ベストを上回る記録があります。ChuniSupportに最新のスコアを同期してから再度お試しください。解消しない場合はユーザー名を確認してください',
+    'chunirecにChuniSupportの自己ベストを上回る記録があります。ChuniSupportに最新のスコアを同期してから再度お試しください。解消しない場合は、入力したトークンが自分のchunirecアカウントのものか確認してください',
   song_not_found: '楽曲が見つかりません',
   chart_not_found: '譜面が見つかりません',
   ultima_already_exists: 'この楽曲にはすでにULTIMA譜面があります',
