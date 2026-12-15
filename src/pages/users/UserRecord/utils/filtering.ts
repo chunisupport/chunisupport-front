@@ -5,7 +5,6 @@ import { createLockedSongKey } from '../../../../usecases/overpower/lockedSongsB
 import { getComboLampFilterValue } from '../../../../utils/comboLampFilter'
 import { isDateInRange } from '../../../../utils/dateFilter'
 import { matchesRecordVersionFilter } from '../../../../utils/filterSelection'
-import { buildDefaultFilter } from '../../../../utils/recordFilterDefaults'
 import type { PlayerRecordWithSongMeta } from '../../../../utils/recordMerger'
 import {
   createSearchTextMatcher,
@@ -17,9 +16,6 @@ import { toRatingHundredths } from '../../../../utils/singleRating'
 import { isTheoreticalOverPowerTargetDifficulty } from '../../../../utils/theoreticalOverPowerTarget'
 import { matchesTopPercentRange } from '../../utils/topPercentFilter'
 import { hasJusticeCountFilter, hasOverPowerFilter, hasRatingFilter } from './filterDialog'
-
-/** フィルターのデフォルト値を取得する */
-export const getDefaultFilter = buildDefaultFilter
 
 export type RecordTitleMatcher = (record: PlayerRecordWithSongMeta) => boolean
 

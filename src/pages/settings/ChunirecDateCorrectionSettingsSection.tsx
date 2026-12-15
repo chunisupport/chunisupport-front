@@ -1,12 +1,27 @@
 import { TextField } from '@kobalte/core/text-field'
+import ArrowRight from 'lucide-solid/icons/arrow-right'
+import CalendarClock from 'lucide-solid/icons/calendar-clock'
+import CircleCheck from 'lucide-solid/icons/circle-check'
+import Search from 'lucide-solid/icons/search'
 import type { Component } from 'solid-js'
-import { createSignal, For, Show } from 'solid-js'
+import { createMemo, createSignal, For, onCleanup, onMount, Show } from 'solid-js'
 import { applyChunirecDateCorrection, previewChunirecDateCorrection } from '../../api/settings'
 import { Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
-import type { ChunirecDateCorrectionPreviewResponse } from '../../types/api'
-import { formatJstDateTime } from '../../utils/jstDateTime'
+import { AppDialog } from '../../components/common/AppDialog'
 import {
+  RECORD_COMPACT_BADGE_CLASS,
+  RecordDifficultyBadge,
+} from '../../components/common/record/RecordBadges'
+import { WORLDSEND_SCORE_LABEL, WORLDSEND_SHORT_LABEL } from '../../constants/chart'
+import { normalizePlayerDataDifficulty } from '../../constants/difficulty'
+import type {
+  ChunirecDateCorrectionChange,
+  ChunirecDateCorrectionPreviewResponse,
+} from '../../types/api'
+import { formatJstDate } from '../../utils/jstDateTime'
+import {
+  CHUNIREC_DATE_CORRECTION_LIST_VIRTUAL,
   CHUNIREC_USER_NAME_MAX_LENGTH,
   CHUNIREC_DATE_CORRECTION_COPY as COPY,
 } from './ChunirecDateCorrectionSettings.constants'
@@ -14,111 +29,230 @@ import {
   isStaleChunirecDatePreviewError,
   resolveChunirecDateCorrectionErrorMessage,
 } from './chunirecDateCorrectionError'
-import { SETTINGS_SUBSECTION_CLASS, SETTINGS_SUBSECTION_TITLE_CLASS } from './settingsStyles'
+import { SETTINGS_SUBSECTION_TITLE_CLASS } from './settingsStyles'
 
-/** 日時をJST固定の秒単位表記へ変換する。 */
-const formatDateTime = (value: string | null): string => {
-  const formatted = formatJstDateTime(value)
-  return formatted ? `${formatted} ${COPY.dateTimeTimezone}` : '—'
+/**
+ * 日時文字列をJST固定の日付表記へ変換する。
+ *
+ * @param value - ISO 8601形式の日時文字列。未設定の場合はnull。
+ * @returns YYYY/MM/DD形式の日付。変換できない場合はダッシュ。
+ */
+const formatDate = (value: string | null): string => formatJstDate(value) ?? '—'
+
+type CorrectionDifficultyBadgeProps = {
+  /** APIが返した難易度表記 */
+  difficulty: string
+  /** WORLD'S END の属性 */
+  attribute?: string
 }
 
-type PreviewProps = {
+/**
+ * 補正対象1件の難易度を、他画面と揃えた色付きバッジで表示する。
+ *
+ * @param props - APIの難易度表記とWORLD'S END属性。
+ * @returns 難易度バッジと必要に応じた属性チップ。
+ */
+const CorrectionDifficultyBadge: Component<CorrectionDifficultyBadgeProps> = (props) => {
+  const normalizedDifficulty = () => normalizePlayerDataDifficulty(props.difficulty)
+  const isWorldsEnd = () => {
+    const upper = props.difficulty.toUpperCase()
+    return upper === WORLDSEND_SCORE_LABEL || upper === 'WORLDSEND'
+  }
+
+  return (
+    <span class="inline-flex shrink-0 items-center gap-1">
+      <Show
+        when={normalizedDifficulty()}
+        fallback={
+          <Show
+            when={isWorldsEnd()}
+            fallback={
+              <span class="inline-flex h-6 items-center justify-center rounded-lg bg-action-secondary px-1.5 text-xs font-semibold text-text">
+                {props.difficulty}
+              </span>
+            }
+          >
+            <span
+              class={`${RECORD_COMPACT_BADGE_CLASS} bg-[image:var(--cs-color-worldsend-label-bg)] text-xs text-worldsend-label-text text-shadow-badge`}
+            >
+              <span aria-hidden="true">{WORLDSEND_SHORT_LABEL}</span>
+              <span class="sr-only">{WORLDSEND_SCORE_LABEL}</span>
+            </span>
+          </Show>
+        }
+      >
+        {(difficulty) => <RecordDifficultyBadge difficulty={difficulty()} />}
+      </Show>
+      <Show when={props.attribute}>
+        {(attribute) => (
+          <span class="inline-flex h-6 items-center rounded border border-border bg-surface-muted px-1.5 text-xs font-medium text-text-muted">
+            {attribute()}
+          </span>
+        )}
+      </Show>
+    </span>
+  )
+}
+
+/**
+ * 確認ダイアログの見出し補足に表示する件数・初回同期日・日付不明件数の要約を作る。
+ *
+ * @param preview - APIから取得した補正対象の照合結果。
+ * @returns ダイアログヘッダーの補足文言。
+ */
+const formatPreviewSummary = (preview: ChunirecDateCorrectionPreviewResponse): string => {
+  const details: string[] = []
+  if (preview.initial_sync_at) {
+    details.push(`${COPY.initialSyncLabel} ${formatDate(preview.initial_sync_at)}`)
+  }
+  if (preview.unknown_date_count > 0) {
+    details.push(
+      `${COPY.unknownDateLabel} ${preview.unknown_date_count.toLocaleString('ja-JP')}${COPY.countUnit}`
+    )
+  }
+  const countText = `${preview.changes.length.toLocaleString('ja-JP')}${COPY.countUnit}`
+  return details.length > 0 ? `${countText}（${details.join(' / ')}）` : countText
+}
+
+type PreviewListProps = {
+  /** APIから取得した補正対象の照合結果 */
   preview: ChunirecDateCorrectionPreviewResponse
-  applying: boolean
-  onApply: () => void
+}
+
+/**
+ * 確定前に譜面ごとの更新日付を比較できるように仮想スクロール一覧を表示する。
+ * ネイティブの scroll イベントと ResizeObserver で表示範囲を算出し、件数が多くても軽量に描画する。
+ *
+ * @param props - 照合結果。
+ * @returns 補正対象の譜面一覧、または対象なしの案内。
+ */
+const PreviewList: Component<PreviewListProps> = (props) => {
+  const { rowHeight, overscan, initialViewportHeight } = CHUNIREC_DATE_CORRECTION_LIST_VIRTUAL
+  const [scrollTop, setScrollTop] = createSignal(0)
+  const [viewportHeight, setViewportHeight] = createSignal<number>(initialViewportHeight)
+  let scrollContainer: HTMLDivElement | undefined
+
+  onMount(() => {
+    const element = scrollContainer
+    if (!element) return
+
+    const syncViewportHeight = (): void => {
+      if (element.clientHeight > 0) {
+        setViewportHeight(element.clientHeight)
+      }
+    }
+
+    syncViewportHeight()
+    const frameId = requestAnimationFrame(syncViewportHeight)
+    const observer =
+      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncViewportHeight) : undefined
+    observer?.observe(element)
+
+    onCleanup(() => {
+      cancelAnimationFrame(frameId)
+      observer?.disconnect()
+    })
+  })
+
+  const visibleRows = createMemo(() => {
+    const items = props.preview.changes
+    const startIndex = Math.max(0, Math.floor(scrollTop() / rowHeight) - overscan)
+    const endIndex = Math.min(
+      items.length,
+      Math.ceil((scrollTop() + viewportHeight()) / rowHeight) + overscan
+    )
+    const rows: { change: ChunirecDateCorrectionChange; index: number }[] = []
+    for (let index = startIndex; index < endIndex; index += 1) {
+      const change = items[index]
+      if (change) rows.push({ change, index })
+    }
+    return rows
+  })
+
+  return (
+    <Show
+      when={props.preview.changes.length > 0}
+      fallback={<p class="py-4 text-sm text-text-muted">{COPY.emptyPreview}</p>}
+    >
+      <div
+        ref={(element) => {
+          scrollContainer = element
+        }}
+        onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
+        class="mt-3 min-h-0 flex-1 basis-0 overflow-y-auto rounded-lg border border-border bg-surface"
+      >
+        <ul
+          class="relative bg-surface"
+          style={{ height: `${props.preview.changes.length * rowHeight}px` }}
+        >
+          <For each={visibleRows()}>
+            {(row) => (
+              <li
+                aria-setsize={props.preview.changes.length}
+                aria-posinset={row.index + 1}
+                class="absolute top-0 left-0 flex w-full items-center gap-2.5 px-3 text-sm text-text"
+                classList={{
+                  'border-b border-border': row.index < props.preview.changes.length - 1,
+                }}
+                style={{
+                  height: `${rowHeight}px`,
+                  transform: `translateY(${row.index * rowHeight}px)`,
+                }}
+              >
+                <CorrectionDifficultyBadge
+                  difficulty={row.change.difficulty}
+                  attribute={row.change.attribute}
+                />
+                <div class="min-w-0 flex-1">
+                  <div
+                    class="truncate font-sans font-semibold leading-snug text-text"
+                    title={row.change.title}
+                  >
+                    {row.change.title}
+                  </div>
+                  <div class="mt-0.5 flex items-center justify-between gap-2 text-xs tabular-nums">
+                    <span class="font-jost text-text-muted">
+                      <span class="sr-only">{COPY.scoreLabel}</span>
+                      {row.change.score.toLocaleString('ja-JP')}
+                    </span>
+                    <span class="inline-flex shrink-0 items-center gap-1.5 font-sans">
+                      <span class="whitespace-nowrap text-text-subtle">
+                        <span class="sr-only">{COPY.beforeLabel}</span>
+                        {formatDate(row.change.before)}
+                      </span>
+                      <span class="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-text">
+                        <ArrowRight
+                          class="size-3.5 shrink-0 text-action-primary"
+                          aria-hidden="true"
+                        />
+                        <span class="sr-only">{COPY.afterLabel}</span>
+                        {formatDate(row.change.after)}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+              </li>
+            )}
+          </For>
+        </ul>
+      </div>
+    </Show>
+  )
 }
 
 type ChunirecDateCorrectionSettingsSectionProps = {
+  /** 現在のアカウントがプレイヤーデータを保持しているか */
+  hasUserData: boolean
   /** 確定後に本人のレコード関連キャッシュを更新する処理。 */
   onApplied: () => Promise<void>
 }
 
-/** 補正対象の変更前後を一覧表示する。 */
-const Preview: Component<PreviewProps> = (props) => (
-  <div class="mt-5 rounded-xl border border-border bg-surface-muted p-4">
-    <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-      <h4 class="font-semibold text-text">{COPY.previewTitle}</h4>
-      <dl class="grid grid-cols-2 gap-x-4 gap-y-1 text-right text-sm sm:flex sm:gap-4">
-        <div>
-          <dt class="text-text-subtle">{COPY.changeCountLabel}</dt>
-          <dd class="font-semibold text-text">
-            {props.preview.changes.length.toLocaleString('ja-JP')}件
-          </dd>
-        </div>
-        <div>
-          <dt class="text-text-subtle">{COPY.unknownDateLabel}</dt>
-          <dd class="font-semibold text-text">
-            {props.preview.unknown_date_count.toLocaleString('ja-JP')}件
-          </dd>
-        </div>
-      </dl>
-    </div>
-    <p class="mt-3 text-sm text-text-muted">
-      {COPY.initialSyncLabel}：{formatDateTime(props.preview.initial_sync_at)}
-    </p>
-    <Show
-      when={props.preview.changes.length > 0}
-      fallback={<p class="mt-4 text-sm text-text-muted">{COPY.emptyPreview}</p>}
-    >
-      <div class="mt-4 max-h-[32rem] overflow-auto rounded-lg border border-border bg-surface">
-        <table class="w-full min-w-[46rem] border-collapse text-left text-sm">
-          <thead class="sticky top-0 bg-surface-muted text-xs text-text-muted">
-            <tr>
-              <th scope="col" class="px-3 py-2">
-                {COPY.songLabel}
-              </th>
-              <th scope="col" class="px-3 py-2 text-right">
-                {COPY.scoreLabel}
-              </th>
-              <th scope="col" class="px-3 py-2">
-                {COPY.beforeLabel}
-              </th>
-              <th scope="col" class="px-3 py-2">
-                {COPY.afterLabel}
-              </th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border">
-            <For each={props.preview.changes}>
-              {(change) => (
-                <tr>
-                  <td class="px-3 py-2 font-sans text-text">
-                    <div>{change.title}</div>
-                    <div class="text-xs text-text-subtle">
-                      {change.difficulty}
-                      <Show when={change.attribute}> [{change.attribute}]</Show>
-                    </div>
-                  </td>
-                  <td class="px-3 py-2 text-right font-jost tabular-nums text-text">
-                    {change.score.toLocaleString('ja-JP')}
-                  </td>
-                  <td class="px-3 py-2 whitespace-nowrap font-sans text-text-muted">
-                    {formatDateTime(change.before)}
-                  </td>
-                  <td class="px-3 py-2 whitespace-nowrap font-sans font-semibold text-text">
-                    {formatDateTime(change.after)}
-                  </td>
-                </tr>
-              )}
-            </For>
-          </tbody>
-        </table>
-      </div>
-      <AppButton
-        variant="primary"
-        class="mt-4"
-        onClick={props.onApply}
-        disabled={props.applying}
-        aria-busy={props.applying}
-        leftIcon={props.applying ? <Loading size="inline" ariaHidden /> : undefined}
-      >
-        {props.applying ? COPY.applyingButton : COPY.applyButton}
-      </AppButton>
-    </Show>
-  </div>
-)
-
-/** chunirec APIを利用した初回同期日時補正を表示する。 */
+/**
+ * 設定画面でchunirecのユーザー名を入力し、確認ダイアログ上で更新日時を補正するセクション。
+ *
+ * @param props - プレイヤーデータ有無と補正後にデータを更新する処理。
+ * @returns ユーザー名入力フォームと確認ダイアログを含む設定セクション。
+ */
 export const ChunirecDateCorrectionSettingsSection: Component<
   ChunirecDateCorrectionSettingsSectionProps
 > = (props) => {
@@ -126,20 +260,48 @@ export const ChunirecDateCorrectionSettingsSection: Component<
   const [preview, setPreview] = createSignal<ChunirecDateCorrectionPreviewResponse>()
   const [previewing, setPreviewing] = createSignal(false)
   const [applying, setApplying] = createSignal(false)
-  const [error, setError] = createSignal('')
+  const [previewError, setPreviewError] = createSignal('')
+  const [applyError, setApplyError] = createSignal('')
   const [success, setSuccess] = createSignal('')
   let previewRequestId = 0
+
   /** APIへ送る前後の空白を除いたユーザー名。 */
   const trimmedUserName = () => userName().trim()
   /** APIと同じくコードポイント数で上限を超えたかを判定する。 */
   const userNameTooLong = () => [...trimmedUserName()].length > CHUNIREC_USER_NAME_MAX_LENGTH
-  const canSubmitUserName = () => trimmedUserName() !== '' && !userNameTooLong()
+  const canSubmitUserName = () =>
+    props.hasUserData && trimmedUserName() !== '' && !userNameTooLong()
+  const previewChangeCount = () => preview()?.changes.length ?? 0
+  /** 確認ダイアログの見出し補足に表示する件数・メタ情報の要約。 */
+  const previewSummary = () => {
+    const current = preview()
+    return current ? formatPreviewSummary(current) : undefined
+  }
 
+  /**
+   * 確認ダイアログの閉鎖時に照合結果と確定エラーを破棄する。
+   *
+   * @param nextOpen - ダイアログを開く場合は true。
+   * @returns なし。
+   */
+  const handleDialogOpenChange = (nextOpen: boolean): void => {
+    if (!nextOpen) {
+      setPreview(undefined)
+      setApplyError('')
+    }
+  }
+
+  /**
+   * 入力されたユーザー名でchunirecの記録と照合し、補正対象を取得して確認ダイアログを開く。
+   *
+   * @returns 照合完了後に解決されるPromise。
+   */
   const handlePreview = async (): Promise<void> => {
     const requestUserName = trimmedUserName()
-    if (!canSubmitUserName()) return
+    if (!canSubmitUserName() || previewing() || applying()) return
     const requestId = ++previewRequestId
-    setError('')
+    setPreviewError('')
+    setApplyError('')
     setSuccess('')
     setPreview(undefined)
     setPreviewing(true)
@@ -148,40 +310,51 @@ export const ChunirecDateCorrectionSettingsSection: Component<
       if (requestId === previewRequestId) setPreview(result)
     } catch (cause) {
       if (requestId === previewRequestId) {
-        setError(resolveChunirecDateCorrectionErrorMessage(cause, COPY.previewFailure))
+        setPreviewError(resolveChunirecDateCorrectionErrorMessage(cause, COPY.previewFailure))
       }
     } finally {
       if (requestId === previewRequestId) setPreviewing(false)
     }
   }
 
+  /**
+   * ユーザー名の変更を反映し、以前の照合結果とメッセージを破棄する。
+   *
+   * @param value - 変更後の入力文字列。
+   * @returns なし。
+   */
   const handleUserNameChange = (value: string): void => {
     previewRequestId += 1
     setUserName(value)
     setPreview(undefined)
     setPreviewing(false)
-    setError('')
+    setPreviewError('')
+    setApplyError('')
     setSuccess('')
   }
 
+  /**
+   * 確認済みの補正内容を確定し、キャッシュを更新したうえでダイアログを閉じる。
+   *
+   * @returns 補正確定とキャッシュ更新の完了後に解決されるPromise。
+   */
   const handleApply = async (): Promise<void> => {
     const currentPreview = preview()
-    if (!currentPreview || !canSubmitUserName()) return
-    setError('')
-    setSuccess('')
+    if (!currentPreview || !canSubmitUserName() || previewing() || applying()) return
+    setApplyError('')
     setApplying(true)
     try {
       const result = await applyChunirecDateCorrection(trimmedUserName(), currentPreview.preview_id)
-      setSuccess(`${result.updated.toLocaleString('ja-JP')}${COPY.success}`)
-      setPreview(undefined)
+      await props.onApplied().catch(() => undefined)
+      setSuccess(COPY.success(result.updated))
       setUserName('')
-      await props.onApplied()
+      setPreview(undefined)
     } catch (cause) {
       if (isStaleChunirecDatePreviewError(cause)) {
         setPreview(undefined)
-        setError(COPY.stalePreview)
+        setPreviewError(COPY.stalePreview)
       } else {
-        setError(resolveChunirecDateCorrectionErrorMessage(cause, COPY.applyFailure))
+        setApplyError(resolveChunirecDateCorrectionErrorMessage(cause, COPY.applyFailure))
       }
     } finally {
       setApplying(false)
@@ -189,11 +362,19 @@ export const ChunirecDateCorrectionSettingsSection: Component<
   }
 
   return (
-    <section id="chunirec-date-correction" class={SETTINGS_SUBSECTION_CLASS}>
-      <h3 class={SETTINGS_SUBSECTION_TITLE_CLASS}>{COPY.title}</h3>
-      <p class="mt-1 text-sm text-text-muted">{COPY.description}</p>
+    <section
+      id="chunirec-date-correction"
+      aria-labelledby="chunirec-date-correction-title"
+      class="py-2"
+    >
+      <h3 id="chunirec-date-correction-title" class={SETTINGS_SUBSECTION_TITLE_CLASS}>
+        <CalendarClock class="h-5 w-5 shrink-0" aria-hidden="true" />
+        {COPY.title}
+      </h3>
+      <p class="mt-2 max-w-2xl text-sm leading-relaxed text-text-muted">{COPY.description}</p>
+
       <form
-        class="mt-4 max-w-3xl"
+        class="mt-4 max-w-xl"
         onSubmit={(event) => {
           event.preventDefault()
           void handlePreview()
@@ -202,53 +383,113 @@ export const ChunirecDateCorrectionSettingsSection: Component<
         <TextField
           value={userName()}
           onChange={handleUserNameChange}
-          disabled={applying()}
+          disabled={!props.hasUserData || applying()}
           validationState={userNameTooLong() ? 'invalid' : 'valid'}
         >
-          <TextField.Label class="block text-sm font-semibold text-text">
+          <TextField.Label class="block text-sm font-medium text-text">
             {COPY.userNameLabel}
           </TextField.Label>
-          <TextField.Input
-            type="text"
-            autocomplete="off"
-            autocapitalize="none"
-            required
-            spellcheck={false}
-            placeholder={COPY.userNamePlaceholder}
-            class="mt-2 w-full rounded border border-border-strong bg-surface px-3 py-2 font-sans text-text placeholder:text-text-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
-          />
-          <TextField.Description class="mt-2 text-xs text-text-subtle">
-            {COPY.userNameDescription}
+          <div class="mt-1.5 flex flex-col gap-2 sm:flex-row">
+            <TextField.Input
+              type="text"
+              autocomplete="off"
+              autocapitalize="none"
+              required
+              spellcheck={false}
+              placeholder={COPY.userNamePlaceholder}
+              class="min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-3 py-2 font-sans text-sm text-text placeholder:text-text-placeholder transition focus:border-action-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60"
+            />
+            <AppButton
+              type="submit"
+              variant="primary"
+              class="shrink-0"
+              disabled={!canSubmitUserName() || previewing() || applying()}
+              aria-busy={previewing()}
+              leftIcon={
+                previewing() ? (
+                  <Loading size="inline" ariaHidden />
+                ) : (
+                  <Search class="size-4" aria-hidden="true" />
+                )
+              }
+            >
+              {previewing() ? COPY.previewingButton : COPY.previewButton}
+            </AppButton>
+          </div>
+          <TextField.Description class="mt-1.5 block text-xs text-text-subtle">
+            {props.hasUserData ? COPY.userNameDescription : COPY.noPlayerData}
           </TextField.Description>
           <TextField.ErrorMessage class="mt-1 block text-sm text-danger">
             {COPY.userNameTooLong}
           </TextField.ErrorMessage>
         </TextField>
-        <AppButton
-          type="submit"
-          class="mt-4"
-          disabled={!canSubmitUserName() || previewing() || applying()}
-          aria-busy={previewing()}
-          leftIcon={previewing() ? <Loading size="inline" ariaHidden /> : undefined}
-        >
-          {previewing() ? COPY.previewingButton : COPY.previewButton}
-        </AppButton>
       </form>
-      <Show when={preview()}>
-        {(currentPreview) => (
-          <Preview
-            preview={currentPreview()}
-            applying={applying()}
-            onApply={() => void handleApply()}
-          />
+
+      <p class="mt-3 text-sm text-danger empty:hidden" role="alert">
+        {previewError()}
+      </p>
+
+      <Show when={success()}>
+        {(message) => (
+          <p
+            class="mt-3 inline-flex items-center gap-2 rounded-lg border border-success-border bg-success-bg px-3 py-2 text-sm text-success"
+            role="status"
+          >
+            <CircleCheck class="size-4 shrink-0" aria-hidden="true" />
+            <span>{message()}</span>
+          </p>
         )}
       </Show>
-      <p class="mt-3 text-sm text-danger empty:hidden" role="alert">
-        {error()}
-      </p>
-      <p class="mt-3 text-sm text-action-primary empty:hidden" role="status">
-        {success()}
-      </p>
+
+      <AppDialog
+        open={Boolean(preview())}
+        onOpenChange={handleDialogOpenChange}
+        pending={applying()}
+        placement="sheet"
+        size="2xl"
+        height={previewChangeCount() > 0 ? 'fill90' : 'auto'}
+        layer="raised"
+        scroll="none"
+        title={COPY.previewTitle}
+        description={previewSummary()}
+        closeLabel={COPY.closeButton}
+        onInteractOutside={(event) => {
+          if (previewChangeCount() > 0 || applying()) {
+            event.preventDefault()
+          }
+        }}
+        footer={
+          <div class="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+            <AppButton
+              variant="surface"
+              class="w-full sm:w-auto"
+              onClick={() => handleDialogOpenChange(false)}
+              disabled={applying()}
+            >
+              {COPY.closeButton}
+            </AppButton>
+            <Show when={previewChangeCount() > 0}>
+              <AppButton
+                variant="primary"
+                class="w-full sm:w-auto"
+                onClick={() => void handleApply()}
+                disabled={applying()}
+                aria-busy={applying()}
+                leftIcon={applying() ? <Loading size="inline" ariaHidden /> : undefined}
+              >
+                {applying() ? COPY.applyingButton : COPY.applyButton(previewChangeCount())}
+              </AppButton>
+            </Show>
+          </div>
+        }
+      >
+        <Show when={preview()}>
+          {(currentPreview) => <PreviewList preview={currentPreview()} />}
+        </Show>
+        <p class="mt-2 shrink-0 text-sm text-danger empty:hidden" role="alert">
+          {applyError()}
+        </p>
+      </AppDialog>
     </section>
   )
 }

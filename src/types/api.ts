@@ -373,9 +373,9 @@ export const errorMessages: Record<ErrorCode, string> = {
   data_transfer_unresolved_reference: '移行先で参照できないデータが含まれています',
   data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
   chunirec_user_protected:
-    'chunirecで非公開に設定されています。chunirecで一時的に公開に変更してから再度お試しください',
+    'chunirecのプロフィールが非公開に設定されています。公開に変更してから再度お試しください',
   chunirec_user_not_found:
-    'chunirecにこのユーザー名のユーザーが見つかりません。ユーザー名を確認してください',
+    '指定されたユーザー名がchunirecで見つかりませんでした。入力内容を確認してください',
   chunirec_score_higher:
     'chunirecにChuniSupportの自己ベストを上回る記録があります。ChuniSupportに最新のスコアを同期してから再度お試しください。解消しない場合はユーザー名を確認してください',
   song_not_found: '楽曲が見つかりません',
@@ -1900,13 +1900,6 @@ export interface PlayerFavoriteSongsResponse {
 /** お気に入り楽曲登録APIのリクエスト */
 export interface PlayerFavoriteSongRequest {
   id: string
-}
-
-export interface UserProfileWithRecordsDTO {
-  username: string
-  player: PlayerDTO | null
-  records: UserRecordDTO | null
-  updated_at: string | null
 }
 
 export interface PlayerRecordDTO {

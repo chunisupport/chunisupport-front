@@ -1,35 +1,47 @@
 /** chunirecのユーザー名の最大文字数（前後の空白を除いたコードポイント数。APIと同じ上限） */
 export const CHUNIREC_USER_NAME_MAX_LENGTH = 64
 
+/** 補正対象一覧の仮想スクロール設定 */
+export const CHUNIREC_DATE_CORRECTION_LIST_VIRTUAL = {
+  /** 1行の固定高さ(px) */
+  rowHeight: 64,
+  /** 表示範囲の上下に先読みする行数 */
+  overscan: 6,
+  /** スクロール領域の初回計測前に使う仮の高さ(px) */
+  initialViewportHeight: 600,
+} as const
+
 /** chunirec日時補正の画面文言 */
 export const CHUNIREC_DATE_CORRECTION_COPY = {
-  title: 'chunirecの記録日時を補正',
+  title: '更新日時の補正（chunirec）',
   description:
-    'chunirec APIから取得した日時が分かる記録だけを使い、ChuniSupportの初回同期日時を補正します。1970年の日時不明データは対象外です。',
+    '初回同期時のスコア更新日時を、chunirecの記録に合わせて補正します。スコアが一致し、chunirec側の記録が古い譜面のみ対象です。',
   userNameLabel: 'chunirecのユーザー名',
-  userNameDescription: 'chunirecで非公開にしている場合は、一時的に公開に変更してください。',
+  userNameDescription: 'プロフィールが非公開の場合は、補正が終わるまで公開設定にしてください。',
+  noPlayerData: 'プレイヤーデータを連携すると利用できます。',
   userNamePlaceholder: 'chunirecのユーザー名を入力',
   userNameTooLong: `ユーザー名は${CHUNIREC_USER_NAME_MAX_LENGTH}文字以内で入力してください。`,
-  previewButton: '変更内容を確認',
+  previewButton: '補正対象を確認',
   previewingButton: '確認中',
-  applyButton: 'この変更を確定',
-  applyingButton: '確定中',
-  previewTitle: '変更内容',
-  initialSyncLabel: '判定した初回同期日時',
-  dateTimeTimezone: 'JST',
-  changeCountLabel: '日時を補正する件数',
-  unknownDateLabel: '日時不明で対象外の件数',
-  beforeLabel: '変更前',
-  afterLabel: '変更後（chunirecでの記録更新日時）',
-  songLabel: '楽曲・難易度',
+  /** 確定ボタンの文言。補正対象件数を明示する。 */
+  applyButton: (count: number) => `${count.toLocaleString('ja-JP')}件の更新日時を補正`,
+  applyingButton: '補正中',
+  closeButton: '閉じる',
+  previewTitle: '補正対象の確認',
+  countUnit: '件',
+  initialSyncLabel: '初回同期',
+  unknownDateLabel: '日付不明のため対象外',
+  beforeLabel: '補正前',
+  afterLabel: '補正後',
   scoreLabel: 'スコア',
-  emptyPreview: '補正対象はありません。',
-  previewFailure: '変更内容の確認に失敗しました。ユーザー名と通信状態を確認してください。',
-  applyFailure: '日時補正の確定に失敗しました。内容を再確認してください。',
-  stalePreview: 'データが更新されたため、プレビューを作り直してください。',
-  success: '件の日時を補正しました。',
-  unavailable: 'chunirecからの日時補正は現在利用できません。',
+  emptyPreview: '補正対象のスコアはありませんでした。',
+  previewFailure: 'chunirecの記録を取得できませんでした。ユーザー名と通信環境を確認してください。',
+  applyFailure: '更新日時の補正に失敗しました。もう一度対象を確認してください。',
+  stalePreview: 'スコアデータが更新されたため、もう一度対象を確認してください。',
+  /** 補正完了時の文言。 */
+  success: (count: number) => `${count.toLocaleString('ja-JP')}件の更新日時を補正しました。`,
+  unavailable: '現在、chunirecによる日時補正は利用できません。',
   /** chunirec APIの共有上限に達したときの文言。Retry-Afterを分単位に切り上げて示す。 */
   retryAfter: (minutes: number) =>
-    `chunirecへの問い合わせが上限に達しました。${minutes}分後に再度お試しください。`,
+    `chunirecへのリクエスト上限に達しました。${minutes}分後に再度お試しください。`,
 } as const

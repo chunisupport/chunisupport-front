@@ -234,6 +234,10 @@ test('toSavedWorldsendFilter は無効なスキーマでは有効なフィルタ
   assert.equal(result.isValid, false)
   assert.equal(result.filter, null)
   assert.equal(result.invalidReason, '古い形式のため無効です。')
+
+  const fractional = toSavedWorldsendFilter({ ...dto, schema_version: 4.5 })
+  assert.equal(fractional.isValid, false)
+  assert.equal(fractional.filter, null)
 })
 
 test('toSavedWorldsendFilter は有効なスキーマでも壊れた保存値は無効にすること', async () => {
@@ -256,4 +260,28 @@ test('toSavedWorldsendFilter は有効なスキーマでも壊れた保存値は
   assert.equal(result.isValid, false)
   assert.equal(result.filter, null)
   assert.equal(result.invalidReason, '保存値が壊れているため無効です。')
+})
+
+test('toSavedWorldsendFilter は対応する最古のスキーマ2を有効にし、現行より新しいスキーマを無効にすること', async () => {
+  // Given: 対応範囲の下端と、現行より新しいスキーマの保存値。
+  const { SAVED_WORLDSEND_FILTER_SCHEMA_VERSION, toSavedWorldsendFilter } =
+    await loadStorageModule()
+  const createDto = (schemaVersion: number): RecordFilterDTO => ({
+    id: '22222222-2222-2222-2222-222222222222',
+    name: '範囲確認',
+    filter_type: 'worldsend',
+    schema_version: schemaVersion,
+    filter: { ...DEFAULT_WORLDSEND_FILTER },
+    created_at: '2026-06-15T12:00:00Z',
+    updated_at: '2026-06-15T12:00:00Z',
+  })
+
+  // When: 各スキーマの保存値を読み込む。
+  const oldest = toSavedWorldsendFilter(createDto(2))
+  const newer = toSavedWorldsendFilter(createDto(SAVED_WORLDSEND_FILTER_SCHEMA_VERSION + 1))
+
+  // Then: 下端は有効になり、現行より新しいものは無効になる。
+  assert.equal(oldest.isValid, true)
+  assert.equal(newer.isValid, false)
+  assert.equal(newer.filter, null)
 })

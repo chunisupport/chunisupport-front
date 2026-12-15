@@ -2,12 +2,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import test from 'node:test'
-import {
-  SELF_HOSTED_FONT_LICENSES,
-  SIL_OFL_HEADING,
-  SIL_OFL_VERSION_LINE,
-  selfHostedFontLicensePublicPath,
-} from './fontLicenses'
+import { SELF_HOSTED_FONT_LICENSES, SIL_OFL_HEADING, SIL_OFL_VERSION_LINE } from './fontLicenses'
 
 const LICENSES_DIRECTORY = import.meta.dirname
 
@@ -39,14 +34,5 @@ test('各ファミリーの OFL.txt は定義済みの著作権表示と OFL 1.1
     assert.equal(text.includes('TERMINATION'), true)
     assert.equal(text.includes('DISCLAIMER'), true)
     assert.equal(text.endsWith('OTHER DEALINGS IN THE FONT SOFTWARE.\n'), true)
-    assert.equal(selfHostedFontLicensePublicPath(license.id), `/static/fonts/${license.id}/OFL.txt`)
   }
-})
-
-test('未知のフォントライセンス id は配信パスを作らないこと', () => {
-  // Given
-  const id = '../secrets'
-
-  // When / Then
-  assert.throws(() => selfHostedFontLicensePublicPath(id), /フォントライセンスの id が不正です/)
 })

@@ -32,6 +32,7 @@ import {
 } from './registerScoreImageCapture'
 import { formatRegisterScoreImageFilename } from './registerScoreImageFiles'
 import {
+  indexSongsByOfficialIdx,
   resolveRegisterScoreChartLevel,
   resolveRegisterScoreCourseTitle,
   resolveRegisterScoreSongMetrics,
@@ -82,6 +83,9 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
     songs.songsResponse.error ? [] : (songs.songsResponse.latest?.songs ?? [])
   const worldsend = () =>
     songs.worldsendSongsResponse.error ? [] : (songs.worldsendSongsResponse.latest?.songs ?? [])
+  // 楽曲カードの並び替えで使うため、changeList より前に作る。
+  const standardSongsByIdx = createMemo(() => indexSongsByOfficialIdx(standard()))
+  const worldsendSongsByIdx = createMemo(() => indexSongsByOfficialIdx(worldsend()))
   /** 失敗した補助データだけを再取得し、登録の確定処理は再実行しない。 */
   const retryMasters = () => {
     requestChangedSongMasters(props.result, songs)
@@ -89,7 +93,8 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
   }
   const changeList = createRegisterScoreChangeListState({
     changes: () => props.result.changes,
-    resolveSongSortValues: (change) => resolveRegisterScoreSongSortValues(change, standard()),
+    resolveSongSortValues: (change) =>
+      resolveRegisterScoreSongSortValues(change, standardSongsByIdx()),
   })
   const imageTypes = createMemo(
     () =>
@@ -169,12 +174,14 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
             <RegisterScoreSongChangesSection
               changes={changeList.songChanges()}
               resolveSongTitle={(change) =>
-                resolveRegisterScoreSongTitle(change, standard(), worldsend())
+                resolveRegisterScoreSongTitle(change, standardSongsByIdx(), worldsendSongsByIdx())
               }
               resolveChartLevel={(change) =>
-                resolveRegisterScoreChartLevel(change, standard(), worldsend())
+                resolveRegisterScoreChartLevel(change, standardSongsByIdx(), worldsendSongsByIdx())
               }
-              resolveSongMetrics={(change) => resolveRegisterScoreSongMetrics(change, standard())}
+              resolveSongMetrics={(change) =>
+                resolveRegisterScoreSongMetrics(change, standardSongsByIdx())
+              }
               emptyMessage={
                 changeList.hideLampOnlyChanges()
                   ? REGISTER_SCORE_COPY.filteredChangedSongsEmpty

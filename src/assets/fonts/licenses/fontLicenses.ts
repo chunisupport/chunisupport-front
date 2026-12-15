@@ -48,16 +48,3 @@ export const SELF_HOSTED_FONT_LICENSES: readonly SelfHostedFontLicense[] = [
       'Copyright 2016 The Oswald Project Authors (https://github.com/googlefonts/OswaldFont)',
   },
 ]
-
-/**
- * フォントの OFL.txt を配信するパスを返す。
- *
- * @param id - {@link SELF_HOSTED_FONT_LICENSES} の id。
- * @returns `/static/fonts/<id>/OFL.txt`。
- */
-export const selfHostedFontLicensePublicPath = (id: string): string => {
-  if (!SELF_HOSTED_FONT_LICENSES.some((license) => license.id === id)) {
-    throw new Error(`フォントライセンスの id が不正です: ${id}`)
-  }
-  return `/static/fonts/${id}/OFL.txt`
-}

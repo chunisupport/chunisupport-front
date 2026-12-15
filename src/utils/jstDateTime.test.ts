@@ -2,11 +2,29 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   formatJstCompactDate,
+  formatJstDate,
   formatJstDateTime,
   formatJstDateTimeLocalInput,
   formatJstDateTimeMinute,
   parseJstDateTimeLocalInput,
 } from './jstDateTime'
+
+test('UTC日時をJSTの年月日へ整形し、日付をまたぐ場合は翌日になること', () => {
+  // Given
+  const value = '2026-11-08T15:00:00Z'
+
+  // When
+  const result = formatJstDate(value)
+
+  // Then
+  assert.equal(result, '2026/11/09')
+})
+
+test('年月日は不正な日時やnullでnullを返すこと', () => {
+  // Given & When & Then
+  assert.equal(formatJstDate('invalid'), null)
+  assert.equal(formatJstDate(null), null)
+})
 
 test('UTC日時をJSTの区切りなし年月日へ整形し、日付をまたぐ場合は翌日になること', () => {
   // Given

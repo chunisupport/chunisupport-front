@@ -527,7 +527,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 
 - 通常レコードは現行の `schema_version: 12` に加え、互換対象の `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。`unplayedOnly` を持たない保存値は未プレイのみを無効 (`false`) として補完します。
 - WORLD'S END は現行の `schema_version: 6` に加え、互換対象の `2`, `3`, `4`, `5` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。
-- 互換対象の `schema_version: 3`, `4`, `5` では、保存済みの `ALL JUSTICE` 条件へ `ALL JUSTICE CRITICAL` を補完し、AJC 選択肢追加前と同じ対象範囲を維持します。
+- AJC 選択肢追加前のスキーマ（通常レコードの `5` 以前、WORLD'S END の `3` 以前）では、保存済みの `ALL JUSTICE` 条件へ `ALL JUSTICE CRITICAL` を補完し、AJC 選択肢追加前と同じ対象範囲を維持します。
 - 現行より前のスキーマ（通常レコードの `11` 以前、WORLD'S END の `5` 以前）では、保存済みの `FULL CHAIN PLATINUM` 条件へ `FULL CHAIN RAINBOW` を補完し、RAINBOW 選択肢追加前と同じ対象範囲を維持します。
 - `filter` が `null` ではないオブジェクトの場合だけ、各画面の `normalizeFilterState` / `normalizeWorldsendFilterState` で補完します。
 - 未対応のスキーマバージョンは一覧には残しますが、`filter: null`、`isValid: false` として扱い、呼び出しや名前変更はできません。

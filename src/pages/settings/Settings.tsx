@@ -265,15 +265,16 @@ const Settings = () => {
                           プレイヤーデータを削除
                         </AppButton>
                       </section>
+                      <ChunirecDateCorrectionSettingsSection
+                        hasUserData={Boolean(loadedSummary().profile.player)}
+                        onApplied={refreshAfterPlayerDataChange}
+                      />
                       <Show when={authSession.user?.account_type === 'ADMIN'}>
                         <DataTransferSettingsSection
                           hasUserData={Boolean(loadedSummary().profile.player)}
                           onImported={refreshAfterPlayerDataChange}
                         />
                       </Show>
-                      <ChunirecDateCorrectionSettingsSection
-                        onApplied={refreshAfterPlayerDataChange}
-                      />
                     </div>
                   </Show>
 
