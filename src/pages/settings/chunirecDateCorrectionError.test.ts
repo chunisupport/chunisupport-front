@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { errorMessages } from '../../types/api'
+import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { CHUNIREC_DATE_CORRECTION_COPY as COPY } from './ChunirecDateCorrectionSettings.constants.ts'
 import {
   isStaleChunirecDatePreviewError,
@@ -19,7 +20,7 @@ const apiError = (status: number, code: string, retryAfterSeconds?: number) =>
   Object.assign(new Error('raw message'), { status, code, retryAfterSeconds })
 
 test('Retry-After付きの429は再試行できる分数を切り上げて示すこと', () => {
-  // Given: chunirec APIの共有上限で61秒後に再試行できる429
+  // Given: 全利用者共通の上限で61秒後に再試行できる429
   const error = apiError(429, 'too_many_requests', 61)
 
   // When: 表示文言へ変換する
@@ -27,6 +28,17 @@ test('Retry-After付きの429は再試行できる分数を切り上げて示す
 
   // Then: 2分後と案内する
   assert.equal(message, COPY.retryAfter(2))
+})
+
+test('Retry-Afterが1分未満の429は1分後と案内すること', () => {
+  // Given: 1秒後に再試行できる429
+  const error = apiError(429, 'too_many_requests', 1)
+
+  // When: 表示文言へ変換する
+  const message = resolveChunirecDateCorrectionErrorMessage(error, COPY.previewFailure)
+
+  // Then: 0分ではなく1分後と案内する
+  assert.equal(message, COPY.retryAfter(1))
 })
 
 test('Retry-Afterのない429は時間をおいた再試行を促すこと', () => {
@@ -40,38 +52,31 @@ test('Retry-Afterのない429は時間をおいた再試行を促すこと', () 
   assert.equal(message, errorMessages.too_many_requests)
 })
 
-test('503は日時補正が現在利用できないと示すこと', () => {
-  // Given: 運営者のトークンが未設定の503
-  const error = apiError(503, 'service_unavailable')
+test('400はトークンが無効だと示すこと', () => {
+  // Given: chunirecがトークンを受け付けなかった400
+  const error = apiError(400, 'bad_request')
+
+  // When: プレビューと確定のそれぞれで表示文言へ変換する
+  const previewMessage = resolveChunirecDateCorrectionErrorMessage(error, COPY.previewFailure)
+  const applyMessage = resolveChunirecDateCorrectionErrorMessage(error, COPY.applyFailure)
+
+  // Then: どちらもトークンの確認を促す
+  assert.equal(previewMessage, COPY.invalidToken)
+  assert.equal(applyMessage, COPY.invalidToken)
+})
+
+test('種別を特定できないエラーは呼び出し元の文言を返すこと', () => {
+  // Given: chunirecとの通信に失敗した502
+  const error = apiError(502, 'internal_error')
 
   // When: 表示文言へ変換する
   const message = resolveChunirecDateCorrectionErrorMessage(error, COPY.previewFailure)
 
-  // Then: 専用の文言になる
-  assert.equal(message, COPY.unavailable)
+  // Then: 共通の変換結果になる
+  assert.equal(message, toUserFriendlyErrorMessage(error, COPY.previewFailure))
 })
 
-test('chunirecのユーザーが非公開または存在しない場合はコードごとの文言を返すこと', () => {
-  // Given: 非公開の403と存在しない404
-  const protectedError = apiError(403, 'chunirec_user_protected')
-  const notFoundError = apiError(404, 'chunirec_user_not_found')
-
-  // When: 表示文言へ変換する
-  const protectedMessage = resolveChunirecDateCorrectionErrorMessage(
-    protectedError,
-    COPY.previewFailure
-  )
-  const notFoundMessage = resolveChunirecDateCorrectionErrorMessage(
-    notFoundError,
-    COPY.previewFailure
-  )
-
-  // Then: 公開への変更とユーザー名の確認を促す
-  assert.equal(protectedMessage, errorMessages.chunirec_user_protected)
-  assert.equal(notFoundMessage, errorMessages.chunirec_user_not_found)
-})
-
-test('chunirecに自分の最高スコアを上回る記録がある場合は同期とユーザー名の確認を促すこと', () => {
+test('chunirecに自分の最高スコアを上回る記録がある場合は同期とトークンの確認を促すこと', () => {
   // Given: chunirecのスコアが自分の最高スコアを上回る409
   const error = apiError(409, 'chunirec_score_higher')
 
