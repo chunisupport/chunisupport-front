@@ -6,16 +6,11 @@ import {
   REGISTER_SCORE_SORT_DIRECTION_OPTIONS,
   type RegisterScoreSortSettings,
 } from './registerScoreSorting'
-import {
-  REGISTER_SCORE_AGGREGATE_ROW_OPTIONS,
-  type RegisterScoreAggregateRowKey,
-  type RegisterScoreAggregateRowVisibility,
-} from './registerScoreStatistics'
 
 /**
  * 次回以降の更新差分にも引き継ぐ表示設定。
  *
- * 集計行は更新の有無で初期表示が変わるため、利用者が非表示にした行だけを保持する。
+ * 集計行は更新の有無で毎回初期表示を決めるため、保存しない。
  */
 export type RegisterScoreDisplayPreferences = {
   /** 楽曲カードのソート設定 */
@@ -28,10 +23,6 @@ export type RegisterScoreDisplayPreferences = {
   showTotalHighScore: boolean
   /** RECORD STATISTICSを表示するか */
   showRecordStatistics: boolean
-  /** 利用者が非表示にしたTOTAL HIGH SCOREの行 */
-  hiddenTotalHighScoreRows: RegisterScoreAggregateRowKey[]
-  /** 利用者が非表示にしたRECORD STATISTICSの行 */
-  hiddenStatisticRows: RegisterScoreAggregateRowKey[]
 }
 
 /** 保存値がない場合の更新差分の表示設定 */
@@ -41,8 +32,6 @@ export const DEFAULT_REGISTER_SCORE_DISPLAY_PREFERENCES: RegisterScoreDisplayPre
   showClassEmblem: true,
   showTotalHighScore: true,
   showRecordStatistics: true,
-  hiddenTotalHighScoreRows: [],
-  hiddenStatisticRows: [],
 }
 
 /**
@@ -54,19 +43,6 @@ export const DEFAULT_REGISTER_SCORE_DISPLAY_PREFERENCES: RegisterScoreDisplayPre
  */
 const normalizeBoolean = (value: unknown, fallback: boolean): boolean =>
   typeof value === 'boolean' ? value : fallback
-
-/**
- * 保存値から既知の集計行キーだけを取り出す。
- *
- * @param value - 保存値。
- * @returns 表示順に並べた集計行キー。配列でない場合は空配列。
- */
-const normalizeRowKeys = (value: unknown): RegisterScoreAggregateRowKey[] =>
-  Array.isArray(value)
-    ? REGISTER_SCORE_AGGREGATE_ROW_OPTIONS.map((option) => option.key).filter((key) =>
-        value.includes(key)
-      )
-    : []
 
 /**
  * 保存値を更新差分の表示設定へ正規化する。
@@ -102,8 +78,6 @@ export const normalizeRegisterScoreDisplayPreferences = (
       source.showRecordStatistics,
       fallback.showRecordStatistics
     ),
-    hiddenTotalHighScoreRows: normalizeRowKeys(source.hiddenTotalHighScoreRows),
-    hiddenStatisticRows: normalizeRowKeys(source.hiddenStatisticRows),
   }
 }
 
@@ -131,38 +105,3 @@ export const saveRegisterScoreDisplayPreferences = (
   preferences: RegisterScoreDisplayPreferences
 ): void =>
   writeLocalStorage(REGISTER_SCORE_DISPLAY_PREFERENCES_STORAGE_KEY, JSON.stringify(preferences))
-
-/**
- * 更新の有無から決めた集計行の初期表示に、利用者が非表示にした行を反映する。
- *
- * @param defaultVisibility - 更新がある行だけを有効にした初期表示状態。
- * @param hiddenRows - 利用者が非表示にした行。
- * @returns 非表示にした行を除いた初期表示状態。
- */
-export const applyRegisterScoreHiddenRows = (
-  defaultVisibility: RegisterScoreAggregateRowVisibility,
-  hiddenRows: readonly RegisterScoreAggregateRowKey[]
-): RegisterScoreAggregateRowVisibility => {
-  const visibility = { ...defaultVisibility }
-  for (const key of hiddenRows) visibility[key] = false
-  return visibility
-}
-
-/**
- * 現在の集計行の表示状態から、次回以降も非表示にする行を求める。
- *
- * 更新がない行は利用者の操作がなくても非表示になるため、表示へ切り替えた場合を除いて保存済みの設定を引き継ぐ。
- *
- * @param previousHiddenRows - 画面を開いた時点で保存されていた非表示の行。
- * @param defaultVisibility - 更新がある行だけを有効にした初期表示状態。
- * @param currentVisibility - 現在の表示状態。
- * @returns 表示順に並べた、次回以降も非表示にする行。
- */
-export const resolveRegisterScoreHiddenRows = (
-  previousHiddenRows: readonly RegisterScoreAggregateRowKey[],
-  defaultVisibility: RegisterScoreAggregateRowVisibility,
-  currentVisibility: RegisterScoreAggregateRowVisibility
-): RegisterScoreAggregateRowKey[] =>
-  REGISTER_SCORE_AGGREGATE_ROW_OPTIONS.map((option) => option.key).filter(
-    (key) => !currentVisibility[key] && (defaultVisibility[key] || previousHiddenRows.includes(key))
-  )
