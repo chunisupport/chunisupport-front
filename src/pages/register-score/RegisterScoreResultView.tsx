@@ -1,5 +1,5 @@
 import { createQuery } from '@tanstack/solid-query'
-import { createMemo, createSignal, onMount } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onMount } from 'solid-js'
 import {
   LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE,
   LATEST_SCORE_UPDATE_TITLE,
@@ -25,6 +25,13 @@ import { RegisterScoreImagePreviewDialog } from './RegisterScoreImagePreviewDial
 import { RegisterScoreProfileSummary } from './RegisterScoreProfileSummary'
 import { RegisterScoreReport } from './RegisterScoreReport'
 import { RegisterScoreReportScaleFrame } from './RegisterScoreReportScaleFrame'
+import {
+  applyRegisterScoreHiddenRows,
+  type RegisterScoreDisplayPreferences,
+  readRegisterScoreDisplayPreferences,
+  resolveRegisterScoreHiddenRows,
+  saveRegisterScoreDisplayPreferences,
+} from './registerScoreDisplayPreferences'
 import {
   captureRegisterScoreReportImages,
   type RegisterScoreImageCaptureResult,
@@ -57,6 +64,7 @@ type RegisterScoreResultViewProps = {
  * スコア登録完了後の結果と差分一覧を表示する。
  *
  * 表示設定の状態を生成し、表示設定・縮小表示枠・画像化する原寸レポートを組み立てる。
+ * 表示設定は変更のたびに保存し、次回以降の更新差分でも引き継ぐ。
  *
  * @param props - 登録結果。
  * @returns 登録結果パネル。
@@ -91,10 +99,13 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
     requestChangedSongMasters(props.result, songs)
     if (imageTypes().has('course') && courses.isError) void courses.refetch()
   }
+  const storedPreferences = readRegisterScoreDisplayPreferences()
   const changeList = createRegisterScoreChangeListState({
     changes: () => props.result.changes,
     resolveSongSortValues: (change) =>
       resolveRegisterScoreSongSortValues(change, standardSongsByIdx()),
+    initialSortSettings: storedPreferences.sortSettings,
+    initialHideLampOnlyChanges: storedPreferences.hideLampOnlyChanges,
   })
   const imageTypes = createMemo(
     () =>
@@ -104,17 +115,52 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
           .map((change) => change.record_type)
       )
   )
+  const defaultTotalHighScoreRowVisibility = createDefaultRegisterScoreTotalHighScoreRowVisibility(
+    props.result.statistics
+  )
+  const defaultStatisticRowVisibility = createDefaultRegisterScoreStatisticRowVisibility(
+    props.result.statistics
+  )
   const totalHighScore = createRegisterScoreAggregateSectionState({
     rows: () => toRegisterScoreTotalHighScoreRows(props.result.statistics),
-    initialRowVisibility: createDefaultRegisterScoreTotalHighScoreRowVisibility(
-      props.result.statistics
+    initialRowVisibility: applyRegisterScoreHiddenRows(
+      defaultTotalHighScoreRowVisibility,
+      storedPreferences.hiddenTotalHighScoreRows
     ),
+    initialEnabled: storedPreferences.showTotalHighScore,
   })
   const recordStatistics = createRegisterScoreAggregateSectionState({
     rows: () => toRegisterScoreStatisticRows(props.result.statistics),
-    initialRowVisibility: createDefaultRegisterScoreStatisticRowVisibility(props.result.statistics),
+    initialRowVisibility: applyRegisterScoreHiddenRows(
+      defaultStatisticRowVisibility,
+      storedPreferences.hiddenStatisticRows
+    ),
+    initialEnabled: storedPreferences.showRecordStatistics,
   })
-  const [showClassEmblem, setShowClassEmblem] = createSignal(true)
+  const [showClassEmblem, setShowClassEmblem] = createSignal(storedPreferences.showClassEmblem)
+  createEffect(
+    on(
+      (): RegisterScoreDisplayPreferences => ({
+        sortSettings: changeList.sortSettings(),
+        hideLampOnlyChanges: changeList.hideLampOnlyChanges(),
+        showClassEmblem: showClassEmblem(),
+        showTotalHighScore: totalHighScore.enabled(),
+        showRecordStatistics: recordStatistics.enabled(),
+        hiddenTotalHighScoreRows: resolveRegisterScoreHiddenRows(
+          storedPreferences.hiddenTotalHighScoreRows,
+          defaultTotalHighScoreRowVisibility,
+          totalHighScore.rowVisibility()
+        ),
+        hiddenStatisticRows: resolveRegisterScoreHiddenRows(
+          storedPreferences.hiddenStatisticRows,
+          defaultStatisticRowVisibility,
+          recordStatistics.rowVisibility()
+        ),
+      }),
+      (preferences) => saveRegisterScoreDisplayPreferences(preferences),
+      { defer: true }
+    )
+  )
   let reportRef!: HTMLElement
 
   /**
