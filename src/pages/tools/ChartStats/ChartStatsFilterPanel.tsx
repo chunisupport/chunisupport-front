@@ -76,7 +76,7 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
   const filterResetLongPress = useFilterResetLongPress({
     isDisabled: () => Boolean(props.disabled),
     onReset: () => props.onChange(createDefaultChartStatsAttributeFilter()),
-    onClick: () => setOpen(true),
+    onClick: () => handleOpenChange(true),
   })
 
   /**
