@@ -31,6 +31,8 @@ export const WORLDSEND_SONGS_PATH = `${SONGS_PATH}/worldsend`
 export const COURSES_PATH = `${SONGS_PATH}/courses`
 /** OVER POWER計算機の公開パス。 */
 export const OVER_POWER_CALCULATOR_PATH = `${TOOLS_PATH}/overpower-calc`
+/** レーティング計算機の公開パス。 */
+export const RATING_CALCULATOR_PATH = `${TOOLS_PATH}/rating-calculator`
 export const CHART_CONSTANT_CALCULATOR_PATH = `${TOOLS_PATH}/chart-constant-calculator`
 export const BORDER_CALCULATOR_PATH = `${TOOLS_PATH}/border-calculator`
 export const WEAK_CHART_INSPECTOR_PATH = `${TOOLS_PATH}/weak-chart-inspector`

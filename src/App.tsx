@@ -72,6 +72,7 @@ import {
   OVER_POWER_CALCULATOR_PATH,
   PLAYER_RANK_PATH,
   RANDOM_SONG_SELECTOR_PATH,
+  RATING_CALCULATOR_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   REGISTER_SCORE_PATH,
   REGISTER_SCORE_TEMP_PATH,
@@ -137,6 +138,7 @@ const RegisterScoreTempPage = lazy(
 )
 
 const OverPowerCalculatorPage = lazy(() => import('./pages/tools/OverPowerCalculatorPage'))
+const RatingCalculatorPage = lazy(() => import('./pages/tools/RatingCalculatorPage'))
 const ChartConstantCalculatorPage = lazy(() => import('./pages/tools/ChartConstantCalculatorPage'))
 const ChartStatsPage = lazy(() => import('./pages/tools/ChartStats'))
 const BorderCalculatorPage = lazy(() => import('./pages/tools/BorderCalculatorPage'))
@@ -823,6 +825,10 @@ const App = () => {
       <Route
         path={OVER_POWER_CALCULATOR_PATH}
         component={withNavBar(withRouteLoadBoundary(OverPowerCalculatorPage))}
+      />
+      <Route
+        path={RATING_CALCULATOR_PATH}
+        component={withNavBar(withRouteLoadBoundary(RatingCalculatorPage))}
       />
       <Route
         path={CHART_CONSTANT_CALCULATOR_PATH}

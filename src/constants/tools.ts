@@ -11,6 +11,7 @@ import {
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
   OVER_POWER_CALCULATOR_PATH,
   RANDOM_SONG_SELECTOR_PATH,
+  RATING_CALCULATOR_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   UNI_FILL_MATRIX_PATH,
   WEAK_CHART_INSPECTOR_PATH,
@@ -136,6 +137,14 @@ export const TOOL_LINKS: ToolLink[] = [
     category: 'analysis',
     icon: 'friendVs',
     description: 'フレンドとスコアで勝負。',
+  },
+  {
+    title: 'レーティング計算機',
+    href: RATING_CALCULATOR_PATH,
+    category: 'calculator',
+    icon: 'calculator',
+    description:
+      'スコアと単曲レートの相互換算や、ベスト枠・新曲枠を使った目標レーティングの試算ができます。',
   },
   {
     title: '譜面定数計算機',
