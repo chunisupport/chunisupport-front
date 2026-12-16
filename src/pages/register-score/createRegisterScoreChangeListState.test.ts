@@ -22,9 +22,10 @@ const execFileAsync = promisify(execFile)
  * - `c2`: コース ランプのみの更新
  *
  * @param script - Primitiveを操作する検証コード。
+ * @param extraOptions - Primitiveへ追加で渡すオプションのプロパティ記述。
  * @returns 検証終了時に解決するPromise。
  */
-const runChangeListTest = async (script: string): Promise<void> => {
+const runChangeListTest = async (script: string, extraOptions = ''): Promise<void> => {
   const { stderr } = await execFileAsync(process.execPath, [
     '--conditions=browser',
     '--import',
@@ -70,6 +71,7 @@ const view = createRoot((dispose) => {
   const state = createRegisterScoreChangeListState({
     changes,
     resolveSongSortValues: (change) => ({ level: levels()[change.idx] ?? null, singleRating: null }),
+    ${extraOptions}
   })
   return { dispose, state, setChanges, setLevels }
 })
@@ -191,4 +193,19 @@ setLevels({ s1: 11, s2: 12, s3: 15 })
 // Then: 新しいレベルで並べ直す。
 assert.deepEqual(idxs(state.songChanges()), ['s1', 's2', 's3', 'w1'])
 `)
+})
+
+test('ソートとランプのみの更新の非表示を初期状態として指定できる', async () => {
+  await runChangeListTest(
+    `
+// Given: レベル降順・ランプのみの更新を非表示にした初期状態。
+// When: 表示対象のカードを取得する。
+// Then: 指定した設定がはじめから反映される。
+assert.deepEqual(state.sortSettings(), { primaryKey: 'level', primaryDirection: 'desc' })
+assert.equal(state.hideLampOnlyChanges(), true)
+assert.deepEqual(idxs(state.songChanges()), ['s3', 's1'])
+assert.deepEqual(idxs(state.courseChanges()), ['c1'])
+`,
+    "initialSortSettings: { primaryKey: 'level', primaryDirection: 'desc' }, initialHideLampOnlyChanges: true,"
+  )
 })

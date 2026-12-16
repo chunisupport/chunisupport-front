@@ -54,6 +54,10 @@ export const REGISTER_SCORE_COPY = {
   showPlayerLevel: 'レベルを表示',
 } as const
 
+/** 更新差分の表示設定を保存する localStorage キー */
+export const REGISTER_SCORE_DISPLAY_PREFERENCES_STORAGE_KEY =
+  'chunisupport-register-score-display-preferences'
+
 /** 更新差分画像のファイル名へ付与する接頭辞 */
 export const REGISTER_SCORE_IMAGE_FILENAME_PREFIX = 'chunisupport-score-update'
 /** 更新差分画像の余白とページ番号を含む論理高さ上限 */
