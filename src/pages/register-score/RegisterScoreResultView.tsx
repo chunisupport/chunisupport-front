@@ -26,10 +26,8 @@ import { RegisterScoreProfileSummary } from './RegisterScoreProfileSummary'
 import { RegisterScoreReport } from './RegisterScoreReport'
 import { RegisterScoreReportScaleFrame } from './RegisterScoreReportScaleFrame'
 import {
-  applyRegisterScoreHiddenRows,
   type RegisterScoreDisplayPreferences,
   readRegisterScoreDisplayPreferences,
-  resolveRegisterScoreHiddenRows,
   saveRegisterScoreDisplayPreferences,
 } from './registerScoreDisplayPreferences'
 import {
@@ -64,7 +62,7 @@ type RegisterScoreResultViewProps = {
  * スコア登録完了後の結果と差分一覧を表示する。
  *
  * 表示設定の状態を生成し、表示設定・縮小表示枠・画像化する原寸レポートを組み立てる。
- * 表示設定は変更のたびに保存し、次回以降の更新差分でも引き継ぐ。
+ * 集計行以外の表示設定は変更のたびに保存し、次回以降の更新差分でも引き継ぐ。
  *
  * @param props - 登録結果。
  * @returns 登録結果パネル。
@@ -115,26 +113,16 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
           .map((change) => change.record_type)
       )
   )
-  const defaultTotalHighScoreRowVisibility = createDefaultRegisterScoreTotalHighScoreRowVisibility(
-    props.result.statistics
-  )
-  const defaultStatisticRowVisibility = createDefaultRegisterScoreStatisticRowVisibility(
-    props.result.statistics
-  )
   const totalHighScore = createRegisterScoreAggregateSectionState({
     rows: () => toRegisterScoreTotalHighScoreRows(props.result.statistics),
-    initialRowVisibility: applyRegisterScoreHiddenRows(
-      defaultTotalHighScoreRowVisibility,
-      storedPreferences.hiddenTotalHighScoreRows
+    initialRowVisibility: createDefaultRegisterScoreTotalHighScoreRowVisibility(
+      props.result.statistics
     ),
     initialEnabled: storedPreferences.showTotalHighScore,
   })
   const recordStatistics = createRegisterScoreAggregateSectionState({
     rows: () => toRegisterScoreStatisticRows(props.result.statistics),
-    initialRowVisibility: applyRegisterScoreHiddenRows(
-      defaultStatisticRowVisibility,
-      storedPreferences.hiddenStatisticRows
-    ),
+    initialRowVisibility: createDefaultRegisterScoreStatisticRowVisibility(props.result.statistics),
     initialEnabled: storedPreferences.showRecordStatistics,
   })
   const [showClassEmblem, setShowClassEmblem] = createSignal(storedPreferences.showClassEmblem)
@@ -146,16 +134,6 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
         showClassEmblem: showClassEmblem(),
         showTotalHighScore: totalHighScore.enabled(),
         showRecordStatistics: recordStatistics.enabled(),
-        hiddenTotalHighScoreRows: resolveRegisterScoreHiddenRows(
-          storedPreferences.hiddenTotalHighScoreRows,
-          defaultTotalHighScoreRowVisibility,
-          totalHighScore.rowVisibility()
-        ),
-        hiddenStatisticRows: resolveRegisterScoreHiddenRows(
-          storedPreferences.hiddenStatisticRows,
-          defaultStatisticRowVisibility,
-          recordStatistics.rowVisibility()
-        ),
       }),
       (preferences) => saveRegisterScoreDisplayPreferences(preferences),
       { defer: true }
