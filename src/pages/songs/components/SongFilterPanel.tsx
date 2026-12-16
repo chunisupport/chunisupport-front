@@ -68,7 +68,7 @@ export default function SongFilterPanel(props: Props) {
   const filterResetLongPress = useFilterResetLongPress({
     isDisabled: () => false,
     onReset: () => props.onChange(createSongFilters()),
-    onClick: () => setOpen(true),
+    onClick: () => handleOpenChange(true),
   })
   /** バージョン選択肢（稼働開始日の新しい順） */
   const versionNames = () => sortVersionsNewestFirst(props.versions).map((version) => version.name)

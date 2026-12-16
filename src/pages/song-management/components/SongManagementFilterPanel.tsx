@@ -69,11 +69,6 @@ export default function SongManagementFilterPanel(props: Props) {
   }
   const dateInvalid = () =>
     !!(draft().releaseMin && draft().releaseMax && draft().releaseMin > draft().releaseMax)
-  const filterResetLongPress = useFilterResetLongPress({
-    isDisabled: () => false,
-    onReset: () => props.onChange(createSongManagementFilters()),
-    onClick: () => setOpen(true),
-  })
 
   /**
    * ダイアログを開くときに適用済み条件を編集状態へ複製する。
@@ -85,6 +80,11 @@ export default function SongManagementFilterPanel(props: Props) {
     if (nextOpen) setDraft(props.filters)
     setOpen(nextOpen)
   }
+  const filterResetLongPress = useFilterResetLongPress({
+    isDisabled: () => false,
+    onReset: () => props.onChange(createSongManagementFilters()),
+    onClick: () => handleOpenChange(true),
+  })
 
   /** バージョン選択肢（稼働開始日の新しい順） */
   const versionNames = () => sortVersionsNewestFirst(props.versions).map((version) => version.name)
