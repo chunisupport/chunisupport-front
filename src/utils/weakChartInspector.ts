@@ -1,6 +1,7 @@
 import { SCORE_THEORETICAL_MAX, THEORETICAL_OVER_POWER_TARGET_FILTER } from '../constants/chart'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
 import { truncateChartConst } from './chartConstFormat'
+import { comparePlayerDataDifficulty } from './difficultyUtils'
 import { quantile } from './quantile'
 import { compareSongsByReading } from './songTitleSorting'
 import { isTheoreticalOverPowerTargetDifficulty } from './theoreticalOverPowerTarget'
@@ -170,7 +171,7 @@ export const sortWeakChartOutliers = (
           comparison = compareSongsByReading(leftRecord, rightRecord)
           break
         case 'difficulty':
-          comparison = leftRecord.difficulty.localeCompare(rightRecord.difficulty)
+          comparison = comparePlayerDataDifficulty(leftRecord.difficulty, rightRecord.difficulty)
           break
         case 'const':
           comparison = leftRecord.const - rightRecord.const

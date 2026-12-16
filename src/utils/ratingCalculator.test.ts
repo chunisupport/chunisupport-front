@@ -10,6 +10,7 @@ import {
   calculateOverallFromFrames,
   calculateSingleRatingFromScore,
   calculateTargetRatingPlan,
+  solveFrameRatingField,
 } from './ratingCalculator'
 
 const createMockRecord = (rating: number, index: number): PlayerRecordDTO =>
@@ -159,6 +160,99 @@ test('総合レート・ベスト枠平均・新曲枠平均の相互計算が�
   assert.equal(overall, 16.3)
   assert.ok(Math.abs(solvedBest - bestAverage) < 1e-9)
   assert.ok(Math.abs(solvedNew - newAverage) < 1e-9)
+})
+
+test('solveFrameRatingField は残り2項目から算出対象を求めること', () => {
+  // Given: ベスト枠平均16.5、新曲枠平均16.0、総合16.3の組み合わせ。
+  const values = { overall: 16.3, best: 16.5, new: 16.0 }
+
+  // When: 各項目を算出対象にして求める。
+  const overall = solveFrameRatingField('overall', { ...values, overall: undefined }, 20)
+  const best = solveFrameRatingField('best', { ...values, best: undefined }, 20)
+  const newAverage = solveFrameRatingField('new', { ...values, new: undefined }, 20)
+
+  // Then: 元の値と一致する。
+  assert.ok(overall !== null && Math.abs(overall - 16.3) < 1e-9)
+  assert.ok(best !== null && Math.abs(best - 16.5) < 1e-9)
+  assert.ok(newAverage !== null && Math.abs(newAverage - 16.0) < 1e-9)
+})
+
+for (const { name, solvedField, values } of [
+  {
+    name: '総合レート算出時に新曲枠平均が未入力',
+    solvedField: 'overall',
+    values: { overall: 16.3, best: 16.5, new: undefined },
+  },
+  {
+    name: 'ベスト枠平均算出時に総合レートが未入力',
+    solvedField: 'best',
+    values: { overall: undefined, best: 16.5, new: 16.0 },
+  },
+  {
+    name: '新曲枠平均算出時にベスト枠平均が未入力',
+    solvedField: 'new',
+    values: { overall: 16.3, best: undefined, new: 16.0 },
+  },
+] as const) {
+  test(`solveFrameRatingField は${name}の場合に null を返すこと`, () => {
+    // Given: 算出に必要な入力の一部が空。
+
+    // When
+    const result = solveFrameRatingField(solvedField, values, 20)
+
+    // Then: 古い値を残さないよう、算出不能を示す null になる。
+    assert.equal(result, null)
+  })
+}
+
+test('solveFrameRatingField は逆算値が上限を超える場合に null を返すこと', () => {
+  // Given: 総合18.0000・ベスト枠平均10.0000では新曲枠平均が30.0000必要になる。
+  const values = { overall: 18, best: 10, new: undefined }
+
+  // When
+  const result = solveFrameRatingField('new', values, 20)
+
+  // Then: 入力上限20を超えるため算出不能とする。
+  assert.equal(result, null)
+})
+
+test('solveFrameRatingField は逆算値が0未満の場合に null を返すこと', () => {
+  // Given: 総合5.0000・新曲枠平均20.0000ではベスト枠平均が負になる。
+  const values = { overall: 5, best: undefined, new: 20 }
+
+  // When
+  const result = solveFrameRatingField('best', values, 20)
+
+  // Then
+  assert.equal(result, null)
+})
+
+test('solveFrameRatingField は逆算値が上限ちょうどの場合は算出値を返すこと', () => {
+  // Given: 総合20.0000・ベスト枠平均20.0000では新曲枠平均も20.0000になる。
+  const values = { overall: 20, best: 20, new: undefined }
+
+  // When
+  const result = solveFrameRatingField('new', values, 20)
+
+  // Then
+  assert.equal(result, 20)
+})
+
+test('solveFrameRatingField は浮動小数点誤差を丸めて上限・下限ちょうどの値を返すこと', () => {
+  // Given: 数学的には新曲枠平均20・ベスト枠平均0・新曲枠平均20になるが、浮動小数点誤差が出る組み合わせ。
+  const upperBound = { overall: 19.1, best: 18.5, new: undefined }
+  const lowerBound = { overall: 0.0014, best: undefined, new: 0.0035 }
+  const truncated = { overall: 19.4, best: 19, new: undefined }
+
+  // When
+  const upperResult = solveFrameRatingField('new', upperBound, 20)
+  const lowerResult = solveFrameRatingField('best', lowerBound, 20)
+  const truncatedResult = solveFrameRatingField('new', truncated, 20)
+
+  // Then: 小数点以下4桁へ丸めた値として扱われる。
+  assert.equal(upperResult, 20)
+  assert.equal(lowerResult, 0)
+  assert.equal(truncatedResult, 20)
 })
 
 test('calculateTargetRatingPlan は配分比率に応じた各枠の必要平均と増加量を算出すること', () => {
