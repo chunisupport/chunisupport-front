@@ -355,6 +355,31 @@ test('苦手譜面一覧を指定列と方向でソートできること', () =>
   )
 })
 
+test('苦手譜面一覧の難易度ソートはゲーム内の難易度順になること', () => {
+  // Given: アルファベット順ではADVANCEDがBASICより前になる難易度の組み合わせ。
+  const outliers = (['MASTER', 'ADVANCED', 'ULTIMA', 'BASIC', 'EXPERT'] as const).map(
+    (difficulty, index) => ({
+      record: createRecord(980000 + index, 14.0, true, null, { difficulty }),
+      direction: 'LOW' as const,
+      distance: 1,
+    })
+  )
+
+  // When: 難易度列で昇順・降順にソートする。
+  const ascending = sortWeakChartOutliers(outliers, 'difficulty', 'asc')
+  const descending = sortWeakChartOutliers(outliers, 'difficulty', 'desc')
+
+  // Then: BASIC → ADVANCED → EXPERT → MASTER → ULTIMA の順（降順はその逆）に並ぶ。
+  assert.deepEqual(
+    ascending.map(({ record }) => record.difficulty),
+    ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'ULTIMA']
+  )
+  assert.deepEqual(
+    descending.map(({ record }) => record.difficulty),
+    ['ULTIMA', 'MASTER', 'EXPERT', 'ADVANCED', 'BASIC']
+  )
+})
+
 test('選択中の通常難易度を1件だけ解除できること', () => {
   // Given: MASTERとULTIMAを選択中。
   const selected = ['MASTER', 'ULTIMA'] as const

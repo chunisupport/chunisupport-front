@@ -1,3 +1,4 @@
+import type { FrameRatingField } from '../../utils/ratingCalculator'
 import { SCORE_RANK_MIN_SCORES, type ScoreRank } from '../../utils/scoreRank'
 
 /** レーティング計算機のタブ一覧。 */
@@ -13,7 +14,7 @@ export type RatingCalculatorTab = (typeof RATING_CALCULATOR_TABS)[number]['value
 export type SingleRatingCalculationSource = 'score' | 'rating'
 
 /** 枠平均タブで算出対象とする項目。 */
-export type FrameCalculatorSolvedField = 'overall' | 'best' | 'new'
+export type FrameCalculatorSolvedField = FrameRatingField
 
 /** 単曲レートタブの初期値。 */
 export const SINGLE_RATING_DEFAULTS = {

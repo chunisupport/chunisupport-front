@@ -331,6 +331,40 @@ export const calculateNewAverageFromOverall = (
   (overallRating * TOTAL_RATING_SLOT_COUNT - bestAverage * RATING_SLOT_COUNT.best) /
   RATING_SLOT_COUNT.new
 
+/** 枠平均計算で相互に算出し合う3項目。 */
+export type FrameRatingField = 'overall' | 'best' | 'new'
+
+/**
+ * 総合レート・ベスト枠平均・新曲枠平均のうち、残り2項目から算出対象1項目を求める。
+ *
+ * @param solvedField - 算出対象の項目。
+ * @param values - 各項目の数値。未入力の項目は undefined。
+ * @param maxRating - 算出結果として受け入れるレーティングの上限。
+ * @returns 小数点以下4桁に丸めた算出値。算出に必要な入力が欠けている場合、または結果が0未満・上限超過の場合は null。
+ */
+export const solveFrameRatingField = (
+  solvedField: FrameRatingField,
+  values: { overall: number | undefined; best: number | undefined; new: number | undefined },
+  maxRating: number
+): number | null => {
+  const { overall, best, new: newAverage } = values
+  let solved: number
+  if (solvedField === 'overall') {
+    if (best === undefined || newAverage === undefined) return null
+    solved = calculateOverallFromFrames(best, newAverage)
+  } else if (solvedField === 'best') {
+    if (overall === undefined || newAverage === undefined) return null
+    solved = calculateBestAverageFromOverall(overall, newAverage)
+  } else {
+    if (overall === undefined || best === undefined) return null
+    solved = calculateNewAverageFromOverall(overall, best)
+  }
+  // 浮動小数点誤差で上限・下限ちょうどの値を弾かないよう、表示桁数へ丸めてから判定する。
+  // 丸めで生じる -0 は `|| 0` で 0 に正規化する。
+  const rounded = Math.round(solved * PLAYER_RATING_SCALE) / PLAYER_RATING_SCALE || 0
+  return rounded >= 0 && rounded <= maxRating ? rounded : null
+}
+
 /**
  * 目標総合レーティングに対するベスト枠・新曲枠の配分達成プランを算出する。
  *

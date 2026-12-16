@@ -33,14 +33,13 @@ import {
 } from '../../utils/rangeInput'
 import {
   buildRequiredScoresByConstant,
-  calculateBestAverageFromOverall,
   calculateFrameInsertionPreview,
   calculateMinScoreForSingleRating,
-  calculateNewAverageFromOverall,
   calculateOverallFromFrames,
   calculateSingleRatingFromScore,
   calculateTargetRatingPlan,
   type FrameSlotInsertionPreview,
+  solveFrameRatingField,
 } from '../../utils/ratingCalculator'
 import { formatPlayerRating, formatRatingFixed2 } from '../../utils/ratingFormat'
 import { getScoreRank } from '../../utils/scoreRank'
@@ -762,8 +761,17 @@ const FrameRatingTabPanel: Component<{
     setHasInitializedFromUser(true)
   })
 
+  /** 算出対象フィールドごとの入力欄 setter。 */
+  const solvedFieldSetters: Readonly<Record<FrameCalculatorSolvedField, (value: string) => void>> =
+    {
+      overall: setOverallInput,
+      best: setBestInput,
+      new: setNewInput,
+    }
+
   /**
    * 現在の入力2項目から、算出対象1項目を再計算して反映する。
+   * 入力が欠けている場合や、算出値が入力可能範囲外になる場合は算出欄を空にする。
    *
    * @param nextSolved - 算出対象フィールド。
    * @param values - 最新の3項目文字列。
@@ -773,24 +781,16 @@ const FrameRatingTabPanel: Component<{
     nextSolved: FrameCalculatorSolvedField,
     values: { overall: string; best: string; new: string }
   ): void => {
-    const overall = parseCommittedNumberInput(values.overall)
-    const best = parseCommittedNumberInput(values.best)
-    const newAvg = parseCommittedNumberInput(values.new)
-
-    if (nextSolved === 'overall') {
-      if (best === undefined || newAvg === undefined) return
-      setOverallInput(formatPlayerRating(calculateOverallFromFrames(best, newAvg)))
-      return
-    }
-    if (nextSolved === 'best') {
-      if (overall === undefined || newAvg === undefined) return
-      const solved = calculateBestAverageFromOverall(overall, newAvg)
-      setBestInput(solved >= 0 ? formatPlayerRating(solved) : '')
-      return
-    }
-    if (overall === undefined || best === undefined) return
-    const solved = calculateNewAverageFromOverall(overall, best)
-    setNewInput(solved >= 0 ? formatPlayerRating(solved) : '')
+    const solved = solveFrameRatingField(
+      nextSolved,
+      {
+        overall: parseCommittedNumberInput(values.overall),
+        best: parseCommittedNumberInput(values.best),
+        new: parseCommittedNumberInput(values.new),
+      },
+      FRAME_RATING_DEFAULTS.ratingInputMax
+    )
+    solvedFieldSetters[nextSolved](solved === null ? '' : formatPlayerRating(solved))
   }
 
   /**
