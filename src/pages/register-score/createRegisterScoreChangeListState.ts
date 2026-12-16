@@ -25,6 +25,10 @@ export type RegisterScoreChangeListStateOptions = {
   changes: Accessor<readonly PlayerDataRecordChange[]>
   /** 楽曲カードのソート値を解決する関数。楽曲カードの算出中に呼ぶため、内部で読んだSignalも追跡される。 */
   resolveSongSortValues: RegisterScoreSongSortValuesResolver
+  /** 楽曲カードのソート設定の初期値。省略時は現在順 */
+  initialSortSettings?: RegisterScoreSortSettings
+  /** ランプのみの更新を非表示にするかの初期値。省略時は表示する */
+  initialHideLampOnlyChanges?: boolean
 }
 
 /** 更新差分カードのソート・ランプのみの更新の表示切替・画像除外の状態 */
@@ -59,16 +63,18 @@ export type RegisterScoreChangeListState = {
  * 画像除外は表示切替やソートと独立して保持するため、ランプのみの更新を一時的に非表示にしても
  * 再表示時に除外状態が維持される。セクション単位の画像除外は表示中のカードだけで判定する。
  *
- * @param options - 更新差分と楽曲カードのソート値の解決関数。
+ * @param options - 更新差分、楽曲カードのソート値の解決関数、およびソート・表示切替の初期値。
  * @returns 表示対象のカード、画像除外状態、および各状態の更新関数。
  */
 export const createRegisterScoreChangeListState = (
   options: RegisterScoreChangeListStateOptions
 ): RegisterScoreChangeListState => {
   const [sortSettings, setSortSettings] = createSignal<RegisterScoreSortSettings>({
-    ...DEFAULT_REGISTER_SCORE_SORT_SETTINGS,
+    ...(options.initialSortSettings ?? DEFAULT_REGISTER_SCORE_SORT_SETTINGS),
   })
-  const [hideLampOnlyChanges, setHideLampOnlyChanges] = createSignal(false)
+  const [hideLampOnlyChanges, setHideLampOnlyChanges] = createSignal(
+    options.initialHideLampOnlyChanges ?? false
+  )
   const [excludedChangeKeys, setExcludedChangeKeys] = createSignal<ReadonlySet<string>>(new Set())
 
   const visibleChanges = createMemo(() =>

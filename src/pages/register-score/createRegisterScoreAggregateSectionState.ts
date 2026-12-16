@@ -12,6 +12,8 @@ export type RegisterScoreAggregateSectionStateOptions<
   rows: Accessor<readonly Row[]>
   /** 集計行ごとの初期表示状態 */
   initialRowVisibility: RegisterScoreAggregateRowVisibility
+  /** 集計セクションを有効にするかの初期値。省略時は有効 */
+  initialEnabled?: boolean
 }
 
 /** TOTAL HIGH SCOREやRECORD STATISTICSなど、1集計セクション分の表示状態 */
@@ -34,7 +36,7 @@ export type RegisterScoreAggregateSectionState<Row extends { key: RegisterScoreA
 /**
  * 更新差分レポートの1集計セクションについて、セクションと集計行の表示状態を管理する。
  *
- * @param options - 集計行と行ごとの初期表示状態。
+ * @param options - 集計行、行ごとの初期表示状態、およびセクションの有効状態の初期値。
  * @returns 表示設定、表示対象の集計行、レポートへ表示するか、および各設定の更新関数。
  */
 export const createRegisterScoreAggregateSectionState = <
@@ -42,7 +44,7 @@ export const createRegisterScoreAggregateSectionState = <
 >(
   options: RegisterScoreAggregateSectionStateOptions<Row>
 ): RegisterScoreAggregateSectionState<Row> => {
-  const [enabled, setEnabled] = createSignal(true)
+  const [enabled, setEnabled] = createSignal(options.initialEnabled ?? true)
   const [rowVisibility, setRowVisibility] = createSignal<RegisterScoreAggregateRowVisibility>(
     options.initialRowVisibility
   )
