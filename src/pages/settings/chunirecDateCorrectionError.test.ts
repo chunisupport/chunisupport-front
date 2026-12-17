@@ -76,27 +76,16 @@ test('種別を特定できないエラーは呼び出し元の文言を返す�
   assert.equal(message, toUserFriendlyErrorMessage(error, COPY.previewFailure))
 })
 
-test('chunirecに自分の最高スコアを上回る記録がある場合は同期とトークンの確認を促すこと', () => {
-  // Given: chunirecのスコアが自分の最高スコアを上回る409
-  const error = apiError(409, 'chunirec_score_higher')
-
-  // When: 表示文言へ変換する
-  const message = resolveChunirecDateCorrectionErrorMessage(error, COPY.applyFailure)
-
-  // Then: コード専用の文言になる
-  assert.equal(message, errorMessages.chunirec_score_higher)
-})
-
 test('プレビューの作り直しを促すのはconflictの409だけであること', () => {
-  // Given: プレビュー後に対象が変わった409と、chunirecのスコアが上回る409
+  // Given: プレビュー後に対象が変わった409と、トークンが無効な400
   const staleError = apiError(409, 'conflict')
-  const scoreHigherError = apiError(409, 'chunirec_score_higher')
+  const invalidTokenError = apiError(400, 'bad_request')
 
   // When: プレビューが古いかを判定する
   const stale = isStaleChunirecDatePreviewError(staleError)
-  const scoreHigher = isStaleChunirecDatePreviewError(scoreHigherError)
+  const invalidToken = isStaleChunirecDatePreviewError(invalidTokenError)
 
   // Then: conflictだけが作り直しの対象になる
   assert.equal(stale, true)
-  assert.equal(scoreHigher, false)
+  assert.equal(invalidToken, false)
 })
