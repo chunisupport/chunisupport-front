@@ -2133,37 +2133,17 @@ export interface ChunirecDateCorrectionChange {
   after: string
 }
 
-/** chunirecの記録から過去のスコア履歴として追加する1件 */
-export interface ChunirecDateCorrectionHistory {
-  id: string
-  title: string
-  difficulty: string
-  attribute?: string
-  score: number
-  /** chunirecはクリアの有無しか持たないため CLEAR か FAILED */
-  clear_lamp: 'CLEAR' | 'FAILED'
-  combo_lamp: PlayerRecordDTO['combo_lamp']
-  /** chunirecはFULL CHAINの有無しか持たないため GOLD か null */
-  full_chain: 'FULL CHAIN GOLD' | null
-  updated_at: string
-}
-
 /** chunirec日時補正のプレビュー */
 export interface ChunirecDateCorrectionPreviewResponse {
   initial_sync_at: string | null
   preview_id: string
   changes: ChunirecDateCorrectionChange[]
-  /** 自分の最古の記録より前の成績として追加する履歴 */
-  histories: ChunirecDateCorrectionHistory[]
   unknown_date_count: number
 }
 
 /** chunirec日時補正の確定結果 */
 export interface ChunirecDateCorrectionApplyResponse {
-  /** 更新日時を補正した件数 */
   updated: number
-  /** 追加した履歴の件数 */
-  inserted: number
 }
 
 // --------------------------------

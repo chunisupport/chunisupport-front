@@ -1,7 +1,6 @@
 import { TextField } from '@kobalte/core/text-field'
 import ArrowRight from 'lucide-solid/icons/arrow-right'
 import CalendarClock from 'lucide-solid/icons/calendar-clock'
-import CalendarPlus from 'lucide-solid/icons/calendar-plus'
 import CircleCheck from 'lucide-solid/icons/circle-check'
 import ExternalLink from 'lucide-solid/icons/external-link'
 import Search from 'lucide-solid/icons/search'
@@ -15,18 +14,11 @@ import {
   RECORD_COMPACT_BADGE_CLASS,
   RecordDifficultyBadge,
 } from '../../components/common/record/RecordBadges'
-import {
-  getDefaultRecordFullChainLabel,
-  getDefaultRecordHardLampLabel,
-  getDefaultRecordLampAccessibleLabel,
-  getDefaultRecordLampLabel,
-} from '../../components/common/record/recordLampLabel'
 import { WORLDSEND_SCORE_LABEL, WORLDSEND_SHORT_LABEL } from '../../constants/chart'
 import { normalizePlayerDataDifficulty } from '../../constants/difficulty'
 import { EXTERNAL_LINK_NEW_TAB_DESCRIPTION } from '../../constants/externalLink'
 import type {
   ChunirecDateCorrectionChange,
-  ChunirecDateCorrectionHistory,
   ChunirecDateCorrectionPreviewResponse,
 } from '../../types/api'
 import { formatJstDate } from '../../utils/jstDateTime'
@@ -112,15 +104,16 @@ const CorrectionDifficultyBadge: Component<CorrectionDifficultyBadgeProps> = (pr
  * @returns ダイアログヘッダーの補足文言。
  */
 const formatPreviewSummary = (preview: ChunirecDateCorrectionPreviewResponse): string => {
-  const formatCount = (count: number) => `${count.toLocaleString('ja-JP')}${COPY.countUnit}`
   const details: string[] = []
   if (preview.initial_sync_at) {
     details.push(`${COPY.initialSyncLabel} ${formatDate(preview.initial_sync_at)}`)
   }
   if (preview.unknown_date_count > 0) {
-    details.push(`${COPY.unknownDateLabel} ${formatCount(preview.unknown_date_count)}`)
+    details.push(
+      `${COPY.unknownDateLabel} ${preview.unknown_date_count.toLocaleString('ja-JP')}${COPY.countUnit}`
+    )
   }
-  const countText = `${COPY.correctionLabel} ${formatCount(preview.changes.length)} / ${COPY.historyLabel} ${formatCount(preview.histories.length)}`
+  const countText = `${preview.changes.length.toLocaleString('ja-JP')}${COPY.countUnit}`
   return details.length > 0 ? `${countText}（${details.join(' / ')}）` : countText
 }
 
@@ -129,102 +122,12 @@ type PreviewListProps = {
   preview: ChunirecDateCorrectionPreviewResponse
 }
 
-/** 確認一覧の1行。日時の補正と履歴の追加を同じ一覧に並べる。 */
-type PreviewRow =
-  | { kind: 'change'; item: ChunirecDateCorrectionChange }
-  | { kind: 'history'; item: ChunirecDateCorrectionHistory }
-
 /**
- * 照合結果を、補正対象・履歴追加対象の順に1つの一覧へまとめる。
- *
- * @param preview - APIから取得した照合結果。
- * @returns 一覧に表示する行。
- */
-const toPreviewRows = (preview: ChunirecDateCorrectionPreviewResponse): PreviewRow[] => [
-  ...preview.changes.map((item) => ({ kind: 'change' as const, item })),
-  ...preview.histories.map((item) => ({ kind: 'history' as const, item })),
-]
-
-/**
- * 追加する履歴のランプを、表示用の短縮ラベルと読み上げ用の名称にする。
- *
- * @param history - 追加する履歴。
- * @returns 短縮ラベル（ランプがなければ空文字）と読み上げ用の名称。
- */
-const describeHistoryLamps = (
-  history: ChunirecDateCorrectionHistory
-): { short: string; accessible: string } => ({
-  short: [
-    getDefaultRecordHardLampLabel(history.clear_lamp),
-    getDefaultRecordLampLabel(history.combo_lamp, history.score),
-    getDefaultRecordFullChainLabel(history.full_chain),
-  ]
-    .filter(Boolean)
-    .join(' '),
-  accessible: [
-    history.clear_lamp,
-    history.combo_lamp && getDefaultRecordLampAccessibleLabel(history.combo_lamp, history.score),
-    history.full_chain,
-  ]
-    .filter(Boolean)
-    .join(' '),
-})
-
-/**
- * 一覧1行の右側に、補正なら補正前後の日付、履歴追加ならランプと追加する日付を表示する。
- *
- * @param props - 表示する行。
- * @returns 日付の表示。
- */
-const PreviewRowDates: Component<{ row: PreviewRow }> = (props) => (
-  <span class="inline-flex shrink-0 items-center gap-1.5 font-sans">
-    <Show
-      when={props.row.kind === 'change' && props.row.item}
-      fallback={
-        <Show when={props.row.kind === 'history' && props.row.item}>
-          {(history) => (
-            <>
-              <Show when={describeHistoryLamps(history()).short}>
-                {(label) => (
-                  <span class="font-semibold text-text-muted">
-                    <span aria-hidden="true">{label()}</span>
-                    <span class="sr-only">{describeHistoryLamps(history()).accessible}</span>
-                  </span>
-                )}
-              </Show>
-              <span class="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-text">
-                <CalendarPlus class="size-3.5 shrink-0 text-action-primary" aria-hidden="true" />
-                <span class="sr-only">{COPY.historyLabel}</span>
-                {formatDate(history().updated_at)}
-              </span>
-            </>
-          )}
-        </Show>
-      }
-    >
-      {(change) => (
-        <>
-          <span class="whitespace-nowrap text-text-subtle">
-            <span class="sr-only">{COPY.beforeLabel}</span>
-            {formatDate(change().before)}
-          </span>
-          <span class="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-text">
-            <ArrowRight class="size-3.5 shrink-0 text-action-primary" aria-hidden="true" />
-            <span class="sr-only">{COPY.afterLabel}</span>
-            {formatDate(change().after)}
-          </span>
-        </>
-      )}
-    </Show>
-  </span>
-)
-
-/**
- * 確定前に譜面ごとの更新日付の補正と追加する履歴を確認できるように仮想スクロール一覧を表示する。
+ * 確定前に譜面ごとの更新日付を比較できるように仮想スクロール一覧を表示する。
  * ネイティブの scroll イベントと ResizeObserver で表示範囲を算出し、件数が多くても軽量に描画する。
  *
  * @param props - 照合結果。
- * @returns 補正・履歴追加の対象の譜面一覧、または対象なしの案内。
+ * @returns 補正対象の譜面一覧、または対象なしの案内。
  */
 const PreviewList: Component<PreviewListProps> = (props) => {
   const { rowHeight, overscan, initialViewportHeight } = CHUNIREC_DATE_CORRECTION_LIST_VIRTUAL
@@ -254,26 +157,24 @@ const PreviewList: Component<PreviewListProps> = (props) => {
     })
   })
 
-  const items = createMemo(() => toPreviewRows(props.preview))
-
   const visibleRows = createMemo(() => {
-    const rows = items()
+    const items = props.preview.changes
     const startIndex = Math.max(0, Math.floor(scrollTop() / rowHeight) - overscan)
     const endIndex = Math.min(
-      rows.length,
+      items.length,
       Math.ceil((scrollTop() + viewportHeight()) / rowHeight) + overscan
     )
-    const visible: { row: PreviewRow; index: number }[] = []
+    const rows: { change: ChunirecDateCorrectionChange; index: number }[] = []
     for (let index = startIndex; index < endIndex; index += 1) {
-      const row = rows[index]
-      if (row) visible.push({ row, index })
+      const change = items[index]
+      if (change) rows.push({ change, index })
     }
-    return visible
+    return rows
   })
 
   return (
     <Show
-      when={items().length > 0}
+      when={props.preview.changes.length > 0}
       fallback={<p class="py-4 text-sm text-text-muted">{COPY.emptyPreview}</p>}
     >
       <div
@@ -283,38 +184,54 @@ const PreviewList: Component<PreviewListProps> = (props) => {
         onScroll={(event) => setScrollTop(event.currentTarget.scrollTop)}
         class="mt-3 min-h-0 flex-1 basis-0 overflow-y-auto rounded-lg border border-border bg-surface"
       >
-        <ul class="relative bg-surface" style={{ height: `${items().length * rowHeight}px` }}>
+        <ul
+          class="relative bg-surface"
+          style={{ height: `${props.preview.changes.length * rowHeight}px` }}
+        >
           <For each={visibleRows()}>
-            {(visible) => (
+            {(row) => (
               <li
-                aria-setsize={items().length}
-                aria-posinset={visible.index + 1}
+                aria-setsize={props.preview.changes.length}
+                aria-posinset={row.index + 1}
                 class="absolute top-0 left-0 flex w-full items-center gap-2.5 px-3 text-sm text-text"
                 classList={{
-                  'border-b border-border': visible.index < items().length - 1,
+                  'border-b border-border': row.index < props.preview.changes.length - 1,
                 }}
                 style={{
                   height: `${rowHeight}px`,
-                  transform: `translateY(${visible.index * rowHeight}px)`,
+                  transform: `translateY(${row.index * rowHeight}px)`,
                 }}
               >
                 <CorrectionDifficultyBadge
-                  difficulty={visible.row.item.difficulty}
-                  attribute={visible.row.item.attribute}
+                  difficulty={row.change.difficulty}
+                  attribute={row.change.attribute}
                 />
                 <div class="min-w-0 flex-1">
                   <div
                     class="truncate font-sans font-semibold leading-snug text-text"
-                    title={visible.row.item.title}
+                    title={row.change.title}
                   >
-                    {visible.row.item.title}
+                    {row.change.title}
                   </div>
                   <div class="mt-0.5 flex items-center justify-between gap-2 text-xs tabular-nums">
                     <span class="font-jost text-text-muted">
                       <span class="sr-only">{COPY.scoreLabel}</span>
-                      {visible.row.item.score.toLocaleString('ja-JP')}
+                      {row.change.score.toLocaleString('ja-JP')}
                     </span>
-                    <PreviewRowDates row={visible.row} />
+                    <span class="inline-flex shrink-0 items-center gap-1.5 font-sans">
+                      <span class="whitespace-nowrap text-text-subtle">
+                        <span class="sr-only">{COPY.beforeLabel}</span>
+                        {formatDate(row.change.before)}
+                      </span>
+                      <span class="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold text-text">
+                        <ArrowRight
+                          class="size-3.5 shrink-0 text-action-primary"
+                          aria-hidden="true"
+                        />
+                        <span class="sr-only">{COPY.afterLabel}</span>
+                        {formatDate(row.change.after)}
+                      </span>
+                    </span>
                   </div>
                 </div>
               </li>
@@ -334,7 +251,7 @@ type ChunirecDateCorrectionSettingsSectionProps = {
 }
 
 /**
- * 設定画面でchunirec APIアクセストークンを入力し、確認ダイアログ上で更新日時の補正と履歴の追加を反映するセクション。
+ * 設定画面でchunirec APIアクセストークンを入力し、確認ダイアログ上で更新日時を補正するセクション。
  *
  * @param props - プレイヤーデータ有無と補正後にデータを更新する処理。
  * @returns トークン入力フォームと確認ダイアログを含む設定セクション。
@@ -356,11 +273,7 @@ export const ChunirecDateCorrectionSettingsSection: Component<
   /** APIと同じくコードポイント数で上限を超えたかを判定する。 */
   const tokenTooLong = () => [...trimmedToken()].length > CHUNIREC_TOKEN_MAX_LENGTH
   const canSubmitToken = () => props.hasUserData && trimmedToken() !== '' && !tokenTooLong()
-  /** 補正と履歴追加を合わせた反映対象の件数。 */
-  const previewChangeCount = () => {
-    const current = preview()
-    return current ? current.changes.length + current.histories.length : 0
-  }
+  const previewChangeCount = () => preview()?.changes.length ?? 0
   /** 確認ダイアログの見出し補足に表示する件数・メタ情報の要約。 */
   const previewSummary = () => {
     const current = preview()
@@ -435,7 +348,7 @@ export const ChunirecDateCorrectionSettingsSection: Component<
     try {
       const result = await applyChunirecDateCorrection(trimmedToken(), currentPreview.preview_id)
       await props.onApplied().catch(() => undefined)
-      setSuccess(COPY.success(result.updated, result.inserted))
+      setSuccess(COPY.success(result.updated))
       setToken('')
       setPreview(undefined)
     } catch (cause) {

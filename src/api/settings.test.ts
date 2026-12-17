@@ -178,24 +178,12 @@ test('chunirec日時補正のプレビューと確定はトークンとプレビ
         after: '2026-01-02T03:04:05Z',
       },
     ],
-    histories: [
-      {
-        id: 'song-2',
-        title: '履歴曲',
-        difficulty: 'MASTER',
-        score: 990_000,
-        clear_lamp: 'CLEAR',
-        combo_lamp: null,
-        full_chain: null,
-        updated_at: '2021-05-06T07:08:09Z',
-      },
-    ],
     unknown_date_count: 1,
   }
   const calls = installFetchRecorder((input) =>
     String(input).endsWith('/preview')
       ? Response.json(previewResponse)
-      : Response.json({ updated: 1, inserted: 1 })
+      : Response.json({ updated: 1 })
   )
 
   // When: プレビューを確認して同じ内容を確定する。
@@ -205,7 +193,7 @@ test('chunirec日時補正のプレビューと確定はトークンとプレビ
 
   // Then: APIのパスと本文を保ったまま結果を返す。
   assert.deepEqual(preview, previewResponse)
-  assert.deepEqual(result, { updated: 1, inserted: 1 })
+  assert.deepEqual(result, { updated: 1 })
   assert.deepEqual(
     calls.map((call) => ({
       url: String(call.input),
