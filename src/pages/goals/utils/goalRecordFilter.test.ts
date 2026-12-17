@@ -114,11 +114,11 @@ test('属性未指定時は全難易度・全定数・全ジャンル・全バ�
   // When
   const filter = buildGoalRecordFilter(goal, MASTER_DATA, VERSIONS)
 
-  // Then
+  // Then: 通常のレコード画面の初期値と同じ全選択の形にし、絞り込みダイアログでも全選択として表示する。
   assert.deepEqual(filter.difficulties, ['BASIC', 'EXPERT', 'MASTER', 'ULTIMA'])
   assert.deepEqual(filter.const, { min: 1, max: 16 })
-  assert.deepEqual(filter.genres, [])
-  assert.deepEqual(filter.versions, [])
+  assert.deepEqual(filter.genres, ['POPS & ANIME', 'niconico'])
+  assert.equal(filter.versions, null)
   assert.equal(filter.nameFolders, null)
 })
 
