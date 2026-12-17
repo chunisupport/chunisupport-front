@@ -207,19 +207,22 @@ export const buildGoalRecordFilter = (
             const normalized = normalizePlayerDataDifficulty(difficulty.name)
             return normalized ? [normalized] : []
           }),
-    genres:
-      hasNoSelectedCharts || !genreIds
-        ? []
-        : masterData.genres
+    // 未指定のジャンル・バージョンは、通常のレコード画面の初期値と同じ全選択の形にする。
+    genres: hasNoSelectedCharts
+      ? []
+      : genreIds
+        ? masterData.genres
             .filter((genre) => genreIds.includes(genre.id))
-            .map((genre) => genre.name),
-    versions:
-      hasNoSelectedCharts || !versionIds
-        ? []
-        : versionIds.flatMap((versionId) => {
+            .map((genre) => genre.name)
+        : defaultFilter.genres,
+    versions: hasNoSelectedCharts
+      ? []
+      : versionIds
+        ? versionIds.flatMap((versionId) => {
             const versionName = versionNameMap.get(versionId)
             return versionName ? [versionName] : []
-          }),
+          })
+        : defaultFilter.versions,
     nameFolders: nameFolderCodes ? [...nameFolderCodes] : null,
     const: {
       min: goal.attributes.const?.min ?? CHART_CONST_MIN,
