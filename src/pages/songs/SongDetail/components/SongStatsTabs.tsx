@@ -52,7 +52,7 @@ const STATS_LOADING_OVERLAY_CLASS =
  * 難易度別の楽曲統計を表示します。
  *
  * @param props - 表示対象の難易度一覧、統計情報、自己スコア、読み込み状態、難易度選択設定。
- * @returns 難易度選択ドロップダウンと統計テーブル。
+ * @returns 難易度選択ドロップダウン、集計グラフ、表示内容選択ドロップダウン付きの統計テーブル。
  */
 const SongStatsTabs = (props: Props) => {
   const [selectedTableView, setSelectedTableView] = createSignal<SongStatsTableView>('averageScore')
@@ -94,8 +94,8 @@ const SongStatsTabs = (props: Props) => {
         <p class="text-xs text-text-muted">{SONG_STATS_DESCRIPTION}</p>
       </div>
 
-      <div class={STATS_CONTROL_ROW_CLASS}>
-        <Show when={props.readonlyDifficulty === undefined}>
+      <Show when={props.readonlyDifficulty === undefined}>
+        <div class={STATS_CONTROL_ROW_CLASS}>
           <div class={STATS_CONTROL_ITEM_CLASS}>
             <AppSelect<DifficultyOption>
               options={props.difficulties}
@@ -110,27 +110,8 @@ const SongStatsTabs = (props: Props) => {
               formatLabel={(difficulty) => difficulty.label}
             />
           </div>
-        </Show>
-
-        <div
-          class={`${STATS_CONTROL_ITEM_CLASS} ${
-            props.readonlyDifficulty === undefined ? '' : 'col-span-2'
-          }`}
-        >
-          <AppSelect<SongStatsTableViewOption>
-            options={TABLE_VIEW_OPTIONS}
-            optionValue="value"
-            optionTextValue="label"
-            value={selectedTableViewOption()}
-            onChange={handleTableViewChange}
-            label="統計テーブルの表示内容"
-            labelVariant="srOnly"
-            triggerClass="h-10 text-text-muted"
-            contentZIndexClass="z-50"
-            formatLabel={(option) => option.label}
-          />
         </div>
-      </div>
+      </Show>
 
       <div class="mt-3">
         <Show when={!props.statsError} fallback={<LoadError error={props.statsError} />}>
@@ -148,6 +129,24 @@ const SongStatsTabs = (props: Props) => {
                   bestAverage={props.bestAverage}
                   ratingBands={props.ratingBands}
                   ownScore={props.ownScore}
+                  tableControl={
+                    <div class={STATS_CONTROL_ROW_CLASS}>
+                      <div class={STATS_CONTROL_ITEM_CLASS}>
+                        <AppSelect<SongStatsTableViewOption>
+                          options={TABLE_VIEW_OPTIONS}
+                          optionValue="value"
+                          optionTextValue="label"
+                          value={selectedTableViewOption()}
+                          onChange={handleTableViewChange}
+                          label="統計テーブルの表示内容"
+                          labelVariant="srOnly"
+                          triggerClass="h-10 text-text-muted"
+                          contentZIndexClass="z-50"
+                          formatLabel={(option) => option.label}
+                        />
+                      </div>
+                    </div>
+                  }
                 />
               </div>
             )}
