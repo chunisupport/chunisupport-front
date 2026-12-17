@@ -8,6 +8,7 @@ import type {
   GoalDTO,
 } from '../../../../../types/api'
 import { createFullChartConstRange } from '../../../../../utils/chartLevel'
+import { toNullableAllFilterSelection } from '../../../../../utils/filterSelection'
 import {
   type GoalConstSelection,
   normalizeGoalNameFolderCodes,
@@ -107,6 +108,10 @@ export interface GoalFormAttributesInput {
   constSelection: GoalConstSelection
   genres: string[]
   versions: string[]
+  /** 選択肢にある全ジャンルの値 */
+  allGenres: readonly string[]
+  /** 選択肢にある全バージョンの値 */
+  allVersions: readonly string[]
   /** 選択中の楽曲名順フォルダのコード */
   nameFolders: string[]
   /** マスタの表示順に並べた全楽曲名順フォルダのコード */
@@ -548,10 +553,14 @@ export const createGoalFormInitialState = (
 /**
  * 現在のフォーム選択値からAPI送信用の対象属性を作成する。
  *
+ * ジャンル・バージョン・楽曲名順は全選択なら属性を省略し、後から追加された項目も対象に含める。
+ *
  * @param input - 対象譜面セクションのフォーム値。
  * @returns API送信値と同じ形の対象属性。
  */
 export const buildGoalFormAttributes = (input: GoalFormAttributesInput): GoalAttributes => {
+  const genres = toNullableAllFilterSelection(input.genres, input.allGenres)
+  const versions = toNullableAllFilterSelection(input.versions, input.allVersions)
   const nameFolder = parseNameFolderSelection(input.nameFolders, input.allNameFolders)
   return {
     ...(input.achievementType !== 'rainbow_count' && input.chartTargetMode === 'op_target'
@@ -566,8 +575,8 @@ export const buildGoalFormAttributes = (input: GoalFormAttributesInput): GoalAtt
           const_filter_mode: input.constSelection.constFilterMode,
         }
       : {}),
-    genre: parseAttributeSelection(input.genres),
-    ver: parseAttributeSelection(input.versions),
+    ...(genres === null ? {} : { genre: parseAttributeSelection(genres) }),
+    ...(versions === null ? {} : { ver: parseAttributeSelection(versions) }),
     ...(nameFolder === undefined ? {} : { name_folder: nameFolder }),
   }
 }
