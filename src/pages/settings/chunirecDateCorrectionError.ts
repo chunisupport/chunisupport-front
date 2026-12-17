@@ -29,7 +29,6 @@ export const resolveChunirecDateCorrectionErrorMessage = (
 
 /**
  * 確定APIのエラーが、プレビュー後に対象が変わったことによる409かを判定する。
- * 同じ409でも chunirec_score_higher は同期やトークンの見直しが必要で、プレビューを作り直しても解消しないため含めない。
  *
  * @param error - 確定APIの呼び出しで捕捉したエラー。
  * @returns プレビューの作り直しで解消するエラーなら true。

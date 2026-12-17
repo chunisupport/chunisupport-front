@@ -240,8 +240,6 @@ export type ErrorCode =
   | 'data_transfer_invalid_data'
   | 'data_transfer_unresolved_reference'
   | 'data_transfer_destination_not_empty'
-  // chunirec日時補正
-  | 'chunirec_score_higher'
   // 楽曲・譜面
   | 'song_not_found'
   | 'chart_not_found'
@@ -370,8 +368,6 @@ export const errorMessages: Record<ErrorCode, string> = {
   data_transfer_invalid_data: '移行ファイル内のデータが不正です',
   data_transfer_unresolved_reference: '移行先で参照できないデータが含まれています',
   data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
-  chunirec_score_higher:
-    'chunirecにChuniSupportの自己ベストを上回る記録があります。ChuniSupportに最新のスコアを同期してから再度お試しください。解消しない場合は、入力したトークンが自分のchunirecアカウントのものか確認してください',
   song_not_found: '楽曲が見つかりません',
   chart_not_found: '譜面が見つかりません',
   ultima_already_exists: 'この楽曲にはすでにULTIMA譜面があります',
@@ -2137,17 +2133,37 @@ export interface ChunirecDateCorrectionChange {
   after: string
 }
 
+/** chunirecの記録から過去のスコア履歴として追加する1件 */
+export interface ChunirecDateCorrectionHistory {
+  id: string
+  title: string
+  difficulty: string
+  attribute?: string
+  score: number
+  /** chunirecはクリアの有無しか持たないため CLEAR か FAILED */
+  clear_lamp: 'CLEAR' | 'FAILED'
+  combo_lamp: PlayerRecordDTO['combo_lamp']
+  /** chunirecはFULL CHAINの有無しか持たないため GOLD か null */
+  full_chain: 'FULL CHAIN GOLD' | null
+  updated_at: string
+}
+
 /** chunirec日時補正のプレビュー */
 export interface ChunirecDateCorrectionPreviewResponse {
   initial_sync_at: string | null
   preview_id: string
   changes: ChunirecDateCorrectionChange[]
+  /** 自分の最古の記録より前の成績として追加する履歴 */
+  histories: ChunirecDateCorrectionHistory[]
   unknown_date_count: number
 }
 
 /** chunirec日時補正の確定結果 */
 export interface ChunirecDateCorrectionApplyResponse {
+  /** 更新日時を補正した件数 */
   updated: number
+  /** 追加した履歴の件数 */
+  inserted: number
 }
 
 // --------------------------------
