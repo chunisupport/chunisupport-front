@@ -1,4 +1,4 @@
-import { createMemo, For } from 'solid-js'
+import { createMemo, For, type JSX } from 'solid-js'
 import type { RatingBandDTO, SongStatsBandDTO } from '../../../../types/api'
 import { truncateDecimal } from '../../../../utils/numberFormat'
 import { ALL_RATING_BAND_LABEL } from '../../../../utils/ratingBand'
@@ -26,6 +26,8 @@ type Props = {
   bestAverage?: number | null
   ratingBands?: RatingBandDTO[]
   ownScore?: number
+  /** グラフと表の間に表示する、表の表示内容を切り替える操作部品 */
+  tableControl?: JSX.Element
 }
 
 type SongStatsChartsProps = {
@@ -181,7 +183,7 @@ const getChartStats = (stats: SongStatsBandDTO[]): SongStatsBandDTO[] =>
   stats.filter((band) => band.rating_band !== ALL_RATING_BAND_LABEL)
 
 /**
- * 難易度別統計テーブルの下に表示する集計グラフを生成する。
+ * 難易度別統計テーブルの上に表示する集計グラフを生成する。
  * @param props 表示対象の統計行と、平均・中央値グラフへ重ねる自分のスコア。
  * @returns RANK、FC/AJ/AJC、CLEAR系ランプ、平均スコアのグラフ。
  */
@@ -220,7 +222,7 @@ const SongStatsCharts = (props: SongStatsChartsProps) => {
   const medianScores = createMemo(() => chartStats().map((band) => band.median_score))
 
   return (
-    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <div class="mb-4 grid gap-4 lg:grid-cols-2">
       <StatsBarChart
         title="RANK"
         ariaLabel="レーティング帯別のスコアランク人数グラフ"
@@ -250,9 +252,9 @@ const SongStatsCharts = (props: SongStatsChartsProps) => {
 }
 
 /**
- * 楽曲詳細ページのレーティング帯別統計を表とグラフで表示する。
- * @param props 表示する統計行。
- * @returns 難易度別統計テーブルと集計グラフ。
+ * 楽曲詳細ページのレーティング帯別統計をグラフと表で表示する。
+ * @param props 表示する統計行と、表の上に置く操作部品。
+ * @returns 集計グラフと難易度別統計テーブル。
  */
 const SongStatsTable = (props: Props) => {
   const displayedColumns = createMemo(() =>
@@ -274,7 +276,13 @@ const SongStatsTable = (props: Props) => {
 
   return (
     <>
-      <div class="max-h-[75vh] overflow-auto">
+      <SongStatsCharts
+        stats={props.stats}
+        ratingBands={props.ratingBands}
+        ownScore={props.ownScore}
+      />
+      {props.tableControl}
+      <div class="mt-3 max-h-[75vh] overflow-auto">
         <table class="min-w-full text-sm">
           <thead>
             <tr>
@@ -302,11 +310,6 @@ const SongStatsTable = (props: Props) => {
           </tbody>
         </table>
       </div>
-      <SongStatsCharts
-        stats={props.stats}
-        ratingBands={props.ratingBands}
-        ownScore={props.ownScore}
-      />
     </>
   )
 }
