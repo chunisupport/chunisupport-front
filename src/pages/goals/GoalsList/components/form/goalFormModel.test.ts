@@ -169,6 +169,8 @@ test('対象属性は通常条件とOP対象条件をAPI送信用に変換する
     constSelection: { constFilterMode: 'number', constRange: { min: 13, max: 15 } },
     genres: ['10'],
     versions: ['1', '2'],
+    allGenres: ['10', '20'],
+    allVersions: ['1', '2', '3'],
     nameFolders: ['A', 'KA', 'SA'],
     allNameFolders: ['A', 'KA', 'SA'],
   })
@@ -179,6 +181,8 @@ test('対象属性は通常条件とOP対象条件をAPI送信用に変換する
     constSelection: { constFilterMode: 'level', constRange: { min: 14, max: 14.9 } },
     genres: [],
     versions: ['2'],
+    allGenres: ['10', '20'],
+    allVersions: ['1', '2', '3'],
     nameFolders: ['A', 'KA', 'SA'],
     allNameFolders: ['A', 'KA', 'SA'],
   })
@@ -209,6 +213,8 @@ test('虹枠目標の対象属性から難易度・定数範囲と入力方法�
     constSelection: { constFilterMode: 'level', constRange: { min: 13, max: 15.9 } },
     genres: ['10'],
     versions: ['2'],
+    allGenres: ['10', '20'],
+    allVersions: ['1', '2', '3'],
     nameFolders: ['SA', 'A'],
     allNameFolders: ['A', 'KA', 'SA'],
   })
@@ -230,6 +236,8 @@ test('楽曲名順は全選択なら属性から省略し、1件なら単一コ�
     constSelection: createDefaultGoalConstSelection(),
     genres: ['10'],
     versions: ['2'],
+    allGenres: ['10', '20'],
+    allVersions: ['1', '2', '3'],
     allNameFolders: ['A', 'KA', 'SA'],
   }
 
@@ -242,6 +250,57 @@ test('楽曲名順は全選択なら属性から省略し、1件なら単一コ�
   assert.equal('name_folder' in allSelected, false)
   assert.equal(singleSelected.name_folder, 'KA')
   assert.deepEqual(noneSelected.name_folder, [])
+})
+
+test('ジャンルとバージョンは全選択なら属性から省略し、それ以外は選択値で送信する', () => {
+  // Given
+  const baseInput = {
+    achievementType: 'score_count' as const,
+    chartTargetMode: 'normal' as const,
+    diffs: ['4'],
+    constSelection: createDefaultGoalConstSelection(),
+    nameFolders: ['A', 'KA', 'SA'],
+    allNameFolders: ['A', 'KA', 'SA'],
+  }
+  const allOptions = { allGenres: ['10', '20'], allVersions: ['1', '2', '3'] }
+
+  // When
+  const allSelected = buildGoalFormAttributes({
+    ...baseInput,
+    ...allOptions,
+    genres: ['20', '10'],
+    versions: ['3', '1', '2'],
+  })
+  const partSelected = buildGoalFormAttributes({
+    ...baseInput,
+    ...allOptions,
+    genres: ['10'],
+    versions: ['1', '2'],
+  })
+  const noneSelected = buildGoalFormAttributes({
+    ...baseInput,
+    ...allOptions,
+    genres: [],
+    versions: [],
+  })
+  const noOptions = buildGoalFormAttributes({
+    ...baseInput,
+    allGenres: [],
+    allVersions: [],
+    genres: [],
+    versions: [],
+  })
+
+  // Then: 全選択は新しいジャンル・バージョンも対象に含めるため省略する。
+  assert.equal('genre' in allSelected, false)
+  assert.equal('ver' in allSelected, false)
+  assert.equal(partSelected.genre, 10)
+  assert.deepEqual(partSelected.ver, [1, 2])
+  assert.deepEqual(noneSelected.genre, [])
+  assert.deepEqual(noneSelected.ver, [])
+  // 選択肢を読み込む前は全選択とみなさない。
+  assert.deepEqual(noOptions.genre, [])
+  assert.deepEqual(noOptions.ver, [])
 })
 
 test('成果パラメータは目標種別と指定方法に応じて組み立てられる', () => {

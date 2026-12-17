@@ -299,6 +299,8 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
       constSelection: constSelection(),
       genres: genres(),
       versions: versions(),
+      allGenres: allGenreSelections(),
+      allVersions: allVersionSelections(),
       nameFolders: nameFolders(),
       allNameFolders: allNameFolderSelections(),
     })
