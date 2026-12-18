@@ -204,7 +204,7 @@ src/
 
 ### ユーザーページ
 
-`src/pages/users/UserPage/UserPage.tsx` は `fetchUserRatingWithCache(username)` を利用しています。ログインユーザー本人の全楽曲レコードは `userRecordQueryOptions(username)` から取得し、コース詳細と共有して5分間再利用します。スコア登録後は、ユーザーAPIの IndexedDB キャッシュを消去し、最新更新画面への遷移前に登録したユーザーの全楽曲レコード query を進行中の取得ごと破棄します。設定からプレイヤーデータをインポートまたは削除した後は、ユーザーAPIの IndexedDB キャッシュと本人の楽曲レコード・レーティング・コース関連の query を破棄します。レコード画面の列とフィルターの表示設定は保持します。プロフィールは `fetchQueryWithRestartOnRemoval` で取得し、取得中に破棄された場合は最大1回だけ取り直します。
+`src/pages/users/UserPage/UserPage.tsx` は `fetchUserRatingWithCache(username)` を利用しています。ログインユーザー本人の全楽曲レコードは、コンポーネントでは `createUserRecordQuery`、コンポーネント外では `fetchUserRecordQuery` から取得し、コース詳細などと共有して5分間再利用します。query key には楽曲マスタの変更世代（`songsRevision`）を含めます。楽曲マスタが更新されると別の query になるため、更新前に取得したレコードを更新後の楽曲マスタと組み合わせません。変更世代の確認に失敗した場合も、変更世代を `null` としてレコードを取得します。変更世代が変わった場合は、旧世代のレコードを表示せずに取り直します。スコア登録後は、ユーザーAPIの IndexedDB キャッシュを消去し、最新更新画面への遷移前に登録したユーザーの全楽曲レコード query を進行中の取得ごと破棄します。設定からプレイヤーデータをインポートまたは削除した後は、ユーザーAPIの IndexedDB キャッシュと本人の楽曲レコード・レーティング・コース関連の query を破棄します。レコード画面の列とフィルターの表示設定は保持します。プロフィールは `fetchQueryWithRestartOnRemoval` で取得し、取得中に破棄された場合は最大1回だけ取り直します。
 
 他のユーザーの全楽曲レコードは、表示時の閲覧権限に従って API から取得します。
 

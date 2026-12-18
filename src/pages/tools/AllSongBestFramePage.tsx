@@ -1,4 +1,3 @@
-import { createQuery } from '@tanstack/solid-query'
 import ListOrdered from 'lucide-solid/icons/list-ordered'
 import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import type { Component } from 'solid-js'
@@ -8,9 +7,9 @@ import { UserRecordCard } from '../../components/common/record/UserRecordCard'
 import { ALL_SONG_BEST_SLOT_COUNT } from '../../constants/rating'
 import { ALL_SONG_BEST_FRAME_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { buildAllSongBestFrame } from '../../utils/allSongBestFrame'
 import { formatNullablePlayerRating } from '../../utils/ratingFormat'
@@ -62,7 +61,7 @@ const AverageMetric: Component<AverageMetricProps> = (props) => (
 const AllSongBestFramePage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
-  const record = createQuery(() => userRecordQueryOptions(username() ?? null))
+  const record = createUserRecordQuery(() => username() ?? null)
   const frame = createMemo(() => buildAllSongBestFrame(record.data?.standard ?? []))
   const hasUnknownChartConstants = createMemo(
     () => frame().primaryHasUnknownChartConstants || frame().totalHasUnknownChartConstants

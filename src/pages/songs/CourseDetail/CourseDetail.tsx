@@ -7,6 +7,7 @@ import { CourseClassMark } from '../../../components/common/course/CourseRecordP
 import AdminRankingLink from '../../../components/common/ranking/AdminRankingLink'
 import { buildAdminCourseRankingPath, COURSES_PATH } from '../../../constants/routes'
 import { joinDocumentTitleParts } from '../../../constants/site'
+import { createUserRecordQuery } from '../../../hooks/createUserRecordQuery'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import {
   courseDetailQueryOptions,
@@ -14,7 +15,7 @@ import {
   courseStatsQueryOptions,
 } from '../../../queries/courses'
 import { ratingBandsQueryOptions } from '../../../queries/ratingBands'
-import { userRatingQueryOptions, userRecordQueryOptions } from '../../../queries/users'
+import { userRatingQueryOptions } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { formatCourseClassLabel } from '../../../utils/courseClassDisplay'
 import { buildCourseTrackBestRecords } from '../../../utils/courseTracks'
@@ -46,12 +47,10 @@ const CourseDetail = () => {
     enabled: Boolean(course()),
   }))
   const tracks = () => detailQuery.data?.tracks ?? []
-  const trackScoresQuery = useQuery(() =>
-    userRecordQueryOptions(
-      authSession.user?.last_score_update && tracks().some((track) => track.candidates.length > 0)
-        ? username()
-        : null
-    )
+  const trackScoresQuery = createUserRecordQuery(() =>
+    authSession.user?.last_score_update && tracks().some((track) => track.candidates.length > 0)
+      ? username()
+      : null
   )
   const trackRecords = createMemo(() => {
     const records = trackScoresQuery.data
