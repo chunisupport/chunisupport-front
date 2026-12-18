@@ -1,6 +1,7 @@
 import LocateFixed from 'lucide-solid/icons/locate-fixed'
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
+import { PROGRESS_BAR_CLASS } from '../../../../../components/common/progressBarStyles'
 import type { GoalAchievementType } from '../../../../../types/api'
 import type { GoalProgressResult } from '../../../utils/goalProgress'
 import { getGoalValueUnit, splitGoalValueDisplay } from '../../../utils/goalValueFormat'
@@ -191,7 +192,7 @@ export const GoalCardProgress: Component<GoalCardProgressProps> = (props) => {
           </div>
         </Show>
         <progress
-          class="h-2 w-full rounded appearance-none overflow-hidden [&::-webkit-progress-bar]:rounded [&::-webkit-progress-bar]:bg-action-secondary [&::-webkit-progress-value]:rounded [&::-webkit-progress-value]:bg-action-primary [&::-moz-progress-bar]:rounded [&::-moz-progress-bar]:bg-action-primary"
+          class={`${PROGRESS_BAR_CLASS} h-2 w-full`}
           value={displayProgress().progressValue}
           max={100}
           aria-label={`${props.title} 進捗`}
