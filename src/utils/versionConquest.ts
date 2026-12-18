@@ -1,6 +1,6 @@
 import { PLAYER_DATA_DIFFICULTY_ORDER } from '../constants/difficulty'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
-import { hasPlayerStatsAchievement, type PlayerStatsAchievement } from './playerStatsDashboard'
+import { hasPlayerStatsAchievement } from './playerStatsDashboard'
 
 /** バージョン制覇の対象難易度（ULTIMA・WORLD'S END は対象外） */
 export const VERSION_CONQUEST_DIFFICULTIES = [
@@ -13,6 +13,35 @@ export const VERSION_CONQUEST_DIFFICULTIES = [
 /** バージョン制覇の対象難易度 */
 export type VersionConquestDifficulty = (typeof VERSION_CONQUEST_DIFFICULTIES)[number]
 
+/** バージョン制覇称号（表示順）。SPIRIT は S、TRIBUTE は SSS、LEGEND は AJ、FOREVER は FULL CHAIN GOLD 以上 */
+export const VERSION_CONQUEST_TITLES = ['spirit', 'tribute', 'legend', 'forever'] as const
+
+/** バージョン制覇称号 */
+export type VersionConquestTitle = (typeof VERSION_CONQUEST_TITLES)[number]
+
+/**
+ * 譜面が称号の取得条件を満たしているか判定する。
+ *
+ * @param record - 通常譜面レコード。
+ * @param title - 判定する称号。
+ * @returns SPIRIT は S 以上、TRIBUTE は SSS 以上、LEGEND は ALL JUSTICE、FOREVER は FULL CHAIN GOLD 以上（GOLD・PLATINUM・RAINBOW）の場合に true。
+ */
+export const isVersionConquestTitleAchieved = (
+  record: PlayerRecordDTO,
+  title: VersionConquestTitle
+): boolean => {
+  switch (title) {
+    case 'spirit':
+      return hasPlayerStatsAchievement(record, 's')
+    case 'tribute':
+      return hasPlayerStatsAchievement(record, 'sss')
+    case 'legend':
+      return hasPlayerStatsAchievement(record, 'aj')
+    case 'forever':
+      return record.is_played && record.full_chain !== null
+  }
+}
+
 /** 達成件数と総数 */
 export type VersionConquestCount = {
   count: number
@@ -24,7 +53,7 @@ export type VersionConquestRemainingSong = {
   /** 楽曲表示ID */
   id: string
   title: string
-  /** 埋め条件を満たしていない譜面（難易度順） */
+  /** 称号の取得条件を満たしていない譜面（難易度順） */
   charts: PlayerRecordDTO[]
 }
 
@@ -62,18 +91,18 @@ const createEmptyDifficultyCounts = (): Record<VersionConquestDifficulty, Versio
   ) as Record<VersionConquestDifficulty, VersionConquestCount>
 
 /**
- * 追加バージョンごとに BASIC〜MASTER の全譜面が埋め条件を満たしているかを集計する。
+ * 追加バージョンごとに BASIC〜MASTER の全譜面が称号の取得条件を満たしているかを集計する。
  *
  * @param records - 未プレイを含む通常譜面レコード。
  * @param versionBySongId - 曲IDごとの追加バージョン名。
- * @param achievement - 埋め終わりとみなす到達条件。
+ * @param title - 集計する称号。
  * @param versions - 稼働順に並べた公開済みバージョン名。ここに含まれないバージョンの譜面は集計しない。
  * @returns 稼働順のバージョンごとの制覇状況。対象譜面がないバージョンは含めない。
  */
 export const buildVersionConquestProgress = (
   records: readonly PlayerRecordDTO[],
   versionBySongId: ReadonlyMap<string, { version?: string }>,
-  achievement: PlayerStatsAchievement,
+  title: VersionConquestTitle,
   versions: readonly string[]
 ): VersionConquestProgress[] => {
   const progressByVersion = new Map<string, VersionConquestProgress>(
@@ -97,7 +126,7 @@ export const buildVersionConquestProgress = (
     const progress = version === undefined ? undefined : progressByVersion.get(version)
     if (!progress) continue
 
-    const achieved = hasPlayerStatsAchievement(record, achievement)
+    const achieved = isVersionConquestTitleAchieved(record, title)
     progress.total += 1
     progress.byDifficulty[difficulty].total += 1
     if (achieved) {
@@ -131,7 +160,7 @@ export const buildVersionConquestProgress = (
  * バージョンを制覇済みか判定する。
  *
  * @param progress - バージョン1件分の制覇状況。
- * @returns 対象譜面すべてが埋め条件を満たしている場合は true。
+ * @returns 対象譜面すべてが称号の取得条件を満たしている場合は true。
  */
 export const isVersionConquered = (progress: VersionConquestCount): boolean =>
   progress.count === progress.total
@@ -149,11 +178,22 @@ export const countConqueredVersions = (
   total: progresses.length,
 })
 
+/**
+ * 制覇済みのバージョン名を集める。
+ *
+ * @param progresses - バージョンごとの制覇状況。
+ * @returns 制覇済みのバージョン名の集合。
+ */
+export const collectConqueredVersions = (
+  progresses: readonly VersionConquestProgress[]
+): ReadonlySet<string> =>
+  new Set(progresses.filter(isVersionConquered).map((progress) => progress.version))
+
 /** バージョン制覇の保存対象となる表示設定 */
 export type VersionConquestViewSettings = {
-  /** 埋め条件 */
-  achievement: PlayerStatsAchievement
-  /** 制覇済みのバージョンを一覧から隠すか */
+  /** 進捗と未達成譜面を表示する称号 */
+  title: VersionConquestTitle
+  /** 選択中の称号で制覇済みのバージョンを一覧から隠すか */
   hideConquered: boolean
 }
 
@@ -161,21 +201,17 @@ export type VersionConquestViewSettings = {
  * 保存済みの値をバージョン制覇の表示設定として正規化する。
  *
  * @param value - localStorage などから読み込んだ未検証の値。
- * @param achievements - 選択できる埋め条件。
  * @param fallback - 未設定・不正値のときに使う既定の表示設定。
  * @returns 項目ごとに不正値を既定値へ戻した表示設定。
  */
 export const normalizeVersionConquestViewSettings = (
   value: unknown,
-  achievements: readonly PlayerStatsAchievement[],
   fallback: VersionConquestViewSettings
 ): VersionConquestViewSettings => {
   const source: Partial<Record<keyof VersionConquestViewSettings, unknown>> =
     typeof value === 'object' && value !== null ? value : {}
   return {
-    achievement:
-      achievements.find((achievement) => achievement === source.achievement) ??
-      fallback.achievement,
+    title: VERSION_CONQUEST_TITLES.find((title) => title === source.title) ?? fallback.title,
     hideConquered:
       typeof source.hideConquered === 'boolean' ? source.hideConquered : fallback.hideConquered,
   }

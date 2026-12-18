@@ -231,6 +231,6 @@ export const TOOL_LINKS: ToolLink[] = [
     category: 'analysis',
     icon: 'flag',
     description:
-      'バージョン制覇称号に向けて、BASIC〜MASTERの残り譜面をバージョンごとに確認できます。',
+      'SPIRIT・TRIBUTE・LEGEND・FOREVERの制覇状況と、バージョンごとの残り譜面を確認できます。',
   },
 ]

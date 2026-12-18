@@ -1,53 +1,42 @@
-import { PLAYER_STATS_ACHIEVEMENT_LABEL } from '../../../constants/playerStats'
-import type { PlayerStatsAchievement } from '../../../utils/playerStatsDashboard'
-import type { VersionConquestViewSettings } from '../../../utils/versionConquest'
+import type {
+  VersionConquestTitle,
+  VersionConquestViewSettings,
+} from '../../../utils/versionConquest'
 
 /** バージョン制覇画面の表示文言。タイトルと説明文はツール一覧の定義を参照すること。 */
 export const VERSION_CONQUEST_COPY = {
-  achievementLabel: '埋め条件',
+  titleSelectLabel: '称号',
   hideConqueredLabel: '制覇済みを隠す',
   conqueredLabel: '制覇済み',
-  conqueredSummaryLabel: '制覇したバージョン数',
+  notConqueredLabel: '未制覇',
+  conqueredVersionsLabel: '制覇したバージョン数',
   allConqueredLabel: 'すべてのバージョンを制覇済み',
   progressSuffix: ' 進捗',
   unplayedScore: '-',
 } as const
 
-/** バージョン制覇で選択できる埋め条件（表示順） */
-export const VERSION_CONQUEST_ACHIEVEMENTS = [
-  'played',
-  'clear',
-  'hard',
-  'brave',
-  'absolute',
-  'catastrophe',
-  's',
-  'sPlus',
-  'ss',
-  'ssPlus',
-  'sss',
-  'sssPlus',
-  'fc',
-  'aj',
-  'ajc',
-] as const satisfies readonly PlayerStatsAchievement[]
-
-/** 埋め条件選択肢1件分の値と表示名 */
-export type VersionConquestAchievementOption = {
-  value: PlayerStatsAchievement
-  label: string
+/** 称号1件分の表示名と取得条件 */
+export type VersionConquestTitleLabel = {
+  /** 称号名 */
+  name: string
+  /** バージョン内の BASIC〜MASTER 全譜面で必要な到達条件 */
+  requirement: string
 }
 
-/** 埋め条件の選択肢（表示順） */
-export const VERSION_CONQUEST_ACHIEVEMENT_OPTIONS: VersionConquestAchievementOption[] =
-  VERSION_CONQUEST_ACHIEVEMENTS.map((value) => ({
-    value,
-    label: PLAYER_STATS_ACHIEVEMENT_LABEL[value],
-  }))
+/** 称号ごとの表示名と取得条件 */
+export const VERSION_CONQUEST_TITLE_LABELS: Record<
+  VersionConquestTitle,
+  VersionConquestTitleLabel
+> = {
+  spirit: { name: 'SPIRIT', requirement: 'S' },
+  tribute: { name: 'TRIBUTE', requirement: 'SSS' },
+  legend: { name: 'LEGEND', requirement: 'ALL JUSTICE' },
+  forever: { name: 'FOREVER', requirement: 'FULL CHAIN' },
+}
 
 /** 保存済みの値がない場合に使う表示設定 */
 export const VERSION_CONQUEST_DEFAULT_VIEW_SETTINGS: VersionConquestViewSettings = {
-  achievement: 'clear',
+  title: 'spirit',
   hideConquered: false,
 }
 

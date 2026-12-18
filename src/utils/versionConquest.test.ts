@@ -3,8 +3,10 @@ import test from 'node:test'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
 import {
   buildVersionConquestProgress,
+  collectConqueredVersions,
   countConqueredVersions,
   isVersionConquered,
+  isVersionConquestTitleAchieved,
   normalizeVersionConquestViewSettings,
   type VersionConquestViewSettings,
 } from './versionConquest'
@@ -62,7 +64,7 @@ test('BASIC〜MASTERだけを追加バージョンごとに集計し、ULTIMAと
   ]
 
   // When
-  const result = buildVersionConquestProgress(records, versionBySongId, 'sss', [
+  const result = buildVersionConquestProgress(records, versionBySongId, 'tribute', [
     'CHUNITHM',
     'AIR',
     'STAR',
@@ -93,7 +95,7 @@ test('未達成の譜面を楽曲ごとにまとめ、難易度順に並べる�
   ]
 
   // When
-  const [air] = buildVersionConquestProgress(records, versionBySongId, 'played', ['AIR'])
+  const [air] = buildVersionConquestProgress(records, versionBySongId, 'spirit', ['AIR'])
 
   // Then
   assert.deepEqual(
@@ -114,7 +116,7 @@ test('全譜面が埋め条件を満たしたバージョンだけを制覇済�
   ]
 
   // When
-  const result = buildVersionConquestProgress(records, versionBySongId, 'clear', ['AIR', 'STAR'])
+  const result = buildVersionConquestProgress(records, versionBySongId, 'spirit', ['AIR', 'STAR'])
 
   // Then
   assert.deepEqual(
@@ -122,29 +124,56 @@ test('全譜面が埋め条件を満たしたバージョンだけを制覇済�
     [false, true]
   )
   assert.deepEqual(countConqueredVersions(result), { count: 1, total: 2 })
+  assert.deepEqual([...collectConqueredVersions(result)], ['STAR'])
 })
 
-const fallback: VersionConquestViewSettings = { achievement: 'clear', hideConquered: false }
+test('称号ごとにS・SSS・ALL JUSTICE・FULL CHAINの取得条件で判定すること', () => {
+  // Given: SSSでALL JUSTICEだがFULL CHAINではない譜面と、Sに届かないがFULL CHAINの譜面
+  const sssAj = { ...createRecord('a', 'MASTER', 1_008_000), combo_lamp: 'ALL JUSTICE' as const }
+  const aFullChain = {
+    ...createRecord('a', 'BASIC', 960_000),
+    full_chain: 'FULL CHAIN GOLD' as const,
+  }
+
+  // When
+  const judge = (record: PlayerRecordDTO) => ({
+    spirit: isVersionConquestTitleAchieved(record, 'spirit'),
+    tribute: isVersionConquestTitleAchieved(record, 'tribute'),
+    legend: isVersionConquestTitleAchieved(record, 'legend'),
+    forever: isVersionConquestTitleAchieved(record, 'forever'),
+  })
+
+  // Then
+  assert.deepEqual(judge(sssAj), { spirit: true, tribute: true, legend: true, forever: false })
+  assert.deepEqual(judge(aFullChain), {
+    spirit: false,
+    tribute: false,
+    legend: false,
+    forever: true,
+  })
+})
+
+const fallback: VersionConquestViewSettings = { title: 'spirit', hideConquered: false }
 
 test('保存済みの表示設定を復元できること', () => {
   // Given
-  const saved = { achievement: 'aj', hideConquered: true }
+  const saved = { title: 'legend', hideConquered: true }
 
   // When
-  const result = normalizeVersionConquestViewSettings(saved, ['clear', 'aj'], fallback)
+  const result = normalizeVersionConquestViewSettings(saved, fallback)
 
   // Then
-  assert.deepEqual(result, { achievement: 'aj', hideConquered: true })
+  assert.deepEqual(result, { title: 'legend', hideConquered: true })
 })
 
-test('選択肢にない埋め条件や不正な値は既定値へ戻すこと', () => {
+test('存在しない称号や不正な値は既定値へ戻すこと', () => {
   // Given
-  const saved = { achievement: 'unknown', hideConquered: 'yes' }
+  const saved = { title: 'unknown', hideConquered: 'yes' }
 
   // When
-  const result = normalizeVersionConquestViewSettings(saved, ['clear', 'aj'], fallback)
+  const result = normalizeVersionConquestViewSettings(saved, fallback)
 
   // Then
   assert.deepEqual(result, fallback)
-  assert.deepEqual(normalizeVersionConquestViewSettings(null, ['clear'], fallback), fallback)
+  assert.deepEqual(normalizeVersionConquestViewSettings(null, fallback), fallback)
 })

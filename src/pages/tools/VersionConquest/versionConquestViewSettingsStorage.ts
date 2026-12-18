@@ -4,7 +4,6 @@ import {
   type VersionConquestViewSettings,
 } from '../../../utils/versionConquest'
 import {
-  VERSION_CONQUEST_ACHIEVEMENTS,
   VERSION_CONQUEST_DEFAULT_VIEW_SETTINGS,
   VERSION_CONQUEST_VIEW_SETTINGS_STORAGE_KEY,
 } from './constants'
@@ -19,7 +18,6 @@ export const readVersionConquestViewSettings = (): VersionConquestViewSettings =
     const value = readLocalStorage(VERSION_CONQUEST_VIEW_SETTINGS_STORAGE_KEY)
     return normalizeVersionConquestViewSettings(
       value === null ? null : JSON.parse(value),
-      VERSION_CONQUEST_ACHIEVEMENTS,
       VERSION_CONQUEST_DEFAULT_VIEW_SETTINGS
     )
   } catch {
