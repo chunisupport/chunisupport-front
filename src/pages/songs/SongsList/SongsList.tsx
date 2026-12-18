@@ -5,13 +5,14 @@ import { AppIconButton } from '../../../components/common/AppButton'
 import { useAppMainScrollRestoration } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
+import SongCardGrid from '../components/SongCardGrid'
 import SongFilterPanel from '../components/SongFilterPanel'
 import SongListViewModeToggle from '../components/SongListViewModeToggle'
 import SongSearchInput from '../components/SongSearchInput'
 import SongsViewToggle from '../components/SongsViewToggle'
 import { createSongCardLayout } from '../createSongCardLayout'
+import SongCard from '../SongsCardList/components/SongCard'
 import SongCardSortControls from '../SongsCardList/components/SongCardSortControls'
-import SongsCardGrid from '../SongsCardList/components/SongsCardGrid'
 import { SONG_CARD_DEFAULT_SORT_OPTION_ID } from '../SongsCardList/constants'
 import { findSongCardSortOption } from '../SongsCardList/utils/songCardSort'
 import { songListViewMode } from '../songListViewMode'
@@ -151,11 +152,11 @@ const SongsList = () => {
                   />
                 }
               >
-                <SongsCardGrid
-                  songs={cardSongs()}
-                  versions={versionOptions()}
+                <SongCardGrid
+                  items={cardSongs()}
                   columnCount={cardLayout.columnCount()}
                   initialScrollOffset={restoredScrollOffset}
+                  renderCard={(song) => <SongCard song={song} versions={versionOptions()} />}
                 />
               </Show>
 

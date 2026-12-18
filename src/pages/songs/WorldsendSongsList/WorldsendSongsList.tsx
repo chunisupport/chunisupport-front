@@ -3,6 +3,7 @@ import { LoadError, Loading } from '../../../components'
 import { useAppMainScrollRestoration } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
+import SongCardGrid from '../components/SongCardGrid'
 import SongFilterPanel from '../components/SongFilterPanel'
 import SongListViewModeToggle from '../components/SongListViewModeToggle'
 import SongSearchInput from '../components/SongSearchInput'
@@ -10,8 +11,8 @@ import SongsViewToggle from '../components/SongsViewToggle'
 import { createSongCardLayout } from '../createSongCardLayout'
 import { songListViewMode } from '../songListViewMode'
 import { useWorldsendSongsListQuery } from '../useSongsListQuery'
+import WorldsendSongCard from '../WorldsendSongsCardList/components/WorldsendSongCard'
 import WorldsendSongCardSortControls from '../WorldsendSongsCardList/components/WorldsendSongCardSortControls'
-import WorldsendSongsCardGrid from '../WorldsendSongsCardList/components/WorldsendSongsCardGrid'
 import { WORLDSEND_SONG_CARD_DEFAULT_SORT_OPTION_ID } from '../WorldsendSongsCardList/constants'
 import { findWorldsendSongCardSortOption } from '../WorldsendSongsCardList/utils/worldsendSongCardSort'
 import WorldsendSongsTable from './components/WorldsendSongsTable'
@@ -129,11 +130,13 @@ const WorldsendSongsList = () => {
                   />
                 }
               >
-                <WorldsendSongsCardGrid
-                  songs={cardSongs()}
-                  versions={versionOptions()}
+                <SongCardGrid
+                  items={cardSongs()}
                   columnCount={cardLayout.columnCount()}
                   initialScrollOffset={restoredScrollOffset}
+                  renderCard={(song) => (
+                    <WorldsendSongCard song={song} versions={versionOptions()} />
+                  )}
                 />
               </Show>
 

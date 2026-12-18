@@ -89,27 +89,6 @@ export const parseDisplayedHundredths = (
 }
 
 /**
- * 内部OPと理論OPが、入力された筐体表示区間を同時に満たすか判定する。
- *
- * @param actualMilli - 内部OP値。
- * @param theoreticalMilli - 理論OP値。
- * @param observedOverPowerMilli - 筐体表示OPの区間下端。
- * @param observedPercentBasisPoints - 筐体表示OP%を100倍した区間下端。
- * @returns OPとOP%の両方が筐体表示と一致する場合はtrue。
- */
-export const matchesLockedSongObservation = (
-  actualMilli: number,
-  theoreticalMilli: number,
-  observedOverPowerMilli: number,
-  observedPercentBasisPoints: number
-): boolean => {
-  return (
-    matchesObservedOverPower(actualMilli, observedOverPowerMilli) &&
-    matchesObservedPercent(actualMilli, theoreticalMilli, observedPercentBasisPoints)
-  )
-}
-
-/**
  * 内部OPが入力された筐体OPの表示区間を満たすか判定する。
  *
  * @param actualMilli - 内部OP値。

@@ -58,43 +58,61 @@ export type RegisterScoreSongMetricsResolver = (
 export type RegisterScoreCourseTitleResolver = (change: PlayerDataCourseRecordChange) => string
 
 /**
+ * 楽曲マスタを公式IDから引けるようにする。
+ *
+ * 更新差分カードごとに楽曲一覧を先頭から探さないよう、表示側で1回だけ作る。
+ *
+ * @param songs - 楽曲マスタ。
+ * @returns 公式IDをキーにした楽曲。公式IDのない楽曲は含めず、同じ公式IDは先頭の楽曲を使う。
+ */
+export const indexSongsByOfficialIdx = <T extends { official_idx?: string }>(
+  songs: readonly T[]
+): ReadonlyMap<string, T> => {
+  const songsByIdx = new Map<string, T>()
+  for (const song of songs) {
+    if (song.official_idx !== undefined && !songsByIdx.has(song.official_idx)) {
+      songsByIdx.set(song.official_idx, song)
+    }
+  }
+  return songsByIdx
+}
+
+/**
  * 更新差分に含まれる楽曲の表示名を解決する。
  *
  * @param change - APIが返した1譜面分の差分。
- * @param standardSongs - 通常楽曲マスタ。
- * @param worldsendSongs - WORLD'S END楽曲マスタ。
+ * @param standardSongsByIdx - 公式IDで引ける通常楽曲マスタ。
+ * @param worldsendSongsByIdx - 公式IDで引けるWORLD'S END楽曲マスタ。
  * @returns 楽曲名。マスタに存在しない場合はプレースホルダー。
  */
 export const resolveRegisterScoreSongTitle = (
   change: PlayerDataRecordChange,
-  standardSongs: SongDTO[],
-  worldsendSongs: WorldsendSongDTO[]
+  standardSongsByIdx: ReadonlyMap<string, SongDTO>,
+  worldsendSongsByIdx: ReadonlyMap<string, WorldsendSongDTO>
 ): string => {
   if (change.record_type === 'course') {
     return REGISTER_SCORE_UNKNOWN_TITLE
   }
 
-  const songs = change.record_type === 'worldsend' ? worldsendSongs : standardSongs
-  return (
-    songs.find((song) => song.official_idx === change.idx)?.title ?? REGISTER_SCORE_UNKNOWN_TITLE
-  )
+  const songsByIdx = change.record_type === 'worldsend' ? worldsendSongsByIdx : standardSongsByIdx
+  return songsByIdx.get(change.idx)?.title ?? REGISTER_SCORE_UNKNOWN_TITLE
 }
 
 /**
  * 更新差分に含まれる譜面のレベル表記を解決する。
  *
  * @param change - APIが返した1譜面分の差分。
- * @param standardSongs - 通常楽曲マスタ。
- * @param worldsendSongs - WORLD'S END楽曲マスタ。
+ * @param standardSongsByIdx - 公式IDで引ける通常楽曲マスタ。
+ * @param worldsendSongsByIdx - 公式IDで引けるWORLD'S END楽曲マスタ。
  * @returns 通常譜面レベルまたはWORLD'S ENDの星表記。解決できない場合はundefined。
  */
 export const resolveRegisterScoreChartLevel = (
   change: PlayerDataRecordChange,
-  standardSongs: SongDTO[],
-  worldsendSongs: WorldsendSongDTO[]
+  standardSongsByIdx: ReadonlyMap<string, SongDTO>,
+  worldsendSongsByIdx: ReadonlyMap<string, WorldsendSongDTO>
 ): string | undefined => {
   if (change.record_type === 'worldsend') {
-    const song = worldsendSongs.find((item) => item.official_idx === change.idx)
+    const song = worldsendSongsByIdx.get(change.idx)
     return formatWorldsendChartLevel(song?.charts.WORLDSEND?.level_star)
   }
 
@@ -102,7 +120,7 @@ export const resolveRegisterScoreChartLevel = (
     return undefined
   }
 
-  const song = standardSongs.find((item) => item.official_idx === change.idx)
+  const song = standardSongsByIdx.get(change.idx)
   const chart = song?.charts?.[change.diff]
   return chart ? toChartLevelLabel(chart.const) : undefined
 }
@@ -111,18 +129,18 @@ export const resolveRegisterScoreChartLevel = (
  * 更新差分のソートに使うレベルと単曲レーティングを解決する。
  *
  * @param change - APIが返した1譜面分の楽曲差分。
- * @param standardSongs - 通常楽曲マスタ。
+ * @param standardSongsByIdx - 公式IDで引ける通常楽曲マスタ。
  * @returns ソート用のレベルと単曲レーティング。対象外または未解決の場合はnull。
  */
 export const resolveRegisterScoreSongSortValues = (
   change: PlayerDataSongRecordChange,
-  standardSongs: SongDTO[]
+  standardSongsByIdx: ReadonlyMap<string, SongDTO>
 ): RegisterScoreSongSortValues => {
   if (change.record_type === 'worldsend' || change.diff === 'WE') {
     return { level: null, singleRating: null }
   }
 
-  const song = standardSongs.find((item) => item.official_idx === change.idx)
+  const song = standardSongsByIdx.get(change.idx)
   const chart = song?.charts?.[change.diff]
   if (!chart) {
     return { level: null, singleRating: null }
@@ -183,17 +201,15 @@ const calculateSongMetrics = (
  * 閲覧時の通常楽曲マスタで更新前後の単曲メトリクスを解決する。
  *
  * @param change - 通常譜面またはWORLD'S ENDの更新差分。
- * @param standardSongs - 取得済みの通常楽曲マスタ。
+ * @param standardSongsByIdx - 公式IDで引ける、取得済みの通常楽曲マスタ。
  * @returns 更新前後の値。対象外または譜面未取得の場合はnull。
  */
 export const resolveRegisterScoreSongMetrics = (
   change: PlayerDataSongRecordChange,
-  standardSongs: SongDTO[]
+  standardSongsByIdx: ReadonlyMap<string, SongDTO>
 ): RegisterScoreSongMetricChange | null => {
   if (change.record_type !== 'standard' || change.diff === 'WE') return null
-  const chart = standardSongs.find((song) => song.official_idx === change.idx)?.charts?.[
-    change.diff
-  ]
+  const chart = standardSongsByIdx.get(change.idx)?.charts?.[change.diff]
   if (!chart) return null
   return {
     before: change.before ? calculateSongMetrics(change.before, chart.const) : null,

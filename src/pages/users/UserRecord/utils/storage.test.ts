@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import type { RecordFilterDTO } from '../../../../types/api'
-import { getDefaultFilter } from './filtering'
+import { buildDefaultFilter } from '../../../../utils/recordFilterDefaults'
 
 /**
  * API 設定に必要な環境変数を補って保存フィルターユーティリティを読み込む。
@@ -29,7 +29,7 @@ test('現行スキーマ12の保存フィルターは選択条件を変更せず
   // Given: 旧形式への補完を必要としない現行の保存値。
   const { toSavedFilter } = await loadStorageModule()
   const filter = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     title: '現行条件',
     difficulties: ['MASTER' as const],
     combo_lamp: ['ALL JUSTICE' as const],
@@ -58,7 +58,7 @@ test('現行スキーマ12の保存フィルターは選択条件を変更せず
 test('buildSavedFilterRequest は通常レコード用の保存リクエストを生成する', async () => {
   // Given
   const { buildSavedFilterRequest } = await loadStorageModule()
-  const filter = { ...getDefaultFilter(), title: '高難度' }
+  const filter = { ...buildDefaultFilter(), title: '高難度' }
 
   // When
   const result = buildSavedFilterRequest('高難度FC狙い', filter)
@@ -81,7 +81,7 @@ test('toSavedFilter は旧スキーマのOP対象条件と不足項目を現行�
     opTargetType: _opTargetType,
     ...legacyFilterBase
   } = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     title: 'アルファ',
   }
   const legacyFilter = { ...legacyFilterBase, currentOpTargetOnly: true }
@@ -113,6 +113,27 @@ test('toSavedFilter は旧スキーマのOP対象条件と不足項目を現行�
   })
 })
 
+test('toSavedFilter はschema 5のALL JUSTICE選択にAJCを補完する', async () => {
+  // Given: AJC の選択肢を追加する直前の形式で、ALL JUSTICE だけを選んだ保存値。
+  const { toSavedFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: '55555555-5555-5555-5555-555555555555',
+    name: 'schema 5',
+    filter_type: 'standard',
+    schema_version: 5,
+    filter: { ...buildDefaultFilter(), combo_lamp: ['ALL JUSTICE'] },
+    created_at: '2026-06-15T12:00:00Z',
+    updated_at: '2026-06-15T12:00:00Z',
+  }
+
+  // When: 保存フィルターへ変換する。
+  const result = toSavedFilter(dto)
+
+  // Then: 追加前と同じ対象範囲になるよう AJC を補完する。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.combo_lamp, ['ALL JUSTICE', 'ALL JUSTICE CRITICAL'])
+})
+
 test('toSavedFilter はschema 6のOP対象条件を移行しコンボランプをそのまま保持する', async () => {
   // Given
   const { toSavedFilter } = await loadStorageModule()
@@ -120,7 +141,7 @@ test('toSavedFilter はschema 6のOP対象条件を移行しコンボランプ�
     opTargetOnly: _opTargetOnly,
     opTargetType: _opTargetType,
     ...legacyFilterBase
-  } = getDefaultFilter()
+  } = buildDefaultFilter()
   const dto: RecordFilterDTO = {
     id: '22222222-2222-2222-2222-222222222222',
     name: 'schema 6',
@@ -147,7 +168,7 @@ test('toSavedFilter はschema 6のOP対象条件を移行しコンボランプ�
 
 test('toSavedFilter はschema 7へ未解禁曲除外条件を補完する', async () => {
   // Given
-  const { excludeLockedSongs: _excludeLockedSongs, ...legacyFilter } = getDefaultFilter()
+  const { excludeLockedSongs: _excludeLockedSongs, ...legacyFilter } = buildDefaultFilter()
   const { toSavedFilter } = await loadStorageModule()
   const dto: RecordFilterDTO = {
     id: '33333333-3333-3333-3333-333333333333',
@@ -170,7 +191,7 @@ test('toSavedFilter はschema 7へ未解禁曲除外条件を補完する', asyn
 
 test('toSavedFilter はschema 8へ単曲レート範囲の既定値を補完する', async () => {
   // Given
-  const { rating: _rating, ...legacyFilter } = getDefaultFilter()
+  const { rating: _rating, ...legacyFilter } = buildDefaultFilter()
   const { toSavedFilter } = await loadStorageModule()
   const dto: RecordFilterDTO = {
     id: '44444444-4444-4444-4444-444444444444',
@@ -192,7 +213,7 @@ test('toSavedFilter はschema 8へ単曲レート範囲の既定値を補完す�
 
 test('toSavedFilter はschema 9へ楽曲名順の全フォルダ対象を補完する', async () => {
   // Given
-  const { nameFolders: _nameFolders, ...legacyFilter } = getDefaultFilter()
+  const { nameFolders: _nameFolders, ...legacyFilter } = buildDefaultFilter()
   const { toSavedFilter } = await loadStorageModule()
   const dto: RecordFilterDTO = {
     id: '55555555-5555-5555-5555-555555555555',
@@ -214,7 +235,7 @@ test('toSavedFilter はschema 9へ楽曲名順の全フォルダ対象を補完�
 
 test('toSavedFilter はschema 10へ未プレイのみの既定値を補完する', async () => {
   // Given
-  const { unplayedOnly: _unplayedOnly, ...legacyFilter } = getDefaultFilter()
+  const { unplayedOnly: _unplayedOnly, ...legacyFilter } = buildDefaultFilter()
   const { toSavedFilter } = await loadStorageModule()
   const dto: RecordFilterDTO = {
     id: '66666666-6666-6666-6666-666666666666',
@@ -244,7 +265,7 @@ test('toSavedFilter はschema 11のFULL CHAIN PLATINUM選択にRAINBOWを補完�
     filter_type: 'standard',
     schema_version: 11,
     filter: {
-      ...getDefaultFilter(),
+      ...buildDefaultFilter(),
       chain_lamp: ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null],
     },
     created_at: '2026-11-12T00:00:00Z',
@@ -273,7 +294,7 @@ test('schema 12以降のFULL CHAIN PLATINUM単独選択にはRAINBOWを補完し
     name: 'schema 12',
     filter_type: 'standard',
     schema_version: 12,
-    filter: { ...getDefaultFilter(), chain_lamp: ['FULL CHAIN PLATINUM'] },
+    filter: { ...buildDefaultFilter(), chain_lamp: ['FULL CHAIN PLATINUM'] },
     created_at: '2026-12-07T00:00:00Z',
     updated_at: '2026-12-07T00:00:00Z',
   }
@@ -340,7 +361,7 @@ test('toSavedFilter は無効なスキーマでは正しい形状のフィルタ
     name: '古い有効値',
     filter_type: 'standard',
     schema_version: 2,
-    filter: getDefaultFilter(),
+    filter: buildDefaultFilter(),
     created_at: '2026-06-15T12:00:00Z',
     updated_at: '2026-06-15T12:00:00Z',
   }
@@ -352,4 +373,29 @@ test('toSavedFilter は無効なスキーマでは正しい形状のフィルタ
   assert.equal(result.isValid, false)
   assert.equal(result.filter, null)
   assert.equal(result.invalidReason, '古い形式のため無効です。')
+
+  const fractional = toSavedFilter({ ...dto, schema_version: 4.5 })
+  assert.equal(fractional.isValid, false)
+  assert.equal(fractional.filter, null)
+})
+
+test('toSavedFilter は現行より新しいスキーマを無効にする', async () => {
+  // Given: 新しいバージョンのフロントが保存した、まだ読めない形式の保存値。
+  const { SAVED_FILTER_SCHEMA_VERSION, toSavedFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: '99999999-9999-9999-9999-999999999999',
+    name: '新しい形式',
+    filter_type: 'standard',
+    schema_version: SAVED_FILTER_SCHEMA_VERSION + 1,
+    filter: buildDefaultFilter(),
+    created_at: '2026-06-15T12:00:00Z',
+    updated_at: '2026-06-15T12:00:00Z',
+  }
+
+  // When: 保存フィルターへ変換する。
+  const result = toSavedFilter(dto)
+
+  // Then: 対応範囲外のスキーマとして無効になる。
+  assert.equal(result.isValid, false)
+  assert.equal(result.filter, null)
 })

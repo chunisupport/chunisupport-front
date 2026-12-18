@@ -13,9 +13,10 @@ import { normalizeWorldsendFilterState } from '../types/filterDefaults'
 import type { WorldsendFilterState } from '../types/filterTypes'
 
 export const SAVED_WORLDSEND_FILTER_SCHEMA_VERSION = 6
-const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION = 2
-const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_3 = 3
-const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_4 = 4
+/** 読み込める最も古い保存形式 */
+const OLDEST_WORLDSEND_FILTER_SCHEMA_VERSION = 2
+/** コンボランプに ALL JUSTICE CRITICAL の選択肢を追加した保存形式。これより前は AJ 選択に AJC を補完する */
+const COMBO_LAMP_AJC_WORLDSEND_FILTER_SCHEMA_VERSION = 4
 /** CHUNITHM Mate PLUS で FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
 const LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5 = 5
 const WORLDSEND_RECORD_FILTER_TYPE = 'worldsend'
@@ -42,11 +43,9 @@ function isObjectRecord(value: unknown): value is Partial<WorldsendFilterState> 
  */
 export function toSavedWorldsendFilter(dto: RecordFilterDTO<unknown>): SavedWorldsendFilter {
   const validSchema =
-    dto.schema_version === SAVED_WORLDSEND_FILTER_SCHEMA_VERSION ||
-    dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION ||
-    dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_3 ||
-    dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_4 ||
-    dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5
+    Number.isInteger(dto.schema_version) &&
+    dto.schema_version >= OLDEST_WORLDSEND_FILTER_SCHEMA_VERSION &&
+    dto.schema_version <= SAVED_WORLDSEND_FILTER_SCHEMA_VERSION
   const filter =
     validSchema && isObjectRecord(dto.filter) && isValidSavedWorldsendFilter(dto.filter)
       ? dto.filter
@@ -60,9 +59,7 @@ export function toSavedWorldsendFilter(dto: RecordFilterDTO<unknown>): SavedWorl
       ? normalizeWorldsendFilterState({
           ...filter,
           combo_lamp:
-            dto.schema_version === SAVED_WORLDSEND_FILTER_SCHEMA_VERSION ||
-            dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_4 ||
-            dto.schema_version === LEGACY_WORLDSEND_FILTER_SCHEMA_VERSION_5
+            dto.schema_version >= COMBO_LAMP_AJC_WORLDSEND_FILTER_SCHEMA_VERSION
               ? filter.combo_lamp
               : migrateLegacyComboLampFilters(filter.combo_lamp),
           // CHUNITHM Mate PLUS の RAINBOW 追加前スキーマに限った一度きりのパッチ
