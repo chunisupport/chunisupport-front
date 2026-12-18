@@ -71,6 +71,7 @@ export const LOCKED_SONG_CANDIDATES_COPY = {
   op: 'OP',
   percent: 'OP%',
   loadError: '未解禁設定を取得できませんでした。',
+  recordLoadError: '譜面レコードを取得できませんでした。',
   comparisonLoadError: '公式値を取得できませんでした。',
   saveError: '未解禁設定を更新できませんでした。',
   retry: '再読み込み',

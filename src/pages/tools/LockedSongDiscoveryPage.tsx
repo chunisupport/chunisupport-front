@@ -703,6 +703,8 @@ const LockedSongDiscoveryPage: Component = () => {
               candidates={dialogCandidates()}
               songs={songsResponse()?.songs ?? []}
               records={record.data?.standard ?? []}
+              recordsLoading={record.isLoading}
+              recordsError={record.error}
               recordsComplete={recordsComplete()}
               versions={versions()?.versions ?? []}
               onClose={() => setCandidateDialogOpen(false)}

@@ -120,3 +120,20 @@ assert.equal(calls.record, 1)
 assert.equal(records.isLoading, false)
 dispose()
 `))
+
+test('楽曲マスタの変更世代の再確認に失敗すると、前回の世代を使わずレコードを取り直す', () =>
+  runUserRecordQueryTest(`
+// Given: 変更世代1でレコードを取得済み。
+const { records, client, dispose } = setup()
+await waitUntil(() => records.isSuccess)
+assert.equal(records.data.meta.updated_at, 'call-1')
+
+// When: 変更世代の再確認が失敗する。
+server.failRevision = true
+await client.refetchQueries({ queryKey: ['songs', 'updated-at'] })
+await waitUntil(() => calls.record === 2 && records.isSuccess)
+
+// Then: 変更世代を確認できなかった場合のキーでレコードを取り直す。
+assert.equal(records.data.meta.updated_at, 'call-2')
+dispose()
+`))

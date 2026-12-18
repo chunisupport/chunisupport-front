@@ -33,10 +33,12 @@ export const createUserRecordQuery = (
   }))
   /**
    * レコードのキーに含める楽曲マスタの変更世代を返す。
+   * 再確認に失敗した場合は、保持している前回の変更世代を使わず null にする。
    * @returns 変更世代。確認中は undefined、確認に失敗した場合は null。
    */
   const songsRevision = (): number | null | undefined => {
     if (songsUpdatedAt.isPending) return undefined
+    if (songsUpdatedAt.isError) return null
     return songsUpdatedAt.data?.revision ?? null
   }
   const records = createQuery(() => ({
