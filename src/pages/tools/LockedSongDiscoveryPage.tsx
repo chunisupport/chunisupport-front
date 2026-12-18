@@ -21,11 +21,11 @@ import { SegmentedToggleGroup } from '../../components/common/AppTabs'
 import { LOCKED_SONG_DISCOVERY_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { createNormalizedInput } from '../../hooks/createNormalizedInput'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { genresQueryOptions, versionsQueryOptions } from '../../queries/masterData'
 import { nameFoldersQueryOptions } from '../../queries/nameFolders'
-import { userRecordQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
 import {
@@ -276,7 +276,7 @@ const LockedSongDiscoveryPage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
   const { songsResponse, ensureSongsLoaded } = useSongsData()
-  const record = createQuery(() => userRecordQueryOptions(username() ?? null))
+  const record = createUserRecordQuery(() => username() ?? null)
   const genresQuery = createQuery(genresQueryOptions)
   /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
   const genres = () => genresQuery.data
