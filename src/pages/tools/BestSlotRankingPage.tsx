@@ -11,10 +11,11 @@ import { OwnDataNotice } from '../../components/LoginRequiredState'
 import { BEST_SLOT_RANKING_PATH, buildSongDetailPath } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { bestSlotRankingInfiniteQueryOptions } from '../../queries/bestSlotRankings'
 import { ratingBandsQueryOptions } from '../../queries/ratingBands'
-import { userRatingQueryOptions, userRecordQueryOptions } from '../../queries/users'
+import { userRatingQueryOptions } from '../../queries/users'
 import type { BestSlotRankingEntryDTO, PlayerRecordDTO, RatingBandDTO } from '../../types/api'
 import { getConstDisplay } from '../../utils/constDisplay'
 import { formatDecimalParts, formatTruncatedFixed, truncateDecimal } from '../../utils/numberFormat'
@@ -180,7 +181,7 @@ const BestSlotRankingPage = () => {
   const ratingBandsQuery = createQuery(ratingBandsQueryOptions)
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
   const ownRating = createQuery(() => userRatingQueryOptions(ownUsername() ?? null))
-  const ownRecords = createQuery(() => userRecordQueryOptions(ownUsername() ?? null))
+  const ownRecords = createUserRecordQuery(() => ownUsername() ?? null)
   /** 自分との差の列を表示するか */
   const showScoreDifference = (): boolean => ownUsername() !== undefined
   const [selectedRatingBand, setSelectedRatingBand] = createSignal<RatingBandOption | null>(null)

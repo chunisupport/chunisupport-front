@@ -16,10 +16,11 @@ import { buildSongDetailPath, RATING_THEORETICAL_CHECKER_PATH } from '../../cons
 import { getToolLink } from '../../constants/tools'
 import { createHistoryViewState } from '../../hooks/createHistoryViewState'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useRatingTheoretical } from '../../hooks/useNewSongTheoreticalRating'
-import { userRatingQueryOptions, userRecordQueryOptions } from '../../queries/users'
+import { userRatingQueryOptions } from '../../queries/users'
 import type { PlayerRecordDTO } from '../../types/api'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import type {
@@ -474,7 +475,7 @@ const RatingTheoreticalCharts: Component<RatingTheoreticalChartsProps> = (props)
 const RatingTheoreticalCheckerPage: Component = () => {
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
   const rating = createQuery(() => userRatingQueryOptions(ownUsername() ?? null))
-  const record = createQuery(() => userRecordQueryOptions(ownUsername() ?? null))
+  const record = createUserRecordQuery(() => ownUsername() ?? null)
   /** 自分のレーティング・スコアを表示するか */
   const showOwnData = (): boolean => ownUsername() !== undefined
   /** 自分のデータの判定・取得中か */

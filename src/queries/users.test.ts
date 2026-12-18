@@ -149,10 +149,10 @@ test('全楽曲レコードは同じユーザーのqueryで再利用し、破棄
   const { removeUserRecordQuery, userRecordQueryOptions } = await loadUsersApi()
 
   // When: 同じユーザーのレコードを再度要求し、スコア登録後と同様に破棄する。
-  const first = await appQueryClient.query(userRecordQueryOptions('alice'))
-  const reused = await appQueryClient.query(userRecordQueryOptions('alice'))
+  const first = await appQueryClient.query(userRecordQueryOptions('alice', 1))
+  const reused = await appQueryClient.query(userRecordQueryOptions('alice', 1))
   removeUserRecordQuery(appQueryClient, 'alice')
-  const refreshed = await appQueryClient.query(userRecordQueryOptions('alice'))
+  const refreshed = await appQueryClient.query(userRecordQueryOptions('alice', 1))
 
   // Then: 破棄前はキャッシュを共有し、破棄後に新しいデータを取得する。
   assert.equal(fetchCount, 2)
@@ -178,17 +178,78 @@ test('取得中に全楽曲レコードを破棄すると、旧応答を使わ�
   )
 
   // When: プロフィールと同じ方法で取得中にqueryを破棄し、その後に旧応答を完了させる。
-  const pending = fetchQueryWithRestartOnRemoval(userRecordQueryOptions('alice'))
+  const pending = fetchQueryWithRestartOnRemoval(userRecordQueryOptions('alice', 1))
   await new Promise((resolve) => setTimeout(resolve, 0))
   removeUserRecordQuery(appQueryClient, 'alice')
   releaseFirst()
   const result = await pending
-  const cached = await appQueryClient.query(userRecordQueryOptions('alice'))
+  const cached = await appQueryClient.query(userRecordQueryOptions('alice', 1))
 
   // Then: 待機中の呼び出し元もキャッシュも、破棄後に取り直した応答になる。
   assert.equal(fetchCount, 2)
   assert.equal(result.meta.updated_at, 'updated-2')
   assert.equal(cached, result)
+})
+
+test('全楽曲レコードは楽曲マスタの変更世代が変わると取得し直し、破棄は全世代に及ぶ', async (t) => {
+  // Given: IndexedDBを介さず、呼び出すたびに更新日時が変わるレコードAPI。
+  clearAuthenticatedUser()
+  t.after(resetAuthSession)
+  let fetchCount = 0
+  installFetchRecorder(() => {
+    fetchCount += 1
+    return Response.json({ meta: { updated_at: `updated-${fetchCount}` }, standard: [] })
+  })
+  const { removeUserRecordQuery, userQueryKeys, userRecordQueryOptions } = await loadUsersApi()
+
+  // When: 楽曲マスタの変更世代1と2でレコードを取得してから、ユーザーのレコードを破棄する。
+  const beforeUpdate = await appQueryClient.query(userRecordQueryOptions('alice', 1))
+  const afterUpdate = await appQueryClient.query(userRecordQueryOptions('alice', 2))
+  removeUserRecordQuery(appQueryClient, 'alice')
+
+  // Then: 変更世代ごとに取得し、破棄後はどちらの世代もキャッシュに残らない。
+  assert.equal(fetchCount, 2)
+  assert.equal(beforeUpdate.meta.updated_at, 'updated-1')
+  assert.equal(afterUpdate.meta.updated_at, 'updated-2')
+  assert.equal(
+    appQueryClient.getQueryCache().findAll({ queryKey: userQueryKeys.recordRoot('alice') }).length,
+    0
+  )
+})
+
+test('全楽曲レコードは楽曲マスタの変更世代を確認するまで取得しない', async () => {
+  // Given: 変更世代を確認中、確認失敗、確認済みの各状態。
+  const { userRecordQueryOptions } = await loadUsersApi()
+
+  // When: それぞれの状態でquery optionsを作る。
+  const resolving = userRecordQueryOptions('alice', undefined)
+  const failed = userRecordQueryOptions('alice', null)
+  const resolved = userRecordQueryOptions('alice', 3)
+
+  // Then: 確認中だけ取得せず、確認失敗時もレコードは取得する。
+  assert.equal(resolving.enabled, false)
+  assert.equal(failed.enabled, true)
+  assert.deepEqual(failed.queryKey, ['users', 'alice', 'record', null])
+  assert.deepEqual(resolved.queryKey, ['users', 'alice', 'record', 3])
+})
+
+test('fetchUserRecordQueryは楽曲マスタの変更世代をキーに含めて取得する', async (t) => {
+  // Given: 楽曲マスタの変更世代5を返すAPIと、本人以外として扱うレコードAPI。
+  clearAuthenticatedUser()
+  t.after(resetAuthSession)
+  installFetchRecorder((input) => {
+    if (String(input).endsWith('/internal/songs/updated-at')) {
+      return Response.json({ updated_at: null, revision: 5 })
+    }
+    return Response.json({ meta: { updated_at: 'updated' }, standard: [] })
+  })
+  const { fetchUserRecordQuery, userQueryKeys } = await loadUsersApi()
+
+  // When: 共通QueryClient経由でレコードを取得する。
+  const record = await fetchUserRecordQuery('alice')
+
+  // Then: 取得時の変更世代を含むキーにレコードが保存される。
+  assert.equal(appQueryClient.getQueryData(userQueryKeys.record('alice', 5)), record)
 })
 
 test('プロフィールコメントqueryは enabled が false のとき取得しない設定になること', async () => {

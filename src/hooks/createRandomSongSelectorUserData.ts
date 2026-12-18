@@ -2,17 +2,14 @@ import { createQuery } from '@tanstack/solid-query'
 import { createMemo } from 'solid-js'
 import { ownGoalsQueryOptions } from '../queries/goals'
 import { goalFilterOptionsQueryOptions } from '../queries/masterData'
-import {
-  userFavoriteSongsQueryOptions,
-  userRatingQueryOptions,
-  userRecordQueryOptions,
-} from '../queries/users'
+import { userFavoriteSongsQueryOptions, userRatingQueryOptions } from '../queries/users'
 import { isAuthApiError } from '../utils/apiError'
 import { createPlayerDataStatus } from './createPlayerDataStatus'
 import type {
   RandomSongSelectorGoalData,
   RandomSongSelectorRecordData,
 } from './createRandomSongSelectorModel'
+import { createUserRecordQuery } from './createUserRecordQuery'
 
 /** 選曲中の条件を保つため、ブラウザに戻っただけでは本人データを取り直さない。 */
 const SELECTOR_QUERY_REFRESH_OPTIONS = {
@@ -34,10 +31,7 @@ const shouldShowLoadError = (error: unknown): boolean => error != null && !isAut
 export const createRandomSongSelectorUserData = () => {
   const { status, noticeStatus, ownUsername } = createPlayerDataStatus()
   const username = () => ownUsername() ?? null
-  const records = createQuery(() => ({
-    ...userRecordQueryOptions(username()),
-    ...SELECTOR_QUERY_REFRESH_OPTIONS,
-  }))
+  const records = createUserRecordQuery(username, SELECTOR_QUERY_REFRESH_OPTIONS)
   const rating = createQuery(() => ({
     ...userRatingQueryOptions(username()),
     ...SELECTOR_QUERY_REFRESH_OPTIONS,
@@ -55,8 +49,9 @@ export const createRandomSongSelectorUserData = () => {
   const goalOptions = createQuery(() => goalFilterOptionsQueryOptions(username() !== null))
 
   const recordData = createMemo<RandomSongSelectorRecordData | undefined>(() => {
-    if (!username() || !records.isSuccess || !rating.isSuccess) return undefined
-    return { records: records.data.standard, bestRecords: rating.data.best }
+    const ownRecords = records.data
+    if (!username() || !records.isSuccess || !ownRecords || !rating.isSuccess) return undefined
+    return { records: ownRecords.standard, bestRecords: rating.data.best }
   })
   const favoriteSongIds = createMemo(() => {
     if (!username() || !favorites.isSuccess) return undefined

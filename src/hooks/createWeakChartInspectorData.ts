@@ -4,7 +4,7 @@ import { chartScoresListQueryOptions } from '../queries/chartScores'
 import { versionsQueryOptions } from '../queries/masterData'
 import { nameFoldersQueryOptions } from '../queries/nameFolders'
 import { ratingBandsQueryOptions } from '../queries/ratingBands'
-import { userRatingQueryOptions, userRecordQueryOptions } from '../queries/users'
+import { userRatingQueryOptions } from '../queries/users'
 import { authSession } from '../stores/authSession'
 import { useSongsData } from '../stores/songsData'
 import { buildChartStatsAttributesBySongId } from '../utils/chartStats'
@@ -16,6 +16,7 @@ import {
 import { ALL_RATING_BAND_LABEL, resolveInitialBestSlotRatingBand } from '../utils/ratingBand'
 import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../utils/theoreticalOverPowerTarget'
 import { sortVersionsNewestFirst } from '../utils/versionConverter'
+import { createUserRecordQuery } from './createUserRecordQuery'
 
 /** レート帯の選択肢 */
 export type WeakChartRatingBandOption = { label: string; value: string }
@@ -37,7 +38,7 @@ export const createWeakChartInspectorData = (options: {
   const { songsResponse, ensureSongsLoaded, isSongsLoading } = useSongsData()
   const username = () => authSession.user?.username ?? null
   const rating = createQuery(() => userRatingQueryOptions(username()))
-  const records = createQuery(() => userRecordQueryOptions(username()))
+  const records = createUserRecordQuery(username)
   // 譜面定数・ジャンルなどの変更で再取得しないよう、難易度だけを比べる。
   const difficulties = createMemo(() => [...options.difficulties()], undefined, {
     equals: (previous, next) => previous.join() === next.join(),

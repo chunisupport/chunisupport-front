@@ -18,6 +18,7 @@ import { fetchUserRatingWithCache } from '../usecases/cache/fetchUserRatingWithC
 import { fetchUserRecordWithCache } from '../usecases/cache/fetchUserRecordWithCache'
 import { isAuthenticatedOwnUser } from '../usecases/cache/userApiCache'
 import { fetchQueryWithRestartOnRemoval } from './fetchQueryWithRestartOnRemoval'
+import { fetchSongsUpdatedAt } from './masterData'
 
 /** 全楽曲レコードを画面間で再利用する期間。 */
 const USER_RECORD_STALE_TIME_MS = 5 * 60 * 1_000
@@ -52,11 +53,21 @@ export const userQueryKeys = {
    */
   rating: (username: string) => ['users', username, 'rating'] as const,
   /**
-   * ユーザー別の全楽曲レコード（自己ベスト）キーを生成する。
+   * ユーザー別の全楽曲レコード（自己ベスト）queryをまとめるキーを生成する。
+   * 楽曲マスタの変更世代を問わず、対象ユーザーのレコードを一括で破棄するときに使う。
    * @param username - 対象ユーザー名。
+   * @returns ユーザー別の全楽曲レコードキーの共通部分。
+   */
+  recordRoot: (username: string) => ['users', username, 'record'] as const,
+  /**
+   * ユーザー別・楽曲マスタの変更世代別の全楽曲レコード（自己ベスト）キーを生成する。
+   * 楽曲マスタが更新されたら別キーになり、更新前に取得したレコードを再利用しない。
+   * @param username - 対象ユーザー名。
+   * @param songsRevision - 楽曲マスタの変更世代。取得できなかった場合は null。
    * @returns ユーザー別の全楽曲レコードキー。
    */
-  record: (username: string) => ['users', username, 'record'] as const,
+  record: (username: string, songsRevision: number | null) =>
+    [...userQueryKeys.recordRoot(username), songsRevision] as const,
   /**
    * 対象ユーザーの未解禁楽曲queryをまとめるキーを生成する。
    * @param username - 未解禁設定の所有者。
@@ -301,31 +312,53 @@ export const userRatingQueryOptions = (username: string | null) =>
 /**
  * ユーザーの全楽曲レコード（通常譜面とWORLD'S ENDの自己ベスト）をキャッシュ付きで取得するquery optionsを生成する。
  * IndexedDBから返せる場合もあるためオフラインでも取得し、失敗時は画面ごとに差が出ないよう再試行しない。
+ * 楽曲マスタの変更世代をキーに含め、楽曲マスタの更新前に取得したレコードを更新後のマスタと組み合わせない。
  *
  * @param username - 対象ユーザー名。取得不要ならnull。
- * @returns 全楽曲レコードを5分間再利用するquery options。
+ * @param songsRevision - 楽曲マスタの変更世代。取得できなかった場合はnull、確認中はundefined。
+ * @returns 全楽曲レコードを5分間再利用するquery options。確認中は取得しない。
  */
-export const userRecordQueryOptions = (username: string | null) =>
+export const userRecordQueryOptions = (
+  username: string | null,
+  songsRevision: number | null | undefined
+) =>
   queryOptions({
-    queryKey: userQueryKeys.record(username ?? ''),
+    queryKey: userQueryKeys.record(username ?? '', songsRevision ?? null),
     queryFn: ({ signal }): Promise<UserRecordDTO> =>
       fetchUserRecordWithCache(username ?? '', signal),
-    enabled: Boolean(username),
+    enabled: Boolean(username) && songsRevision !== undefined,
     staleTime: USER_RECORD_STALE_TIME_MS,
     networkMode: 'always',
     retry: false,
   })
 
 /**
+ * 全楽曲レコードのキーに含める楽曲マスタの変更世代を取得する。
+ * 変更世代を確認できなくてもレコードは表示できるため、失敗時は null を返す。
+ *
+ * @returns 楽曲マスタの変更世代。取得できなかった場合は null。
+ */
+const fetchSongsRevisionForRecord = async (): Promise<number | null> => {
+  try {
+    return (await fetchSongsUpdatedAt()).revision
+  } catch {
+    return null
+  }
+}
+
+/**
  * ログイン本人の全楽曲レコードを共通QueryClient経由で取得する。
  * 画面間で5分間キャッシュを共有し、一括破棄の対象にもなる。
+ * 楽曲マスタの変更世代を確認してからキーを決め、楽曲一覧と同じ世代のレコードを返す。
  * 他人のレコードは公開設定の変更を即時反映するため、キャッシュせず `fetchUserRecord` で取得すること。
  *
  * @param username - ログイン本人のユーザー名。
  * @returns 全楽曲レコード。
  */
-export const fetchUserRecordQuery = (username: string): Promise<UserRecordDTO> =>
-  fetchQueryWithRestartOnRemoval(userRecordQueryOptions(username))
+export const fetchUserRecordQuery = async (username: string): Promise<UserRecordDTO> =>
+  fetchQueryWithRestartOnRemoval(
+    userRecordQueryOptions(username, await fetchSongsRevisionForRecord())
+  )
 
 /**
  * プロフィールページのレコードタブ用query optionsを生成する。
@@ -373,5 +406,5 @@ export const userProfileCourseRecordsQueryOptions = (username: string | null) =>
  * @returns なし。
  */
 export const removeUserRecordQuery = (queryClient: QueryClient, username: string): void => {
-  queryClient.removeQueries({ queryKey: userQueryKeys.record(username), exact: true })
+  queryClient.removeQueries({ queryKey: userQueryKeys.recordRoot(username) })
 }
