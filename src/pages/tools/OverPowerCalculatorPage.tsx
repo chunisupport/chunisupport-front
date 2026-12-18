@@ -520,23 +520,21 @@ const OverPowerCalculatorPage = (): JSX.Element => {
               />
             </div>
           </div>
-          <div class="mt-1 flex flex-wrap items-end gap-2">
-            <div class="min-w-40 flex-1">
-              <OverPowerField
-                id="over-power-target-percent"
-                label={OVER_POWER_CALCULATOR_COPY.targetPercentLabel}
-                value={targetPercent()}
-                max={CALCULATOR_PERCENT_MAX}
-                decimalPlaces={CALCULATOR_PERCENT_DECIMALS}
-                onChange={setTargetPercent}
-              />
-            </div>
-            <div class="ml-auto flex shrink-0 justify-end gap-2">
+          <div class="mt-1 flex flex-col gap-2">
+            <OverPowerField
+              id="over-power-target-percent"
+              label={OVER_POWER_CALCULATOR_COPY.targetPercentLabel}
+              value={targetPercent()}
+              max={CALCULATOR_PERCENT_MAX}
+              decimalPlaces={CALCULATOR_PERCENT_DECIMALS}
+              onChange={setTargetPercent}
+            />
+            <div class="grid w-full grid-cols-4 gap-1.5">
               <For each={QUICK_TARGET_PERCENTS}>
                 {(target) => (
                   <AppButton
                     variant="ghost"
-                    class={`h-12 border ${getPossessionClassName(target.possession)} text-[var(--cs-color-possession-text)]! hover:brightness-95`}
+                    class={`h-12 min-w-0 whitespace-nowrap border px-1! ${getPossessionClassName(target.possession)} text-[var(--cs-color-possession-text)]! hover:brightness-95`}
                     size="sm"
                     onClick={() =>
                       setTargetPercent(
