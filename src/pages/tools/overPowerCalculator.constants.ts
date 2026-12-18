@@ -55,6 +55,7 @@ export const QUICK_TARGET_PERCENTS = [
   { value: 97.5, label: '97.5%', possession: 'gold' },
   { value: 99.0, label: '99.0%', possession: 'platina' },
   { value: 99.5, label: '99.5%', possession: 'rainbow' },
+  { value: 99.75, label: '99.75%', possession: 'kiwami' },
 ] as const
 /** 指定スコア補完の初期値。 */
 export const DEFAULT_MANUAL_FILL_SCORE = '1007500'
