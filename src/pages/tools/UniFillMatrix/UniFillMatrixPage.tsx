@@ -24,6 +24,7 @@ import { CheckboxField } from '../../../components/common/CheckboxField'
 import { HeatmapCountCell } from '../../../components/common/HeatmapCountCell'
 import { SingleImagePreviewDialog } from '../../../components/common/SingleImagePreviewDialog'
 import { SiteLogoMark } from '../../../components/common/SiteLogoMark'
+import { PAGE_SECTION_CLASS } from '../../../components/common/toolPageStyles'
 import { LOCKED_SONG_CALCULATION_EXCLUSION_LABEL } from '../../../constants/lockedSongs'
 import type { PlayerStatsHeatmapAxis } from '../../../constants/playerStats'
 import { UNI_FILL_MATRIX_PATH } from '../../../constants/routes'
@@ -81,9 +82,6 @@ import {
   readUniFillMatrixViewSettings,
   saveUniFillMatrixViewSettings,
 } from './uniFillMatrixViewSettingsStorage'
-
-/** ページ内セクションに共通適用するカードクラス */
-const PAGE_SECTION_CLASS = 'rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5'
 
 /** 左端の見出しの左右余白・改行禁止・中央揃えの共通クラス */
 const LINE_HEADER_CELL_CLASS = 'whitespace-nowrap px-2 py-2 text-center'

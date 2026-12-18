@@ -14,6 +14,7 @@ import {
   RATING_CALCULATOR_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   UNI_FILL_MATRIX_PATH,
+  VERSION_CONQUEST_PATH,
   WEAK_CHART_INSPECTOR_PATH,
 } from './routes'
 
@@ -34,6 +35,7 @@ export type ToolLinkIcon =
   | 'discover'
   | 'friendVs'
   | 'matrix'
+  | 'flag'
 
 /** ツール一覧に表示する分類と表示順。 */
 export const TOOL_CATEGORIES = [
@@ -222,5 +224,13 @@ export const TOOL_LINKS: ToolLink[] = [
     category: 'analysis',
     icon: 'matrix',
     description: '細かい組み合わせごとに、何譜面埋め終わっているかを確認できます。',
+  },
+  {
+    title: 'バージョン制覇',
+    href: VERSION_CONQUEST_PATH,
+    category: 'analysis',
+    icon: 'flag',
+    description:
+      'SPIRIT・TRIBUTE・LEGEND・FOREVERの制覇状況と、バージョンごとの残り譜面を確認できます。',
   },
 ]

@@ -9,6 +9,7 @@ import {
   filterReleasedVersions,
   getShortVersionName,
   resolveVersionNameByReleaseDate,
+  sortVersionsNewestFirst,
 } from '../../utils/versionConverter'
 import { fetchAllSongsWithCache } from '../cache/fetchAllSongsWithCache'
 
@@ -77,9 +78,10 @@ export const fetchPlayerStatsChartMetadata = async (): Promise<PlayerStatsChartM
       ),
     },
     genres: masterData.genres.map((genre) => genre.name),
-    versions: filterReleasedVersions(versionData.versions).map((version) =>
-      getShortVersionName(version.name)
-    ),
+    // APIの返却順に依存せず、稼働開始日の古い順に並べる
+    versions: sortVersionsNewestFirst(filterReleasedVersions(versionData.versions))
+      .reverse()
+      .map((version) => getShortVersionName(version.name)),
   }
 }
 

@@ -4,6 +4,7 @@ import Calculator from 'lucide-solid/icons/calculator'
 import ChartColumnStacked from 'lucide-solid/icons/chart-column-stacked'
 import ChartNoAxesCombined from 'lucide-solid/icons/chart-no-axes-combined'
 import Dices from 'lucide-solid/icons/dices'
+import Flag from 'lucide-solid/icons/flag'
 import Gauge from 'lucide-solid/icons/gauge'
 import Globe from 'lucide-solid/icons/globe'
 import Grid3X3 from 'lucide-solid/icons/grid-3x3'
@@ -81,6 +82,7 @@ import {
   TOOLS_PATH,
   UNI_FILL_MATRIX_PATH,
   USER_PLAY_HISTORY_PATH,
+  VERSION_CONQUEST_PATH,
   WEAK_CHART_INSPECTOR_PATH,
   WORLDSEND_SONGS_PATH,
 } from './constants/routes'
@@ -153,6 +155,7 @@ const AllSongBestFramePage = lazy(() => import('./pages/tools/AllSongBestFramePa
 const RatingTheoreticalCheckerPage = lazy(() => import('./pages/tools/NewSongSssPlusToolPage'))
 const PlayerStatsDashboardPage = lazy(() => import('./pages/tools/PlayerStatsDashboard'))
 const UniFillMatrixPage = lazy(() => import('./pages/tools/UniFillMatrix'))
+const VersionConquestPage = lazy(() => import('./pages/tools/VersionConquest'))
 const LockedSongDiscoveryPage = lazy(() => import('./pages/tools/LockedSongDiscoveryPage'))
 
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
@@ -410,6 +413,8 @@ const ToolCardIcon = (props: { icon: ToolLinkIcon; disabled?: boolean }) => {
       return <Swords class={iconClass} aria-hidden="true" />
     case 'matrix':
       return <Grid3X3 class={iconClass} aria-hidden="true" />
+    case 'flag':
+      return <Flag class={iconClass} aria-hidden="true" />
   }
 }
 
@@ -877,6 +882,10 @@ const App = () => {
       <Route
         path={UNI_FILL_MATRIX_PATH}
         component={withNavBar(withPlayerData(withRouteLoadBoundary(UniFillMatrixPage)))}
+      />
+      <Route
+        path={VERSION_CONQUEST_PATH}
+        component={withNavBar(withPlayerData(withRouteLoadBoundary(VersionConquestPage)))}
       />
       <Route
         path={LOCKED_SONG_DISCOVERY_PATH}
