@@ -6,6 +6,7 @@ import { Loading } from '../../components'
 import { AppTabContent, SegmentedTabs } from '../../components/common/AppTabs'
 import { createWindowVirtualTable } from '../../components/common/createWindowVirtualTable'
 import { DifficultyBadge } from '../../components/common/DifficultyBadge'
+import { PROGRESS_BAR_CLASS } from '../../components/common/progressBarStyles'
 import {
   RECORD_ROW_HEIGHT,
   RECORD_ROW_MIN_HEIGHT_CLASS,
@@ -248,7 +249,7 @@ const CoverageSummary = (props: CoverageSummaryProps) => (
       <CoverageValue coverage={props.coverage} align="left" />
     </div>
     <progress
-      class="mt-4 h-3 w-full appearance-none overflow-hidden rounded bg-action-secondary [&::-moz-progress-bar]:rounded [&::-moz-progress-bar]:bg-action-primary [&::-webkit-progress-bar]:rounded [&::-webkit-progress-bar]:bg-action-secondary [&::-webkit-progress-value]:rounded [&::-webkit-progress-value]:bg-action-primary"
+      class={`${PROGRESS_BAR_CLASS} mt-4 h-3 w-full`}
       value={props.coverage.percent}
       max="100"
       aria-label={props.heading}

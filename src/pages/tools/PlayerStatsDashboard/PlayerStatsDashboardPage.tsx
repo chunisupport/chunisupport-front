@@ -22,7 +22,9 @@ import {
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import { DifficultyBadge } from '../../../components/common/DifficultyBadge'
 import { HeatmapCountCell } from '../../../components/common/HeatmapCountCell'
+import { PROGRESS_BAR_CLASS } from '../../../components/common/progressBarStyles'
 import { SplitDecimal } from '../../../components/common/SplitDecimal'
+import { PAGE_SECTION_CLASS } from '../../../components/common/toolPageStyles'
 import {
   PLAYER_STATS_ACHIEVEMENT_LABEL,
   PLAYER_STATS_HEATMAP_AXIS_OPTIONS,
@@ -88,9 +90,6 @@ type SummaryCardDefinition = {
   detail: string
   icon: Component<{ class?: string; 'aria-hidden'?: boolean }>
 }
-
-/** 統計画面の各セクションに共通適用するカードクラス */
-const PAGE_SECTION_CLASS = 'rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5'
 
 /**
  * サマリー値をカード表示用の定義へ変換する。
@@ -196,7 +195,7 @@ const AchievementRow = (props: {
     <div class="flex items-center gap-3">
       <progress
         aria-label={`${props.label}${PLAYER_STATS_COPY.achievementRateSuffix}`}
-        class="h-2 flex-1 appearance-none overflow-hidden rounded bg-action-secondary [&::-moz-progress-bar]:rounded [&::-moz-progress-bar]:bg-action-primary [&::-webkit-progress-bar]:rounded [&::-webkit-progress-bar]:bg-action-secondary [&::-webkit-progress-value]:rounded [&::-webkit-progress-value]:bg-action-primary"
+        class={`${PROGRESS_BAR_CLASS} h-2 flex-1`}
         max={100}
         value={props.percent}
       >
