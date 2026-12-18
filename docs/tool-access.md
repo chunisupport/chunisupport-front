@@ -18,6 +18,7 @@ route に `RequirePlayerData`（`src/components/guards/RequirePlayerData.tsx`）
 - 苦手譜面インスペクター（Online を含む）
 - 全曲ベスト枠
 - ウニ埋めマトリックス
+- バージョン制覇
 - 未解禁曲ディスカバー
 
 ## 一部機能だけが自分のプレイヤーデータを使うツール

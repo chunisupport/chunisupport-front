@@ -51,6 +51,8 @@ export const ALL_SONG_BEST_FRAME_PATH = `${TOOLS_PATH}/all-song-best-frame`
 export const DASHBOARD_PATH = `${TOOLS_PATH}/dashboard`
 /** ウニ埋めマトリクス画面のパス */
 export const UNI_FILL_MATRIX_PATH = `${TOOLS_PATH}/fill-matrix`
+/** バージョン制覇画面のパス */
+export const VERSION_CONQUEST_PATH = `${TOOLS_PATH}/version-conquest`
 /** EDITOR向け編集メニューのパス */
 export const EDITOR_PATH = '/editor'
 /** EDITOR向け楽曲編集画面のパス */
