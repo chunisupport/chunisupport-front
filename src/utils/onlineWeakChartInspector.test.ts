@@ -504,6 +504,31 @@ for (const { key, name, direction, expected } of [
   })
 }
 
+test('Onlineの比較表の難易度ソートはゲーム内の難易度順になること', () => {
+  // Given: アルファベット順ではADVANCEDがBASICより前になる難易度の組み合わせ。
+  const entries = (['MASTER', 'ADVANCED', 'ULTIMA', 'BASIC', 'EXPERT'] as const).map(
+    (difficulty) => ({
+      record: record({ id: `song-${difficulty}`, difficulty }),
+      averageScore: 1006000,
+      difference: -1000,
+    })
+  )
+
+  // When: 難易度列で昇順・降順にソートする。
+  const ascending = sortOnlineWeakChartEntries(entries, 'difficulty', 'asc')
+  const descending = sortOnlineWeakChartEntries(entries, 'difficulty', 'desc')
+
+  // Then: BASIC → ADVANCED → EXPERT → MASTER → ULTIMA の順（降順はその逆）に並ぶ。
+  assert.deepEqual(
+    ascending.map(({ record: currentRecord }) => currentRecord.difficulty),
+    ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'ULTIMA']
+  )
+  assert.deepEqual(
+    descending.map(({ record: currentRecord }) => currentRecord.difficulty),
+    ['ULTIMA', 'MASTER', 'EXPERT', 'ADVANCED', 'BASIC']
+  )
+})
+
 test('難易度の選択判定は、理論値OP対象では楽曲マスタの対象難易度だけを含める', () => {
   // Given: ULTIMAが理論値OP対象の曲と、MASTERが理論値OP対象の曲がある。
   const targetDifficultyBySongId = new Map([

@@ -6,6 +6,7 @@ import { PLAYER_DATA_DIFFICULTIES } from '../constants/difficulty'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
 import type { ChartScoresResponse } from '../types/chartScores'
 import { formatChartConst } from './chartConstFormat'
+import { comparePlayerDataDifficulty } from './difficultyUtils'
 import { isNullableSelectionMatched } from './filterSelection'
 import { formatInteger } from './numberFormat'
 import { formatScoreDifference } from './scoreDifference'
@@ -216,7 +217,7 @@ export const sortOnlineWeakChartEntries = (
           comparison = compareSongsByReading(leftRecord, rightRecord)
           break
         case 'difficulty':
-          comparison = leftRecord.difficulty.localeCompare(rightRecord.difficulty)
+          comparison = comparePlayerDataDifficulty(leftRecord.difficulty, rightRecord.difficulty)
           break
         case 'const':
           comparison = leftRecord.const - rightRecord.const

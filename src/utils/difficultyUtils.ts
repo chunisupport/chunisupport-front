@@ -3,6 +3,7 @@ import {
   DIFFICULTY_CARD_BORDER_CLASS_MAP,
   DIFFICULTY_SINGLE_LETTER_MAP,
   normalizePlayerDataDifficulty,
+  PLAYER_DATA_DIFFICULTY_ORDER,
 } from '../constants/difficulty'
 import type { PlayerDataDifficulty } from '../types/api'
 
@@ -46,4 +47,17 @@ export function difficultyBadgeClass(difficulty: string): string {
 export function difficultyCardBorderColor(difficulty: string): string {
   const normalized = normalizePlayerDataDifficulty(difficulty)
   return normalized ? DIFFICULTY_CARD_BORDER_CLASS_MAP[normalized] : 'before:bg-border-strong'
+}
+
+/**
+ * 通常譜面の難易度をゲーム内の順序（BASIC → ULTIMA）で比較する。
+ * @param left 比較元の難易度
+ * @param right 比較先の難易度
+ * @returns left が先なら負数、同じなら0、後なら正数
+ */
+export function comparePlayerDataDifficulty(
+  left: PlayerDataDifficulty,
+  right: PlayerDataDifficulty
+): number {
+  return PLAYER_DATA_DIFFICULTY_ORDER[left] - PLAYER_DATA_DIFFICULTY_ORDER[right]
 }
