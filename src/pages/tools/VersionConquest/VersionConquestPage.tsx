@@ -1,16 +1,17 @@
+import { Button } from '@kobalte/core/button'
 import { Collapsible } from '@kobalte/core/collapsible'
 import { A } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
+import Check from 'lucide-solid/icons/check'
+import ChevronDown from 'lucide-solid/icons/chevron-down'
 import CircleCheck from 'lucide-solid/icons/circle-check'
 import Flag from 'lucide-solid/icons/flag'
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, ErrorBoundary, For, on, Show } from 'solid-js'
 import { unwrap } from 'solid-js/store'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
-import { AppDisclosureTrigger } from '../../../components/common/AppDisclosureTrigger'
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import { PROGRESS_BAR_CLASS } from '../../../components/common/progressBarStyles'
-import { SelectableCardButton } from '../../../components/common/SelectableCardButton'
 import { PAGE_SECTION_CLASS } from '../../../components/common/toolPageStyles'
 import { DIFFICULTY_SHORT_NAME_MAP } from '../../../constants/difficulty'
 import { buildSongDetailPath, VERSION_CONQUEST_PATH } from '../../../constants/routes'
@@ -19,7 +20,7 @@ import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { ownPlayerStatsQueryOptions } from '../../../queries/playerStats'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../../../types/api'
 import { difficultyBadgeClass } from '../../../utils/difficultyUtils'
-import { formatInteger } from '../../../utils/numberFormat'
+import { formatInteger, formatTruncatedFixed } from '../../../utils/numberFormat'
 import {
   buildVersionConquestProgress,
   collectConqueredVersions,
@@ -27,33 +28,56 @@ import {
   isVersionConquered,
   VERSION_CONQUEST_DIFFICULTIES,
   VERSION_CONQUEST_TITLES,
+  type VersionConquestCount,
   type VersionConquestProgress,
   type VersionConquestRemainingSong,
   type VersionConquestTitle,
 } from '../../../utils/versionConquest'
-import { VERSION_CONQUEST_COPY, VERSION_CONQUEST_TITLE_LABELS } from './constants'
+import {
+  VERSION_CONQUEST_COPY,
+  VERSION_CONQUEST_PERCENT_DECIMAL_PLACES,
+  VERSION_CONQUEST_TITLE_LABELS,
+  VERSION_CONQUEST_TITLE_TONE_CLASS,
+} from './constants'
 import {
   readVersionConquestViewSettings,
   saveVersionConquestViewSettings,
 } from './versionConquestViewSettingsStorage'
 
-/** バージョンカードの外枠クラス。背景色は制覇状況に応じて付ける */
-const VERSION_CARD_CLASS = 'rounded-xl border border-border shadow-sm'
+/** 称号セレクターカードの共通クラス */
+const TITLE_SELECTOR_CARD_BASE_CLASS =
+  'flex w-full flex-col overflow-hidden rounded-lg border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring'
+
+/** 選択中の称号セレクターカードのクラス */
+const TITLE_SELECTOR_CARD_SELECTED_CLASS =
+  'border-action-primary bg-action-primary-muted shadow-sm ring-1 ring-action-primary'
+
+/** 未選択の称号セレクターカードのクラス */
+const TITLE_SELECTOR_CARD_DEFAULT_CLASS =
+  'border-border bg-surface hover:border-border-strong hover:bg-surface-muted'
 
 /** 称号バッジの共通クラス */
-const TITLE_BADGE_CLASS = 'inline-flex items-center rounded border px-1.5 text-xs font-semibold'
+const TITLE_BADGE_BASE_CLASS =
+  'inline-flex items-center justify-center rounded border px-1 py-0.5 text-[11px] leading-tight tracking-tight'
 
-/** 制覇済みの称号バッジのクラス */
-const TITLE_BADGE_CONQUERED_CLASS = 'border-success-border bg-success-bg text-success'
+/** 難易度略称チップの共通クラス */
+const DIFFICULTY_CHIP_CLASS =
+  'inline-flex shrink-0 items-center justify-center rounded px-1.5 py-0.5 text-[11px] font-bold leading-none'
 
-/** 未制覇の称号バッジのクラス */
-const TITLE_BADGE_NOT_CONQUERED_CLASS = 'border-border text-text-muted'
+/** 達成率100%を表すパーセント値 */
+const FULL_PERCENT = 100
 
-/** 選択中の称号のバッジに重ねる強調クラス */
-const TITLE_BADGE_SELECTED_CLASS = 'ring-1 ring-action-primary'
-
-/** 難易度略称バッジの共通クラス */
-const DIFFICULTY_CHIP_CLASS = 'inline-flex items-center rounded px-1.5 font-semibold'
+/**
+ * 達成件数と総数から切り捨て済みの達成率文字列を生成する。
+ *
+ * @param count - 達成件数。
+ * @param total - 総数。
+ * @returns 小数1桁切り捨てのパーセント文字列（例: "92.5%"）。総数0の場合は "0.0%"。
+ */
+const formatAchievementPercent = (count: number, total: number): string => {
+  const percent = total > 0 ? (count / total) * FULL_PERCENT : 0
+  return `${formatTruncatedFixed(percent, VERSION_CONQUEST_PERCENT_DECIMAL_PLACES)}%`
+}
 
 /**
  * 達成件数と総数を「件数 / 総数」で表示する。
@@ -61,17 +85,98 @@ const DIFFICULTY_CHIP_CLASS = 'inline-flex items-center rounded px-1.5 font-semi
  * @param props.count - 達成件数。
  * @param props.total - 総数。
  * @param props.class - 件数部分に追加するクラス。
+ * @param props.totalClass - 総数部分に追加するクラス。
  * @returns スコア用フォントで揃えた件数表示。
  */
-const CountText = (props: { count: number; total: number; class?: string }): JSX.Element => (
+const CountText = (props: {
+  count: number
+  total: number
+  class?: string
+  totalClass?: string
+}): JSX.Element => (
   <span class="whitespace-nowrap font-jost tabular-nums">
     <span class={props.class}>{formatInteger(props.count)}</span>
-    <span class="text-text-muted">{` / ${formatInteger(props.total)}`}</span>
+    <span
+      class={`text-text-muted ${props.totalClass ?? ''}`}
+    >{` / ${formatInteger(props.total)}`}</span>
   </span>
 )
 
 /**
- * 未達成譜面1件を、難易度色の略称と現在スコアのリンクとして表示する。
+ * 上部の称号選択カード1枚を表示する。
+ * 上端に称号ランク（銀・金・プラチナ・虹）の帯を配し、制覇バージョン数とミニ進捗バーを並べる。
+ *
+ * @param props.title - 表示する称号。
+ * @param props.selected - 選択中の称号か。
+ * @param props.conqueredCount - 制覇済みバージョン数と全バージョン数。
+ * @param props.onSelect - クリック時の選択処理。
+ * @returns 称号ランク帯・取得条件・制覇数・進捗バーを持つ選択カードボタン。
+ */
+const TitleSelectorCard = (props: {
+  title: VersionConquestTitle
+  selected: boolean
+  conqueredCount: VersionConquestCount
+  onSelect: () => void
+}): JSX.Element => {
+  const label = () => VERSION_CONQUEST_TITLE_LABELS[props.title]
+  const allConquered = () =>
+    props.conqueredCount.total > 0 && isVersionConquered(props.conqueredCount)
+
+  return (
+    <Button
+      type="button"
+      aria-pressed={props.selected}
+      onClick={props.onSelect}
+      class={`${TITLE_SELECTOR_CARD_BASE_CLASS} ${
+        props.selected ? TITLE_SELECTOR_CARD_SELECTED_CLASS : TITLE_SELECTOR_CARD_DEFAULT_CLASS
+      }`}
+    >
+      <span
+        class={`version-conquest-title-accent block h-1.5 w-full ${VERSION_CONQUEST_TITLE_TONE_CLASS[props.title]}`}
+        aria-hidden="true"
+      />
+      <span class="flex flex-1 flex-col gap-2 px-3 py-2.5">
+        <span class="flex items-start justify-between gap-1.5">
+          <span class="min-w-0">
+            <span class="block truncate text-sm font-bold tracking-wide text-text">
+              {label().name}
+            </span>
+            <span class="block truncate text-[11px] font-medium text-text-muted">
+              {label().requirement}
+            </span>
+          </span>
+          <Show when={allConquered()}>
+            <CircleCheck class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          </Show>
+        </span>
+
+        <span class="mt-auto flex flex-col gap-1.5">
+          <span class="flex items-baseline justify-between gap-1">
+            <span class="sr-only">{VERSION_CONQUEST_COPY.conqueredVersionsLabel}</span>
+            <CountText
+              count={props.conqueredCount.count}
+              total={props.conqueredCount.total}
+              class="text-2xl font-semibold leading-none text-text"
+              totalClass="text-xs"
+            />
+            <span class="font-jost text-xs tabular-nums text-text-muted">
+              {formatAchievementPercent(props.conqueredCount.count, props.conqueredCount.total)}
+            </span>
+          </span>
+          <progress
+            class={`${PROGRESS_BAR_CLASS} block h-1.5 w-full`}
+            value={props.conqueredCount.count}
+            max={Math.max(props.conqueredCount.total, 1)}
+            aria-hidden="true"
+          />
+        </span>
+      </span>
+    </Button>
+  )
+}
+
+/**
+ * 未達成譜面1件を、難易度色の略称と現在スコアの2トーンリンクとして表示する。
  *
  * @param props.songId - 楽曲表示ID。
  * @param props.title - 曲名。リンクの読み上げに使う。
@@ -90,11 +195,21 @@ const RemainingChartLink = (props: {
   return (
     <A
       href={buildSongDetailPath(props.songId, difficulty())}
-      class={`inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-xs hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${difficultyBadgeClass(difficulty())}`}
+      class="inline-flex items-stretch overflow-hidden rounded-md border border-border bg-surface text-xs transition-colors hover:border-border-strong hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       aria-label={`${props.title} ${difficulty()} ${scoreText()}`}
     >
-      <span class="font-semibold">{DIFFICULTY_SHORT_NAME_MAP[difficulty()]}</span>
-      <span class="font-jost tabular-nums">{scoreText()}</span>
+      <span
+        class={`inline-flex items-center px-1.5 py-1 text-[11px] font-bold leading-none ${difficultyBadgeClass(difficulty())}`}
+      >
+        {DIFFICULTY_SHORT_NAME_MAP[difficulty()]}
+      </span>
+      <span
+        class={`inline-flex items-center px-2 py-1 font-jost tabular-nums leading-none ${
+          props.chart.is_played ? 'font-medium text-text' : 'text-text-subtle'
+        }`}
+      >
+        {scoreText()}
+      </span>
     </A>
   )
 }
@@ -106,10 +221,10 @@ const RemainingChartLink = (props: {
  * @returns 曲名と未達成譜面のリンクを並べた行。
  */
 const RemainingSongRow = (props: { song: VersionConquestRemainingSong }): JSX.Element => (
-  <li class="flex flex-col gap-1.5 py-2 sm:flex-row sm:items-center sm:gap-3">
+  <li class="flex flex-col gap-1.5 px-4 py-2.5 transition-colors hover:bg-surface-hover/40 sm:flex-row sm:items-center sm:gap-3">
     <A
       href={buildSongDetailPath(props.song.id)}
-      class="min-w-0 flex-1 truncate font-sans text-sm text-text hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+      class="min-w-0 flex-1 truncate font-sans text-sm font-medium text-text hover:text-link hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
       title={props.song.title}
     >
       {props.song.title}
@@ -125,34 +240,48 @@ const RemainingSongRow = (props: { song: VersionConquestRemainingSong }): JSX.El
 )
 
 /**
- * 4種の称号それぞれの制覇状況をバッジで並べる。
+ * 4種の称号それぞれの制覇状況を4等分グリッドのバッジで並べる。
+ * 制覇済みは称号ランク色（銀・金・プラチナ・虹）で塗り、選択中はプライマリ枠で強調する。
  *
  * @param props.conqueredTitles - バージョンで制覇済みの称号。
  * @param props.selectedTitle - 進捗を表示中の称号。
- * @returns 制覇済みを塗りつぶし、選択中を枠で強調した称号バッジの列。
+ * @param props.cardConquered - 選択中の称号でカード自体が制覇済みか。
+ * @returns 4種の称号バッジを1行に揃えたグリッド。
  */
 const TitleBadges = (props: {
   conqueredTitles: ReadonlySet<VersionConquestTitle>
   selectedTitle: VersionConquestTitle
+  cardConquered: boolean
 }): JSX.Element => (
-  <span class="flex flex-wrap gap-1">
+  <span class="grid grid-cols-4 gap-1.5">
     <For each={VERSION_CONQUEST_TITLES}>
-      {(title) => (
-        <span
-          class={`${TITLE_BADGE_CLASS} ${
-            props.conqueredTitles.has(title)
-              ? TITLE_BADGE_CONQUERED_CLASS
-              : TITLE_BADGE_NOT_CONQUERED_CLASS
-          } ${title === props.selectedTitle ? TITLE_BADGE_SELECTED_CLASS : ''}`}
-        >
-          {VERSION_CONQUEST_TITLE_LABELS[title].name}
-          <span class="sr-only">
-            {props.conqueredTitles.has(title)
-              ? VERSION_CONQUEST_COPY.conqueredLabel
-              : VERSION_CONQUEST_COPY.notConqueredLabel}
+      {(title) => {
+        const isConquered = () => props.conqueredTitles.has(title)
+        const isSelected = () => title === props.selectedTitle
+        const toneClass = () =>
+          isConquered()
+            ? `version-conquest-title-badge--conquered font-bold ${VERSION_CONQUEST_TITLE_TONE_CLASS[title]}`
+            : props.cardConquered
+              ? 'border-border/60 bg-surface/50 font-medium text-text-muted'
+              : 'border-border/80 bg-surface-muted/60 font-medium text-text-muted'
+        const selectedRingClass = () =>
+          isSelected()
+            ? `ring-2 ring-action-primary ring-offset-1 ${
+                props.cardConquered ? 'ring-offset-success-bg' : 'ring-offset-surface'
+              }`
+            : ''
+
+        return (
+          <span class={`${TITLE_BADGE_BASE_CLASS} ${toneClass()} ${selectedRingClass()}`}>
+            <span class="truncate">{VERSION_CONQUEST_TITLE_LABELS[title].name}</span>
+            <span class="sr-only">
+              {isConquered()
+                ? VERSION_CONQUEST_COPY.conqueredLabel
+                : VERSION_CONQUEST_COPY.notConqueredLabel}
+            </span>
           </span>
-        </span>
-      )}
+        )
+      }}
     </For>
   </span>
 )
@@ -168,61 +297,122 @@ type VersionConquestCardContentProps = {
 }
 
 /**
- * バージョン名、称号ごとの制覇状況、選択中の称号の進捗バーと難易度別の達成数をまとめたカード見出しを表示する。
+ * バージョン名、4種の称号バッジ、進捗バー、難易度別達成グリッドを統一幅で表示する。
+ * 制覇済み・未制覇で左右端の位置が揃うよう、開閉アイコンは右上端に配置する。
  *
- * @param props - 選択中の称号での制覇状況、制覇済みの称号、選択中の称号。
- * @returns ボタン内にも置けるよう span だけで組んだ見出し。
+ * @param props.progress - 選択中の称号でのバージョン1件分の制覇状況。
+ * @param props.conqueredTitles - バージョンで制覇済みの称号。
+ * @param props.selectedTitle - 進捗を表示中の称号。
+ * @param props.expandable - 未制覇で開閉操作ができるカードか。
+ * @returns ボタン内にも置けるよう span と progress だけで組んだカード本体。
  */
-const VersionConquestHeading = (props: VersionConquestCardContentProps): JSX.Element => (
-  <span class="flex flex-col gap-2">
-    <span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <span class="flex items-center gap-2">
-        <span class="font-sans text-base font-semibold text-text">{props.progress.version}</span>
-        <Show when={isVersionConquered(props.progress)}>
-          <CircleCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
-        </Show>
-      </span>
-      <TitleBadges conqueredTitles={props.conqueredTitles} selectedTitle={props.selectedTitle} />
-    </span>
-    <progress
-      class={`${PROGRESS_BAR_CLASS} h-2 w-full`}
-      value={props.progress.count}
-      max={props.progress.total}
-      aria-label={`${props.progress.version}${VERSION_CONQUEST_COPY.progressSuffix}`}
-    />
-    <span class="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-      <For each={VERSION_CONQUEST_DIFFICULTIES}>
-        {(difficulty) => (
-          <Show when={props.progress.byDifficulty[difficulty].total > 0}>
-            <span class="inline-flex items-center gap-1">
-              <span class={`${DIFFICULTY_CHIP_CLASS} ${difficultyBadgeClass(difficulty)}`}>
-                {DIFFICULTY_SHORT_NAME_MAP[difficulty]}
-              </span>
-              <CountText
-                count={props.progress.byDifficulty[difficulty].count}
-                total={props.progress.byDifficulty[difficulty].total}
-              />
-            </span>
-          </Show>
-        )}
-      </For>
-    </span>
-  </span>
-)
+const VersionConquestCardBody = (
+  props: VersionConquestCardContentProps & { expandable: boolean }
+): JSX.Element => {
+  const conquered = () => isVersionConquered(props.progress)
+  const remainingCharts = () => props.progress.total - props.progress.count
 
-/**
- * バージョン全体の達成件数を表示する。
- *
- * @param props.progress - バージョン1件分の制覇状況。
- * @returns 見出し右端に置く件数表示。
- */
-const VersionConquestTotal = (props: { progress: VersionConquestProgress }): JSX.Element => (
-  <CountText
-    count={props.progress.count}
-    total={props.progress.total}
-    class="text-lg font-semibold"
-  />
-)
+  return (
+    <span class="flex flex-col gap-3">
+      {/* Row 1: バージョン名と右端のステータス・開閉アイコン */}
+      <span class="flex items-center justify-between gap-2">
+        <span class="flex min-w-0 items-center gap-2">
+          <span class="truncate font-sans text-base font-bold text-text">
+            {props.progress.version}
+          </span>
+          <Show when={conquered()}>
+            <CircleCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+          </Show>
+        </span>
+        <span class="flex shrink-0 items-center gap-2">
+          <Show
+            when={props.expandable}
+            fallback={
+              <span class="rounded-full border border-success-border bg-surface/70 px-2 py-0.5 text-xs font-semibold text-success">
+                {VERSION_CONQUEST_COPY.conqueredLabel}
+              </span>
+            }
+          >
+            <span class="rounded-full bg-surface-muted px-2 py-0.5 font-jost text-xs font-semibold tabular-nums text-text-muted">
+              {VERSION_CONQUEST_COPY.remainingPrefix}
+              {formatInteger(remainingCharts())}
+            </span>
+            <ChevronDown
+              class="h-4 w-4 shrink-0 text-text-muted transition-transform group-data-[expanded]:rotate-180"
+              aria-hidden="true"
+            />
+          </Show>
+        </span>
+      </span>
+
+      {/* Row 2: 4種の称号バッジ */}
+      <TitleBadges
+        conqueredTitles={props.conqueredTitles}
+        selectedTitle={props.selectedTitle}
+        cardConquered={conquered()}
+      />
+
+      {/* Row 3: 達成数・達成率とフル幅の進捗バー */}
+      <span class="flex flex-col gap-1.5">
+        <span class="flex items-baseline justify-between gap-2">
+          <CountText
+            count={props.progress.count}
+            total={props.progress.total}
+            class="text-lg font-semibold leading-none text-text"
+            totalClass="text-xs"
+          />
+          <span class="font-jost text-xs font-medium tabular-nums text-text-muted">
+            {formatAchievementPercent(props.progress.count, props.progress.total)}
+          </span>
+        </span>
+        <progress
+          class={`${PROGRESS_BAR_CLASS} block h-2 w-full`}
+          value={props.progress.count}
+          max={props.progress.total}
+          aria-label={`${props.progress.version}${VERSION_CONQUEST_COPY.progressSuffix}`}
+        />
+      </span>
+
+      {/* Row 4: 難易度別の達成状況グリッド */}
+      <span class="grid grid-cols-2 gap-1.5 sm:grid-cols-4 lg:grid-cols-2 xl:grid-cols-4">
+        <For each={VERSION_CONQUEST_DIFFICULTIES}>
+          {(difficulty) => {
+            const diffProgress = () => props.progress.byDifficulty[difficulty]
+            const diffConquered = () => isVersionConquered(diffProgress())
+
+            return (
+              <Show when={diffProgress().total > 0}>
+                <span
+                  class={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-xs ${
+                    diffConquered()
+                      ? conquered()
+                        ? 'border-success-border/40 bg-surface/50'
+                        : 'border-transparent bg-surface-muted/60'
+                      : 'border-border bg-surface'
+                  }`}
+                >
+                  <span class={`${DIFFICULTY_CHIP_CLASS} ${difficultyBadgeClass(difficulty)}`}>
+                    {DIFFICULTY_SHORT_NAME_MAP[difficulty]}
+                  </span>
+                  <span class="flex items-center gap-1">
+                    <Show when={diffConquered()}>
+                      <Check class="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
+                    </Show>
+                    <CountText
+                      count={diffProgress().count}
+                      total={diffProgress().total}
+                      class={diffConquered() ? 'text-text-muted' : 'font-semibold text-text'}
+                    />
+                  </span>
+                </span>
+              </Show>
+            )
+          }}
+        </For>
+      </span>
+    </span>
+  )
+}
 
 /**
  * バージョン1件分の制覇状況をカードとして表示する。
@@ -240,51 +430,53 @@ const VersionConquestCard = (
     open: boolean
     onOpenChange: (open: boolean) => void
   }
-): JSX.Element => (
-  <Show
-    when={!isVersionConquered(props.progress)}
-    fallback={
-      <div class={`${VERSION_CARD_CLASS} flex items-center gap-2 bg-success-bg px-4 py-3`}>
-        <span class="min-w-0 flex-1">
-          <VersionConquestHeading
+): JSX.Element => {
+  const remainingCharts = () => props.progress.total - props.progress.count
+
+  return (
+    <Show
+      when={!isVersionConquered(props.progress)}
+      fallback={
+        <div class="overflow-hidden rounded-xl border border-success-border bg-success-bg p-4 shadow-sm">
+          <VersionConquestCardBody
             progress={props.progress}
             conqueredTitles={props.conqueredTitles}
             selectedTitle={props.selectedTitle}
+            expandable={false}
           />
-        </span>
-        <span class="shrink-0 text-sm text-text">
-          <VersionConquestTotal progress={props.progress} />
-        </span>
-      </div>
-    }
-  >
-    <Collapsible
-      open={props.open}
-      onOpenChange={props.onOpenChange}
-      class={`${VERSION_CARD_CLASS} bg-surface`}
+        </div>
+      }
     >
-      <AppDisclosureTrigger
-        class="rounded-xl px-4 py-3"
-        summaryClass="text-sm text-text"
-        label={
-          <VersionConquestHeading
+      <Collapsible
+        open={props.open}
+        onOpenChange={props.onOpenChange}
+        class="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-colors hover:border-border-strong data-[expanded]:border-border-strong"
+      >
+        <Collapsible.Trigger class="group block w-full rounded-xl p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring data-[expanded]:rounded-b-none">
+          <VersionConquestCardBody
             progress={props.progress}
             conqueredTitles={props.conqueredTitles}
             selectedTitle={props.selectedTitle}
+            expandable={true}
           />
-        }
-        summary={<VersionConquestTotal progress={props.progress} />}
-      />
-      <Collapsible.Content class="border-t border-border px-4">
-        <ul class="divide-y divide-border">
-          <For each={props.progress.remainingSongs}>
-            {(song) => <RemainingSongRow song={song} />}
-          </For>
-        </ul>
-      </Collapsible.Content>
-    </Collapsible>
-  </Show>
-)
+        </Collapsible.Trigger>
+        <Collapsible.Content class="border-t border-border bg-surface-muted/40">
+          <div class="flex items-center justify-between border-b border-border/60 px-4 py-2 text-xs text-text-muted">
+            <span class="font-semibold">{VERSION_CONQUEST_COPY.remainingHeading}</span>
+            <span class="font-jost tabular-nums">
+              {`${formatInteger(props.progress.remainingSongs.length)}${VERSION_CONQUEST_COPY.songUnit} / ${formatInteger(remainingCharts())}${VERSION_CONQUEST_COPY.chartUnit}`}
+            </span>
+          </div>
+          <ul class="divide-y divide-border/70">
+            <For each={props.progress.remainingSongs}>
+              {(song) => <RemainingSongRow song={song} />}
+            </For>
+          </ul>
+        </Collapsible.Content>
+      </Collapsible>
+    </Show>
+  )
+}
 
 /**
  * 追加バージョンごとに BASIC〜MASTER の全譜面の達成状況を表示し、バージョン制覇称号の取得を支援する。
@@ -367,6 +559,15 @@ const VersionConquestPage: Component = () => {
   const conqueredTitlesOf = (version: string): ReadonlySet<VersionConquestTitle> =>
     conqueredTitlesByVersion().get(version) ?? new Set()
   const progresses = () => progressesByTitle()[selectedTitle()]
+  const selectedTotalCharts = createMemo<VersionConquestCount>(() =>
+    progresses().reduce(
+      (acc, progress) => ({
+        count: acc.count + progress.count,
+        total: acc.total + progress.total,
+      }),
+      { count: 0, total: 0 }
+    )
+  )
   const visibleProgresses = createMemo(() =>
     hideConquered()
       ? progresses().filter((progress) => !isVersionConquered(progress))
@@ -398,52 +599,61 @@ const VersionConquestPage: Component = () => {
                 </div>
               </header>
 
-              <section class={`${PAGE_SECTION_CLASS} space-y-3`}>
+              <section class={`${PAGE_SECTION_CLASS} space-y-4`}>
                 <fieldset>
                   <legend class="sr-only">{VERSION_CONQUEST_COPY.titleSelectLabel}</legend>
-                  <div class="grid grid-cols-2 gap-2 md:grid-cols-4">
+                  <div class="grid grid-cols-2 gap-2.5 md:grid-cols-4">
                     <For each={VERSION_CONQUEST_TITLES}>
                       {(title) => (
-                        <SelectableCardButton
+                        <TitleSelectorCard
+                          title={title}
                           selected={title === selectedTitle()}
-                          onClick={() => setSelectedTitle(title)}
-                          layout="block"
-                          density="compact"
-                          title={VERSION_CONQUEST_TITLE_LABELS[title].name}
-                          description={VERSION_CONQUEST_TITLE_LABELS[title].requirement}
-                        >
-                          <span class="ml-auto">
-                            <span class="sr-only">
-                              {VERSION_CONQUEST_COPY.conqueredVersionsLabel}
-                            </span>
-                            <CountText
-                              count={countConqueredVersions(progressesByTitle()[title]).count}
-                              total={countConqueredVersions(progressesByTitle()[title]).total}
-                              class="text-lg font-semibold"
-                            />
-                          </span>
-                        </SelectableCardButton>
+                          conqueredCount={countConqueredVersions(progressesByTitle()[title])}
+                          onSelect={() => setSelectedTitle(title)}
+                        />
                       )}
                     </For>
                   </div>
                 </fieldset>
-                <CheckboxField
-                  checked={hideConquered()}
-                  onChange={setHideConquered}
-                  label={VERSION_CONQUEST_COPY.hideConqueredLabel}
-                  class="min-h-8"
-                />
+
+                <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-3">
+                  <div class="flex flex-wrap items-center gap-2 text-sm">
+                    <span
+                      class={`version-conquest-title-badge--conquered inline-flex items-center rounded border px-2 py-0.5 text-xs font-bold ${VERSION_CONQUEST_TITLE_TONE_CLASS[selectedTitle()]}`}
+                    >
+                      {VERSION_CONQUEST_TITLE_LABELS[selectedTitle()].name}
+                    </span>
+                    <CountText
+                      count={selectedTotalCharts().count}
+                      total={selectedTotalCharts().total}
+                      class="font-semibold text-text"
+                      totalClass="text-xs"
+                    />
+                    <span class="font-jost text-xs tabular-nums text-text-muted">
+                      {formatAchievementPercent(
+                        selectedTotalCharts().count,
+                        selectedTotalCharts().total
+                      )}
+                    </span>
+                  </div>
+                  <CheckboxField
+                    checked={hideConquered()}
+                    onChange={setHideConquered}
+                    label={VERSION_CONQUEST_COPY.hideConqueredLabel}
+                    class="min-h-8"
+                  />
+                </div>
               </section>
 
               <Show
                 when={visibleProgresses().length > 0}
                 fallback={
-                  <p
-                    class={`${PAGE_SECTION_CLASS} flex items-center justify-center gap-2 font-sans text-sm text-text-muted`}
-                  >
-                    <CircleCheck class="h-5 w-5 text-success" aria-hidden="true" />
-                    {VERSION_CONQUEST_COPY.allConqueredLabel}
-                  </p>
+                  <div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-success-border bg-success-bg/60 px-4 py-8 text-center shadow-sm">
+                    <CircleCheck class="h-8 w-8 text-success" aria-hidden="true" />
+                    <p class="font-sans text-sm font-semibold text-text">
+                      {VERSION_CONQUEST_COPY.allConqueredLabel}
+                    </p>
+                  </div>
                 }
               >
                 <div class="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">

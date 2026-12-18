@@ -12,8 +12,15 @@ export const VERSION_CONQUEST_COPY = {
   conqueredVersionsLabel: '制覇したバージョン数',
   allConqueredLabel: 'すべてのバージョンを制覇済み',
   progressSuffix: ' 進捗',
+  remainingPrefix: '残 ',
+  remainingHeading: '未達成',
+  songUnit: '曲',
+  chartUnit: '譜面',
   unplayedScore: '-',
 } as const
+
+/** 達成率表示の小数点以下桁数 */
+export const VERSION_CONQUEST_PERCENT_DECIMAL_PLACES = 1
 
 /** 称号1件分の表示名と取得条件 */
 export type VersionConquestTitleLabel = {
@@ -32,6 +39,14 @@ export const VERSION_CONQUEST_TITLE_LABELS: Record<
   tribute: { name: 'TRIBUTE', requirement: 'SSS' },
   legend: { name: 'LEGEND', requirement: 'ALL JUSTICE' },
   forever: { name: 'FOREVER', requirement: 'FULL CHAIN' },
+}
+
+/** 称号ごとのランク色トークンクラス（SPIRIT=銀 / TRIBUTE=金 / LEGEND=プラチナ / FOREVER=虹） */
+export const VERSION_CONQUEST_TITLE_TONE_CLASS: Record<VersionConquestTitle, string> = {
+  spirit: 'version-conquest-title--spirit',
+  tribute: 'version-conquest-title--tribute',
+  legend: 'version-conquest-title--legend',
+  forever: 'version-conquest-title--forever',
 }
 
 /** 保存済みの値がない場合に使う表示設定 */
