@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { PlayerRecordDTO, SongDTO } from '../../../../types/api'
 import type { FilterState } from '../../../../types/recordFilter'
+import {
+  buildOverPowerChartEntries,
+  selectOverPowerSongEntries,
+} from '../../../../usecases/overpower/aggregation.ts'
 import { createLockedSongKey } from '../../../../usecases/overpower/lockedSongsBatch.ts'
 import { buildDefaultFilter } from '../../../../utils/recordFilterDefaults.ts'
 import type { PlayerRecordWithSongMeta } from '../../../../utils/recordMerger.ts'
@@ -158,6 +163,67 @@ test('isRecordMatched は現在のOP対象譜面だけに絞り込める', () =>
   // When & Then
   assert.equal(isRecordMatched(createRecord({ is_op_target: true }), matchedFilters), true)
   assert.equal(isRecordMatched(createRecord({ is_op_target: false }), matchedFilters), false)
+})
+
+test('isRecordMatched は集計対象キーで未プレイの譜面も絞り込める', () => {
+  // Given: ULTIMAが未解禁の曲で、共通集計が未プレイMASTERへフォールバックする。
+  const song: SongDTO = {
+    id: 'song-1',
+    title: 'Song',
+    reading: null,
+    name_folder_code: 'NUMBER',
+    genre: 'POPS',
+    artist: 'Artist',
+    release: null,
+    bpm: null,
+    jacket: null,
+    charts: {
+      MASTER: { const: 14, notes: null, is_const_unknown: false },
+      ULTIMA: { const: 16, notes: null, is_const_unknown: false },
+    },
+    maxop: 95,
+    is_maxop_unknown: false,
+    op_target_difficulty: 'ULTIMA',
+    is_new: false,
+    unlock_required: false,
+  }
+  const records: PlayerRecordDTO[] = [
+    {
+      ...createRecord({ id: 'song-1', is_op_target: false, is_played: false }),
+      difficulty: 'MASTER',
+    },
+  ]
+  const selected = selectOverPowerSongEntries(
+    buildOverPowerChartEntries([song], records, [], [{ id: 'song-1', is_ultima: true }])
+  )
+  const selectedKey = `${selected[0].currentChart.song.id}:${selected[0].currentChart.difficulty}`
+  const filters: FilterState = {
+    ...buildDefaultFilter(),
+    opTargetOnly: true,
+    opTargetType: 'aggregated',
+  }
+
+  // When & Then
+  assert.equal(
+    isRecordMatched(
+      records[0] as PlayerRecordWithSongMeta,
+      filters,
+      new Map(),
+      new Set(),
+      new Set([selectedKey])
+    ),
+    true
+  )
+  assert.equal(
+    isRecordMatched(
+      createRecord({ id: 'song-2', is_op_target: false }),
+      filters,
+      new Map(),
+      new Set(),
+      new Set([selectedKey])
+    ),
+    false
+  )
 })
 
 test('isRecordMatched はOP理論値対象と選択中の難易度をAND条件で判定する', () => {

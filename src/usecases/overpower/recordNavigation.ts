@@ -32,7 +32,7 @@ const resolveAggregationTargetFilter = (
     return {
       difficulties: [...PLAYER_DATA_DIFFICULTIES],
       opTargetOnly: true,
-      opTargetType: 'current',
+      opTargetType: 'aggregated',
     }
   }
 
@@ -80,6 +80,7 @@ export const buildOverPowerRecordFilter = (
   const filter: FilterState = {
     ...params.defaultFilter,
     ...targetFilter,
+    genres: [],
     excludeLockedSongs: params.excludeLockedSongs,
   }
 

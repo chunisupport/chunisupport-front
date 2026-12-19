@@ -1,5 +1,8 @@
 import type { PlayerRecordDTO, SongDTO } from '../types/api'
-import { selectOverPowerChartEntries } from '../usecases/overpower/aggregation'
+import {
+  selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
+} from '../usecases/overpower/aggregation'
 import { OVER_POWER_THEORETICAL_TARGET } from '../usecases/overpower/constants'
 import type { OverPowerChartEntry, OverPowerSummaryRow } from '../usecases/overpower/types'
 import type { ChartLevelLabel } from './chartLevel'
@@ -254,10 +257,9 @@ export const buildLockedSongDiscoveryCandidates = (
   const songIds = new Set(cells.flatMap((cell) => cell.songs.map((song) => song.id)))
   const candidateEntries = entries.filter((entry) => songIds.has(entry.song.id))
   const normalTargets = new Map(
-    selectOverPowerChartEntries(
-      candidateEntries.filter((entry) => entry.difficulty !== 'ULTIMA'),
-      'OP_TARGET'
-    ).map((entry) => [entry.song.id, entry])
+    selectOverPowerSongEntries(
+      candidateEntries.filter((entry) => entry.difficulty !== 'ULTIMA')
+    ).map(({ currentChart }) => [currentChart.song.id, currentChart])
   )
   const ultimaEntries = new Map(
     candidateEntries

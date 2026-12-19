@@ -9,10 +9,11 @@ import {
   OVER_POWER_THEORETICAL_TARGET,
 } from './constants'
 import type {
-  OverPowerAggregationTarget,
+  OverPowerChartAggregationTarget,
   OverPowerChartEntry,
   OverPowerDifficulty,
   OverPowerLockedSong,
+  OverPowerSongEntry,
 } from './types'
 
 /** OVER POWERで扱う難易度の表示順 */
@@ -73,7 +74,8 @@ export const buildOverPowerChartEntries = (
         song,
         difficulty,
         chartConst: chart.const,
-        maxOverPower: (chart.const + 3) * 5,
+        maxChartOverPower: (chart.const + 3) * 5,
+        isMaxChartOverPowerUnknown: chart.is_const_unknown,
         level: toChartLevelLabel(chart.const),
         versionName,
         record: recordByKey.get(`${song.id}:${difficulty}`) ?? null,
@@ -88,12 +90,12 @@ export const buildOverPowerChartEntries = (
  * 譜面エントリから選択された集計対象を抽出する。
  *
  * @param entries - 抽出前の全譜面エントリ。
- * @param target - OVER POWER対象、OP理論値対象、指定難易度、MASTERとULTIMAの合算、または全難易度。
+ * @param target - OP理論値対象、指定難易度、MASTERとULTIMAの合算、または全難易度。
  * @returns 選択された集計対象に合致する譜面エントリ。
  */
 export const selectOverPowerChartEntries = (
   entries: OverPowerChartEntry[],
-  target: OverPowerAggregationTarget
+  target: OverPowerChartAggregationTarget
 ): OverPowerChartEntry[] => {
   if (target === 'ALL') return entries
 
@@ -109,10 +111,18 @@ export const selectOverPowerChartEntries = (
     )
   }
 
-  if (target !== 'OP_TARGET') {
-    return entries.filter((entry) => entry.difficulty === target)
-  }
+  return entries.filter((entry) => entry.difficulty === target)
+}
 
+/**
+ * 楽曲単位で現在の獲得OPに採用する譜面と楽曲全体の理論値を選ぶ。
+ *
+ * @param entries - 未解禁設定を反映した全譜面エントリ。
+ * @returns 楽曲ごとのOP集計エントリ。
+ */
+export const selectOverPowerSongEntries = (
+  entries: OverPowerChartEntry[]
+): OverPowerSongEntry[] => {
   const entriesBySongId = new Map<string, OverPowerChartEntry[]>()
   for (const entry of entries) {
     const songEntries = entriesBySongId.get(entry.song.id) ?? []
@@ -134,17 +144,25 @@ export const selectOverPowerChartEntries = (
         return entryIsTheoreticalTarget ? entry : highest
       }
 
-      return entry.maxOverPower > highest.maxOverPower ? entry : highest
+      return entry.maxChartOverPower > highest.maxChartOverPower ? entry : highest
     })
-    const availableMax = Math.max(...songEntries.map((entry) => entry.maxOverPower))
-    const songChartMax = Math.max(
-      ...Object.values(targetEntry.song.charts)
-        .filter((chart): chart is NonNullable<typeof chart> => Boolean(chart))
-        .map((chart) => (chart.const + 3) * 5)
+    const availableMax = Math.max(...songEntries.map((entry) => entry.maxChartOverPower))
+    const songCharts = Object.values(targetEntry.song.charts).filter(
+      (chart): chart is NonNullable<typeof chart> => Boolean(chart)
     )
+    const songChartMax = Math.max(...songCharts.map((chart) => (chart.const + 3) * 5))
+    const usesSongMax = availableMax === songChartMax
     return {
-      ...targetEntry,
-      maxOverPower: availableMax === songChartMax ? targetEntry.song.maxop : availableMax,
+      currentChart: targetEntry,
+      maxSongOverPower: usesSongMax ? targetEntry.song.maxop : availableMax,
+      isMaxSongOverPowerUnknown:
+        songEntries.length === songCharts.length
+          ? targetEntry.song.is_maxop_unknown
+          : songEntries.some(
+              (entry) =>
+                (entry.difficulty === 'MASTER' || entry.difficulty === 'ULTIMA') &&
+                entry.isMaxChartOverPowerUnknown
+            ),
     }
   })
 }

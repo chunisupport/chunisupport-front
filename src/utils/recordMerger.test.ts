@@ -75,3 +75,9 @@ test('attachSongMetaToRecords は曲マスタがない場合にレコード由�
   assert.equal(record.artist, 'Record Artist')
   assert.equal(record.reading, null)
 })
+
+test('attachSongMetaToRecords は空のジャンルを不明として扱う', () => {
+  const [record] = attachSongMetaToRecords([createSong({ genre: '' })], [createRecord()], versions)
+
+  assert.equal(record.genre, '不明')
+})

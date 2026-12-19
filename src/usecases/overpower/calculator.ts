@@ -5,7 +5,7 @@ import {
   type OverPowerCalculatorBase,
   type UnplayedOverPowerEntry,
 } from '../../utils/overPowerCalculator'
-import { buildOverPowerChartEntries, selectOverPowerChartEntries } from './aggregation'
+import { buildOverPowerChartEntries, selectOverPowerSongEntries } from './aggregation'
 import type { OverPowerChartEntry, OverPowerLockedSong } from './types'
 
 /** 自動入力と未プレイ補完で共有する集計データ。 */
@@ -32,7 +32,7 @@ export const buildOverPowerCalculatorData = (
   lockedSongs: OverPowerLockedSong[]
 ): OverPowerCalculatorData => {
   const entries = buildOverPowerChartEntries(songs, records, versions, lockedSongs)
-  const currentTargets = selectOverPowerChartEntries(entries, 'OP_TARGET')
+  const currentTargets = selectOverPowerSongEntries(entries)
   const entriesBySong = new Map<string, OverPowerChartEntry[]>()
   for (const entry of entries) {
     const songEntries = entriesBySong.get(entry.song.id) ?? []
@@ -40,20 +40,22 @@ export const buildOverPowerCalculatorData = (
     entriesBySong.set(entry.song.id, songEntries)
   }
   const unplayedEntries = currentTargets.map((currentTarget) => {
-    const candidates = entriesBySong.get(currentTarget.song.id) ?? []
+    const candidates = entriesBySong.get(currentTarget.currentChart.song.id) ?? []
     const theoreticalTarget =
       candidates.find((entry) => entry.difficulty === entry.song.op_target_difficulty) ??
       candidates.reduce((highest, entry) =>
         entry.chartConst > highest.chartConst ? entry : highest
       )
     return {
-      current: currentTarget.record?.overpower ?? 0,
-      max: currentTarget.maxOverPower,
+      current: currentTarget.currentChart.record?.overpower ?? 0,
+      max: currentTarget.maxSongOverPower,
       targetConst: theoreticalTarget.chartConst,
       isUnplayed: !theoreticalTarget.record?.is_played,
     }
   })
-  const playedRecords = currentTargets.flatMap((entry) => (entry.record ? [entry.record] : []))
+  const playedRecords = currentTargets.flatMap((entry) =>
+    entry.currentChart.record ? [entry.currentChart.record] : []
+  )
   const playedAverageScoreByConst = calculatePlayedAverageScoreByConst(playedRecords)
   return {
     max: unplayedEntries.reduce((sum, entry) => sum + entry.max, 0),

@@ -126,6 +126,119 @@ test('OP対象条件では同一曲を重複せず楽曲マスタの最大OVER P
   assert.equal(result, 95)
 })
 
+test('難易度指定のOP目標は選択した譜面自身の理論値未判明フラグを使う', () => {
+  // Given: MASTERは既知、ULTIMAは未判明。
+  const songs = [
+    createSong({
+      maxop: 95,
+      is_maxop_unknown: true,
+      op_target_difficulty: 'ULTIMA',
+      charts: {
+        MASTER: { const: 14, notes: 400, is_const_unknown: false },
+        ULTIMA: { const: 16, notes: 500, is_const_unknown: true },
+      },
+    }),
+  ]
+  const records = [
+    createRecord({ difficulty: 'MASTER', const: 14, overpower: 85 }),
+    createRecord({ difficulty: 'ULTIMA', const: 16, overpower: 60 }),
+  ]
+
+  // When: 個別の難易度で集計する。
+  const calculate = (diff: number) =>
+    calculateGoalOverPowerTotals({
+      records,
+      songs,
+      versions: [],
+      masterData: MASTER_DATA,
+      attributes: { diff: [diff] },
+    })
+
+  // Then
+  assert.equal(calculate(4).max, 85)
+  assert.equal(calculate(4).hasUnknownMaxOp, false)
+  assert.equal(calculate(5).max, 95)
+  assert.equal(calculate(5).hasUnknownMaxOp, true)
+})
+
+test('OP対象条件では楽曲の理論OVER POWER未判明を引き継ぐ', () => {
+  // Given: 楽曲単位の理論OVER POWERが未判明。
+  const records = [createRecord({ difficulty: 'MASTER', overpower: 80 })]
+  const songs = [createSong({ is_maxop_unknown: true })]
+
+  // When
+  const result = calculateGoalOverPowerTotals({
+    records,
+    songs,
+    versions: [],
+    masterData: MASTER_DATA,
+    attributes: { chart_target: 'OP_TARGET' },
+  })
+
+  // Then: 目標側で理論値未判明として扱う。
+  assert.equal(result.max, 87.5)
+  assert.equal(result.hasUnknownMaxOp, true)
+})
+
+test('ULTIMA未解禁で同じ定数の未判明譜面を除外した場合は残譜面を既知として扱う', () => {
+  // Given: MASTERは既知、ULTIMAは同じ定数だが未判明で未解禁。
+  const records = [createRecord({ difficulty: 'MASTER', overpower: 80 })]
+  const songs = [
+    createSong({
+      maxop: 87.5,
+      is_maxop_unknown: true,
+      op_target_difficulty: 'MASTER',
+      charts: {
+        MASTER: { const: 14.5, notes: 400, is_const_unknown: false },
+        ULTIMA: { const: 14.5, notes: 500, is_const_unknown: true },
+      },
+    }),
+  ]
+
+  // When
+  const result = calculateGoalOverPowerTotals({
+    records,
+    songs,
+    versions: [],
+    masterData: MASTER_DATA,
+    attributes: { chart_target: 'OP_TARGET' },
+    lockedSongs: [{ id: 'song-1', is_ultima: true }],
+  })
+
+  // Then: 未解禁で除外したULTIMAの不明状態を残譜面へ持ち込まない。
+  assert.equal(result.max, 87.5)
+  assert.equal(result.hasUnknownMaxOp, false)
+})
+
+test('理論値対象より低いMASTERの定数未判明も楽曲単位のOPでは未判明にする', () => {
+  // Given: MASTERは低い定数で未判明、理論値対象のULTIMAは既知。
+  const records = [createRecord({ difficulty: 'ULTIMA', overpower: 90 })]
+  const songs = [
+    createSong({
+      maxop: 90,
+      is_maxop_unknown: true,
+      op_target_difficulty: 'ULTIMA',
+      charts: {
+        MASTER: { const: 14, notes: 400, is_const_unknown: true },
+        ULTIMA: { const: 15, notes: 500, is_const_unknown: false },
+      },
+    }),
+  ]
+
+  // When
+  const result = calculateGoalOverPowerTotals({
+    records,
+    songs,
+    versions: [],
+    masterData: MASTER_DATA,
+    attributes: { chart_target: 'OP_TARGET' },
+  })
+
+  // Then: 楽曲単位の理論値はAPIの未判明フラグを引き継ぐ。
+  assert.equal(result.max, 90)
+  assert.equal(result.hasUnknownMaxOp, true)
+})
+
 test('通常未解禁曲はOVER POWER目標の現在値と理論値から除外する', () => {
   // Given
   const records = [
