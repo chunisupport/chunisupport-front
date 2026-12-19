@@ -16,7 +16,7 @@ const SongSearchInput = (props: SongSearchInputProps) => {
     <SearchTextField
       id={props.id}
       class="min-w-0 flex-1"
-      frameClass="rounded-l border-r-0"
+      frameClass="h-9.5 rounded-l border-r-0"
       label="楽曲検索"
       ariaLabel="楽曲検索"
       value={props.value}
