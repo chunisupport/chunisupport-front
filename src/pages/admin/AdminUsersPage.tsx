@@ -1,6 +1,9 @@
 import { A } from '@solidjs/router'
 import { createQuery, useQueryClient } from '@tanstack/solid-query'
-import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
+import Lock from 'lucide-solid/icons/lock'
+import LockOpen from 'lucide-solid/icons/lock-open'
+import Trash from 'lucide-solid/icons/trash'
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import {
   ADMIN_USER_LIST_PAGE_SIZE,
   deleteUserByUsername,
@@ -13,6 +16,7 @@ import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { AppSelect } from '../../components/common/AppSelect'
 import { AppSwitch } from '../../components/common/AppSwitch'
 import { showErrorToast, showSuccessToast } from '../../components/common/AppToast'
+import { AppTooltipIconButton } from '../../components/common/AppTooltipIconButton'
 import { PaginationNav } from '../../components/common/PaginationNav'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import {
@@ -25,12 +29,17 @@ import { authSession } from '../../stores/authSession'
 import type { AccountType, AdminUserListResponse } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { formatInteger } from '../../utils/numberFormat'
+import { formatOverPowerValue } from '../../utils/overPowerFormat'
 import { resolvePagedListTotalPages } from '../../utils/pagination'
+import { formatNullablePlayerRating } from '../../utils/ratingFormat'
 import { buildUserProfilePagePath } from '../../utils/userProfileRoute'
 import {
+  ADMIN_USER_DELETE_WAIT_SECONDS,
+  ADMIN_USER_DELETE_WAIT_TICK_MS,
   ADMIN_USER_LIST_COPY,
   ADMIN_USER_STATISTICS_COPY,
   formatAdminUserDeleteTargetMessage,
+  formatAdminUserDeleteWaitLabel,
   formatAdminUserFlagLabel,
 } from './AdminUsersPage.constants'
 import { AdminUserTotalCard } from './AdminUserTotalCard'
@@ -62,17 +71,12 @@ const AdminUsersPage = () => {
   const [updatingPermissionUsernames, setUpdatingPermissionUsernames] = createSignal<
     ReadonlySet<string>
   >(new Set())
-  const [permissionErrorMessages, setPermissionErrorMessages] = createSignal<
-    Record<string, string>
-  >({})
   const [updatingSuspiciousUsernames, setUpdatingSuspiciousUsernames] = createSignal<
     ReadonlySet<string>
   >(new Set())
-  const [suspiciousErrorMessages, setSuspiciousErrorMessages] = createSignal<
-    Record<string, string>
-  >({})
   const [deleteTargetUsername, setDeleteTargetUsername] = createSignal<string | null>(null)
   const [deleting, setDeleting] = createSignal(false)
+  const [deleteWaitSeconds, setDeleteWaitSeconds] = createSignal(0)
 
   const queryClient = useQueryClient()
   const usersResponse = createQuery(() => adminUsersQueryOptions(searchName(), page()))
@@ -134,6 +138,19 @@ const AdminUsersPage = () => {
   })
 
   /**
+   * 削除確認ダイアログを開くたびに、削除できるようになるまでの残り秒数を数え直す。
+   * ダイアログを閉じるとタイマーを止める。
+   */
+  createEffect(() => {
+    if (deleteTargetUsername() === null) return
+    setDeleteWaitSeconds(ADMIN_USER_DELETE_WAIT_SECONDS)
+    const timerId = window.setInterval(() => {
+      setDeleteWaitSeconds((seconds) => Math.max(0, seconds - 1))
+    }, ADMIN_USER_DELETE_WAIT_TICK_MS)
+    onCleanup(() => window.clearInterval(timerId))
+  })
+
+  /**
    * 削除確認ダイアログの開閉要求を反映する。開く操作は削除ボタンから行うため、閉じる要求のみ扱う。
    *
    * @param open - ダイアログを開く場合はtrue。
@@ -179,17 +196,13 @@ const AdminUsersPage = () => {
   ): Promise<void> => {
     if (permission === null) return
 
-    setPermissionErrorMessages((current) => ({ ...current, [username]: '' }))
     setUpdatingPermissionUsernames((current) => new Set(current).add(username))
     try {
       await updateUserPermission(username, permission)
       patchUserRow(username, { account_type: permission })
       showSuccessToast(ADMIN_USER_LIST_COPY.permissionUpdateSuccess)
     } catch (error) {
-      setPermissionErrorMessages((current) => ({
-        ...current,
-        [username]: toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.permissionUpdateError),
-      }))
+      showErrorToast(toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.permissionUpdateError))
     } finally {
       setUpdatingPermissionUsernames((current) => {
         const next = new Set(current)
@@ -207,17 +220,13 @@ const AdminUsersPage = () => {
    * @returns 保存完了時に解決されるPromise。
    */
   const handleSuspiciousChange = async (username: string, isSuspicious: boolean): Promise<void> => {
-    setSuspiciousErrorMessages((current) => ({ ...current, [username]: '' }))
     setUpdatingSuspiciousUsernames((current) => new Set(current).add(username))
     try {
       await updateUserSuspicious(username, isSuspicious)
       patchUserRow(username, { is_suspicious: isSuspicious })
       showSuccessToast(ADMIN_USER_LIST_COPY.suspiciousUpdateSuccess)
     } catch (error) {
-      setSuspiciousErrorMessages((current) => ({
-        ...current,
-        [username]: toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.suspiciousUpdateError),
-      }))
+      showErrorToast(toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.suspiciousUpdateError))
     } finally {
       setUpdatingSuspiciousUsernames((current) => {
         const next = new Set(current)
@@ -328,7 +337,7 @@ const AdminUsersPage = () => {
         }
       >
         <div class="relative overflow-x-auto rounded-lg border border-border bg-surface">
-          <table class="min-w-full text-sm">
+          <table class="min-w-full text-sm tabular-nums">
             <thead class="bg-surface-muted">
               <tr>
                 <th class="whitespace-nowrap px-3 py-2 text-left">
@@ -352,10 +361,10 @@ const AdminUsersPage = () => {
                 <th class="whitespace-nowrap px-3 py-2 text-left">
                   {ADMIN_USER_LIST_COPY.tableHeaders.overpowerValue}
                 </th>
-                <th class="whitespace-nowrap px-3 py-2 text-left">
+                <th class="whitespace-nowrap px-3 py-2 text-center">
                   {ADMIN_USER_LIST_COPY.tableHeaders.suspicious}
                 </th>
-                <th class="whitespace-nowrap px-3 py-2 text-left">
+                <th class="whitespace-nowrap px-3 py-2 text-center">
                   {ADMIN_USER_LIST_COPY.tableHeaders.private}
                 </th>
                 <th class="whitespace-nowrap px-3 py-2 text-left">
@@ -397,7 +406,7 @@ const AdminUsersPage = () => {
                             </p>
                           }
                         >
-                          <div class="w-32 space-y-1">
+                          <div class="w-32">
                             <AppSelect<AccountType>
                               options={permissions()}
                               optionValue={(permission) => permission}
@@ -417,13 +426,6 @@ const AdminUsersPage = () => {
                               }
                               triggerClass="min-w-28 py-1"
                             />
-                            <Show when={permissionErrorMessages()[user.username]}>
-                              {(errorMessage) => (
-                                <p class="text-xs text-danger" role="alert">
-                                  {errorMessage()}
-                                </p>
-                              )}
-                            </Show>
                           </div>
                         </Show>
                       </Show>
@@ -437,48 +439,53 @@ const AdminUsersPage = () => {
                     <td class="whitespace-nowrap px-3 py-2">
                       {formatNullableText(user.player_name)}
                     </td>
-                    <td class="whitespace-nowrap px-3 py-2">{user.rating ?? '-'}</td>
-                    <td class="whitespace-nowrap px-3 py-2">{user.overpower_value ?? '-'}</td>
                     <td class="whitespace-nowrap px-3 py-2">
-                      <div class="space-y-1">
-                        <AppSwitch
-                          checked={user.is_suspicious}
-                          onChange={(isSuspicious) =>
-                            void handleSuspiciousChange(user.username, isSuspicious)
-                          }
-                          disabled={updatingSuspiciousUsernames().has(user.username)}
-                          label={formatAdminUserFlagLabel(
-                            user.username,
-                            ADMIN_USER_LIST_COPY.suspiciousLabel
-                          )}
-                        />
-                        <Show when={suspiciousErrorMessages()[user.username]}>
-                          {(errorMessage) => (
-                            <p class="text-xs text-danger" role="alert">
-                              {errorMessage()}
-                            </p>
-                          )}
-                        </Show>
-                      </div>
+                      {formatNullablePlayerRating(user.rating)}
                     </td>
                     <td class="whitespace-nowrap px-3 py-2">
+                      {user.overpower_value === null
+                        ? '-'
+                        : formatOverPowerValue(user.overpower_value)}
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-2 text-center">
                       <AppSwitch
-                        checked={user.is_private}
-                        disabled
+                        checked={user.is_suspicious}
+                        onChange={(isSuspicious) =>
+                          void handleSuspiciousChange(user.username, isSuspicious)
+                        }
+                        disabled={updatingSuspiciousUsernames().has(user.username)}
                         label={formatAdminUserFlagLabel(
                           user.username,
-                          ADMIN_USER_LIST_COPY.privateLabel
+                          ADMIN_USER_LIST_COPY.suspiciousLabel
                         )}
                       />
                     </td>
+                    <td class="whitespace-nowrap px-3 py-2 text-center">
+                      <Show
+                        when={user.is_private}
+                        fallback={
+                          <LockOpen
+                            class="mx-auto h-5 w-5 text-text-muted"
+                            role="img"
+                            aria-label={ADMIN_USER_LIST_COPY.publicStatus}
+                          />
+                        }
+                      >
+                        <Lock
+                          class="mx-auto h-5 w-5 text-action-primary"
+                          role="img"
+                          aria-label={ADMIN_USER_LIST_COPY.privateStatus}
+                        />
+                      </Show>
+                    </td>
                     <td class="whitespace-nowrap px-3 py-2">
-                      <AppButton
-                        variant="danger"
-                        size="xs"
+                      <AppTooltipIconButton
+                        tone="danger"
+                        label={ADMIN_USER_LIST_COPY.deleteButton}
                         onClick={() => setDeleteTargetUsername(user.username)}
                       >
-                        {ADMIN_USER_LIST_COPY.deleteButton}
-                      </AppButton>
+                        <Trash class="h-4 w-4" aria-hidden="true" />
+                      </AppTooltipIconButton>
                     </td>
                   </tr>
                 )}
@@ -501,10 +508,16 @@ const AdminUsersPage = () => {
         description={formatAdminUserDeleteTargetMessage(deleteTargetUsername() ?? '')}
         cancelLabel={ADMIN_USER_LIST_COPY.deleteDialogCancel}
         confirmLabel={
-          deleting() ? ADMIN_USER_LIST_COPY.deleting : ADMIN_USER_LIST_COPY.deleteDialogSubmit
+          deleting()
+            ? ADMIN_USER_LIST_COPY.deleting
+            : deleteWaitSeconds() > 0
+              ? formatAdminUserDeleteWaitLabel(deleteWaitSeconds())
+              : ADMIN_USER_LIST_COPY.deleteDialogSubmit
         }
         confirmVariant="danger"
         pending={deleting()}
+        confirmDisabled={deleteWaitSeconds() > 0}
+        class="font-sans"
         onConfirm={() => void handleDelete()}
       />
     </div>
