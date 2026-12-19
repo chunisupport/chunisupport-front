@@ -30,11 +30,11 @@ import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
 import {
   buildOverPowerChartEntries,
-  selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
 } from '../../usecases/overpower/aggregation'
 import {
   buildNameFolderSummaries,
-  buildOverPowerSummaryFromEntries,
+  buildOverPowerSummaryFromSongEntries,
 } from '../../usecases/overpower/overpowerSummary'
 import type { OverPowerSummaryRow } from '../../usecases/overpower/types'
 import {
@@ -343,7 +343,7 @@ const LockedSongDiscoveryPage: Component = () => {
     return buildOverPowerChartEntries(songs, currentRecord, versionItems)
   })
   /** 筐体表示と照合する、曲ごとの現在のOP対象譜面エントリ。 */
-  const opTargetEntries = createMemo(() => selectOverPowerChartEntries(chartEntries(), 'OP_TARGET'))
+  const opTargetEntries = createMemo(() => selectOverPowerSongEntries(chartEntries()))
   const summary = createMemo(() => {
     const songs = songsResponse()?.songs
     const currentRecord = record.data?.standard
@@ -354,12 +354,11 @@ const LockedSongDiscoveryPage: Component = () => {
       return undefined
     }
     return {
-      // レベル別だけは未プレイを含む全譜面で集計する
-      ...buildOverPowerSummaryFromEntries(
+      ...buildOverPowerSummaryFromSongEntries(
         opTargetEntries(),
+        chartEntries(),
         versionItems,
-        genreItems,
-        chartEntries()
+        genreItems
       ),
       nameFolders: buildNameFolderSummaries(opTargetEntries(), nameFolderItems),
     }

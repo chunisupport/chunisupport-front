@@ -43,10 +43,10 @@ test('プラス付きレベル行を対応する譜面定数範囲へ変換す�
   assert.deepEqual(result.difficulties, ['MASTER', 'ULTIMA'])
 })
 
-test('OP対象の全体行では全難易度から現在のOP対象だけを選ぶ', () => {
+test('OP対象の全体行では全難易度から集計対象を選ぶ', () => {
   // Given
   const params = {
-    defaultFilter: DEFAULT_FILTER,
+    defaultFilter: { ...DEFAULT_FILTER, genres: ['POPS & ANIME'] },
     dimension: 'all' as const,
     rowLabel: 'ALL',
     aggregationTarget: 'OP_TARGET' as const,
@@ -59,8 +59,9 @@ test('OP対象の全体行では全難易度から現在のOP対象だけを選�
   // Then
   assert.deepEqual(result.difficulties, PLAYER_DATA_DIFFICULTIES)
   assert.equal(result.opTargetOnly, true)
-  assert.equal(result.opTargetType, 'current')
+  assert.equal(result.opTargetType, 'aggregated')
   assert.equal(result.excludeLockedSongs, true)
+  assert.deepEqual(result.genres, [])
 })
 
 test('バージョン行と全難易度を通常レコードフィルターへ変換する', () => {

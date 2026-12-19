@@ -3,6 +3,11 @@ import { createMemo } from 'solid-js'
 import type { PlayerRecordDTO, SongDTO, VersionDTO } from '../../../../types/api'
 import type { FilterState, RecordSortCondition } from '../../../../types/recordFilter'
 import {
+  buildOverPowerChartEntries,
+  selectOverPowerSongEntries,
+} from '../../../../usecases/overpower/aggregation'
+import { toLockedSongRequests } from '../../../../usecases/overpower/lockedSongsBatch'
+import {
   normalizeVersionFilterSelection,
   resolveReleasedVersionFilterSelection,
 } from '../../../../utils/filterSelection'
@@ -65,6 +70,33 @@ export function useUserRecordPageModel(params: UserRecordPageModelParams): UserR
     getReleasedVersionShortNames(params.versions()?.versions ?? [])
   )
 
+  const usesAggregatedTarget = createMemo(
+    () => params.filters().opTargetOnly && params.filters().opTargetType === 'aggregated'
+  )
+  const excludesLockedSongs = createMemo(() => params.filters().excludeLockedSongs)
+
+  /** OVER POWER画面の楽曲単位集計で採用された譜面キーを再計算する。 */
+  const aggregationTargetKeys = createMemo<ReadonlySet<string>>(() => {
+    if (!usesAggregatedTarget()) return new Set()
+    const songs = params.songs()
+    const versions = params.versions()
+    if (!songs || !versions) return new Set()
+    const lockedSongs = excludesLockedSongs()
+      ? toLockedSongRequests([...params.lockedSongKeys()])
+      : []
+    const entries = buildOverPowerChartEntries(
+      songs.songs,
+      params.sourceRecords(),
+      versions.versions,
+      lockedSongs
+    )
+    return new Set(
+      selectOverPowerSongEntries(entries).map(
+        (entry) => `${entry.currentChart.song.id}:${entry.currentChart.difficulty}`
+      )
+    )
+  })
+
   /** フィルター適用後のレコード */
   const filteredRecords = createMemo(() => {
     const records = recordsWithSongMeta()
@@ -81,6 +113,7 @@ export function useUserRecordPageModel(params: UserRecordPageModelParams): UserR
     const favoriteSongIds = params.favoriteSongIds()
     const lockedSongKeys = params.lockedSongKeys()
     const targetDifficultyBySongId = theoreticalTargetDifficultyBySongId()
+    const currentAggregationTargetKeys = aggregationTargetKeys()
     return records.filter((record) =>
       isRecordMatchedWithTitleMatcher(
         record,
@@ -88,7 +121,8 @@ export function useUserRecordPageModel(params: UserRecordPageModelParams): UserR
         matchTitle,
         favoriteSongIds,
         targetDifficultyBySongId,
-        lockedSongKeys
+        lockedSongKeys,
+        currentAggregationTargetKeys
       )
     )
   })

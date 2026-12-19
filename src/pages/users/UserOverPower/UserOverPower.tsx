@@ -30,10 +30,14 @@ import type {
 import {
   buildOverPowerChartEntries,
   selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
 } from '../../../usecases/overpower/aggregation'
 import { OVER_POWER_THEORETICAL_TARGET } from '../../../usecases/overpower/constants'
 import { buildLockedSongsBatchPayload } from '../../../usecases/overpower/lockedSongsBatch'
-import { buildOverPowerSummaryFromEntries } from '../../../usecases/overpower/overpowerSummary'
+import {
+  buildOverPowerSummaryFromChartEntries,
+  buildOverPowerSummaryFromSongEntries,
+} from '../../../usecases/overpower/overpowerSummary'
 import { buildOverPowerRecordFilter } from '../../../usecases/overpower/recordNavigation'
 import type {
   OverPowerAggregationTarget,
@@ -150,16 +154,30 @@ const UserOverPower: Component<Props> = (props) => {
     )
   })
 
-  const filteredChartEntries = createMemo(() =>
-    selectOverPowerChartEntries(allChartEntries(), aggregationTarget())
+  const filteredSongEntries = createMemo(() =>
+    aggregationTarget() === 'OP_TARGET' ? selectOverPowerSongEntries(allChartEntries()) : null
   )
+  const filteredChartEntries = createMemo(() => {
+    const target = aggregationTarget()
+    return target === 'OP_TARGET'
+      ? (filteredSongEntries() ?? []).map((entry) => entry.currentChart)
+      : selectOverPowerChartEntries(allChartEntries(), target)
+  })
 
   const summary = createMemo(() => {
     const songs = allSongs()
     const genreItems = genres()
     const versions = versionData()
     if (!songs || !genreItems || !versions || !lockedSongs.data) return undefined
-    return buildOverPowerSummaryFromEntries(filteredChartEntries(), versions.versions, genreItems)
+    const songEntries = filteredSongEntries()
+    return songEntries
+      ? buildOverPowerSummaryFromSongEntries(
+          songEntries,
+          filteredChartEntries(),
+          versions.versions,
+          genreItems
+        )
+      : buildOverPowerSummaryFromChartEntries(filteredChartEntries(), versions.versions, genreItems)
   })
 
   const highLevelRows = createMemo(() => summary()?.levels.filter((row) => !row.isLowLevel) ?? [])

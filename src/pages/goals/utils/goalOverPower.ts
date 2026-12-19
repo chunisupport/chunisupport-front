@@ -8,9 +8,13 @@ import type {
 } from '../../../types/api'
 import {
   buildOverPowerChartEntries,
-  selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
 } from '../../../usecases/overpower/aggregation'
-import type { OverPowerChartEntry, OverPowerLockedSong } from '../../../usecases/overpower/types'
+import type {
+  OverPowerChartEntry,
+  OverPowerLockedSong,
+  OverPowerSongEntry,
+} from '../../../usecases/overpower/types'
 import {
   isGoalNameFolderMatched,
   normalizeGoalAttributeIds,
@@ -109,20 +113,20 @@ const isSongMatchedByGoalAttributes = (
 }
 
 /**
- * 目標条件に一致するOVER POWER譜面エントリを抽出する。
+ * 目標条件に一致する楽曲単位または譜面単位のOVER POWERエントリを抽出する。
  *
  * @param entries - 未解禁設定を反映済みの全譜面エントリ。
  * @param attributes - 目標の対象条件。
  * @param masterData - 難易度・ジャンルなどのマスタデータ。
  * @param versions - バージョン一覧。
- * @returns 目標条件に一致した譜面エントリ。
+ * @returns 目標条件に一致した集計エントリ。
  */
-const selectGoalOverPowerChartEntries = (
+const selectGoalOverPowerEntries = (
   entries: OverPowerChartEntry[],
   attributes: GoalAttributes,
   masterData: MasterDataDTO,
   versions: VersionDTO[]
-): OverPowerChartEntry[] => {
+): OverPowerChartEntry[] | OverPowerSongEntry[] => {
   const diffIds = normalizeGoalAttributeIds(attributes.diff)
   const genreIds = normalizeGoalAttributeIds(attributes.genre)
   const versionIds = normalizeGoalAttributeIds(attributes.ver)
@@ -186,7 +190,7 @@ const selectGoalOverPowerChartEntries = (
       matchedEntries.push(...songEntries)
     }
 
-    return selectOverPowerChartEntries(matchedEntries, 'OP_TARGET')
+    return selectOverPowerSongEntries(matchedEntries)
   }
 
   return entries.filter((entry) => {
@@ -215,7 +219,7 @@ export const calculateGoalOverPowerTotals = (
   const entries =
     input.entries ??
     buildOverPowerChartEntries(input.songs, input.records, input.versions, input.lockedSongs ?? [])
-  const selected = selectGoalOverPowerChartEntries(
+  const selected = selectGoalOverPowerEntries(
     entries,
     input.attributes,
     input.masterData,
@@ -226,10 +230,14 @@ export const calculateGoalOverPowerTotals = (
   let max = 0
   let hasUnknownMaxOp = false
   for (const entry of selected) {
-    current += entry.record?.overpower ?? 0
-    max += entry.maxOverPower
-    if (entry.song.is_maxop_unknown) {
-      hasUnknownMaxOp = true
+    if ('currentChart' in entry) {
+      current += entry.currentChart.record?.overpower ?? 0
+      max += entry.maxSongOverPower
+      hasUnknownMaxOp ||= entry.isMaxSongOverPowerUnknown
+    } else {
+      current += entry.record?.overpower ?? 0
+      max += entry.maxChartOverPower
+      hasUnknownMaxOp ||= entry.isMaxChartOverPowerUnknown
     }
   }
 

@@ -45,12 +45,13 @@ const OP_TARGET_ONLY_CHECKBOX_ID = 'filter-op-target-only'
 const OP_TARGET_TYPE_SELECT_LABEL = 'OP対象の種別'
 
 /** OP対象種別Selectの選択肢 */
-const OP_TARGET_TYPE_OPTIONS: OpTargetType[] = ['current', 'theoretical']
+const OP_TARGET_TYPE_OPTIONS: OpTargetType[] = ['current', 'theoretical', 'aggregated']
 
 /** OP対象種別の表示ラベル */
 const OP_TARGET_TYPE_LABELS: Readonly<Record<OpTargetType, string>> = {
   current: '現在のOP対象',
   theoretical: 'OP理論値対象',
+  aggregated: 'OP集計対象',
 }
 
 /** OP対象種別Selectの後ろに表示する文言 */

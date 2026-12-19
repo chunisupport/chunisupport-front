@@ -59,13 +59,15 @@ export function createRecordTitleMatcher(
  * @param filters - 適用する通常レコードフィルター。
  * @param theoreticalTargetDifficultyBySongId - 曲IDごとの理論値OVER POWER対象難易度。
  * @param lockedSongKeys - 未解禁設定に登録された曲・譜面のキー。
+ * @param aggregationTargetKeys - 楽曲単位の集計で選択した譜面キー。
  * @returns レコードが全条件に一致する場合はtrue。
  */
 export function isRecordMatched(
   record: PlayerRecordWithSongMeta,
   filters: FilterState,
   theoreticalTargetDifficultyBySongId: ReadonlyMap<string, PlayerDataDifficulty> = new Map(),
-  lockedSongKeys: ReadonlySet<string> = new Set()
+  lockedSongKeys: ReadonlySet<string> = new Set(),
+  aggregationTargetKeys: ReadonlySet<string> = new Set()
 ): boolean {
   const matchTitle = createRecordTitleMatcher(filters.title)
   return isRecordMatchedWithTitleMatcher(
@@ -74,7 +76,8 @@ export function isRecordMatched(
     matchTitle,
     new Set(),
     theoreticalTargetDifficultyBySongId,
-    lockedSongKeys
+    lockedSongKeys,
+    aggregationTargetKeys
   )
 }
 
@@ -87,6 +90,7 @@ export function isRecordMatched(
  * @param favoriteSongIds - お気に入りに登録されている楽曲ID。
  * @param theoreticalTargetDifficultyBySongId - 曲IDごとの理論値OVER POWER対象難易度。
  * @param lockedSongKeys - 未解禁設定に登録された曲・譜面のキー。
+ * @param aggregationTargetKeys - 楽曲単位の集計で選択した譜面キー。
  * @returns レコードが全条件に一致する場合はtrue。
  */
 export function isRecordMatchedWithTitleMatcher(
@@ -95,7 +99,8 @@ export function isRecordMatchedWithTitleMatcher(
   matchTitle: RecordTitleMatcher,
   favoriteSongIds: ReadonlySet<string> = new Set(),
   theoreticalTargetDifficultyBySongId: ReadonlyMap<string, PlayerDataDifficulty> = new Map(),
-  lockedSongKeys: ReadonlySet<string> = new Set()
+  lockedSongKeys: ReadonlySet<string> = new Set(),
+  aggregationTargetKeys: ReadonlySet<string> = new Set()
 ): boolean {
   // 未プレイ除外
   if (filters.excludeNoPlay && !record.is_played) {
@@ -120,6 +125,12 @@ export function isRecordMatchedWithTitleMatcher(
   // OVER POWER対象
   if (filters.opTargetOnly) {
     if (filters.opTargetType === 'current' && !record.is_op_target) return false
+    if (
+      filters.opTargetType === 'aggregated' &&
+      !aggregationTargetKeys.has(`${record.id}:${record.difficulty}`)
+    ) {
+      return false
+    }
     if (
       filters.opTargetType === 'theoretical' &&
       !isTheoreticalOverPowerTargetDifficulty(

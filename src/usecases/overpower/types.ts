@@ -43,8 +43,19 @@ export type OverPowerChartEntry = {
   song: SongDTO
   difficulty: OverPowerDifficulty
   chartConst: number
-  maxOverPower: number
+  maxChartOverPower: number
+  isMaxChartOverPowerUnknown: boolean
   level: ChartLevelLabel
   versionName: string | null
   record: PlayerRecordDTO | null
 }
+
+/** 選択された現在OP対象譜面と、利用可能な楽曲全体の理論値。 */
+export type OverPowerSongEntry = {
+  currentChart: OverPowerChartEntry
+  maxSongOverPower: number
+  isMaxSongOverPowerUnknown: boolean
+}
+
+/** 譜面自身の理論値で集計できる対象。 */
+export type OverPowerChartAggregationTarget = Exclude<OverPowerAggregationTarget, 'OP_TARGET'>

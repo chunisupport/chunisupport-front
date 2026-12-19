@@ -8,16 +8,34 @@ import type {
 import { type ChartLevelLabel, getChartLevelSortKey, isLowChartLevel } from '../../utils/chartLevel'
 import { compareMasterItemNames, createMasterItemOrderMap } from '../../utils/masterData'
 import { getShortVersionName } from '../../utils/versionConverter'
-import { buildOverPowerChartEntries, selectOverPowerChartEntries } from './aggregation'
+import {
+  buildOverPowerChartEntries,
+  selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
+} from './aggregation'
 import { OVER_POWER_UNKNOWN_LABEL } from './constants'
 import type {
   OverPowerAggregationTarget,
   OverPowerChartEntry,
   OverPowerLevelSummaryRow,
   OverPowerLockedSong,
+  OverPowerSongEntry,
   OverPowerSummary,
   OverPowerSummaryRow,
 } from './types'
+
+type OverPowerSummaryEntry = OverPowerChartEntry | OverPowerSongEntry
+type OverPowerSummaryEntries = OverPowerChartEntry[] | OverPowerSongEntry[]
+
+/**
+ * 楽曲・ジャンルなどの集計軸に必要な共通の値を取得する。
+ * @param entry - 譜面単位または楽曲単位のエントリ。
+ * @returns 集計に使用するデータと単位に応じた最大OP。
+ */
+const getSummaryValues = (entry: OverPowerSummaryEntry) =>
+  'currentChart' in entry
+    ? { chart: entry.currentChart, max: entry.maxSongOverPower }
+    : { chart: entry, max: entry.maxChartOverPower }
 
 type MutableSummary = {
   current: number
@@ -55,31 +73,32 @@ const addToGroup = (
   groups.set(key, summary)
 }
 
-const buildAllSummary = (entries: OverPowerChartEntry[]): OverPowerSummaryRow => {
-  const summary = entries.reduce(
-    (acc, entry) => ({
-      current: acc.current + (entry.record?.overpower ?? 0),
-      max: acc.max + entry.maxOverPower,
+const buildAllSummary = (entries: OverPowerSummaryEntries): OverPowerSummaryRow => {
+  const summary = entries.reduce((acc, entry) => {
+    const { chart, max } = getSummaryValues(entry)
+    return {
+      current: acc.current + (chart.record?.overpower ?? 0),
+      max: acc.max + max,
       count: acc.count + 1,
-    }),
-    emptyMutableSummary()
-  )
+    }
+  }, emptyMutableSummary())
 
   return toSummaryRow('all', 'ALL', summary)
 }
 
 const buildGenreSummaries = (
-  entries: OverPowerChartEntry[],
+  entries: OverPowerSummaryEntries,
   genres?: MasterItemDTO[]
 ): OverPowerSummaryRow[] => {
   const groups = new Map<string, MutableSummary>()
   const genreOrderMap = createMasterItemOrderMap(genres)
   for (const entry of entries) {
+    const { chart, max } = getSummaryValues(entry)
     addToGroup(
       groups,
-      entry.song.genre || OVER_POWER_UNKNOWN_LABEL,
-      entry.record?.overpower ?? 0,
-      entry.maxOverPower
+      chart.song.genre || OVER_POWER_UNKNOWN_LABEL,
+      chart.record?.overpower ?? 0,
+      max
     )
   }
 
@@ -98,7 +117,7 @@ const buildGenreSummaries = (
 export const buildLevelSummaries = (entries: OverPowerChartEntry[]): OverPowerLevelSummaryRow[] => {
   const groups = new Map<ChartLevelLabel, MutableSummary>()
   for (const entry of entries) {
-    addToGroup(groups, entry.level, entry.record?.overpower ?? 0, entry.maxOverPower)
+    addToGroup(groups, entry.level, entry.record?.overpower ?? 0, entry.maxChartOverPower)
   }
 
   return [...groups.entries()]
@@ -112,7 +131,7 @@ export const buildLevelSummaries = (entries: OverPowerChartEntry[]): OverPowerLe
 }
 
 const buildVersionSummaries = (
-  entries: OverPowerChartEntry[],
+  entries: OverPowerSummaryEntries,
   versions: VersionSummaryDTO[]
 ): OverPowerSummaryRow[] => {
   const groups = new Map<string, MutableSummary>()
@@ -122,11 +141,12 @@ const buildVersionSummaries = (
       .map((version, index) => [getShortVersionName(version.name), index])
   )
   for (const entry of entries) {
+    const { chart, max } = getSummaryValues(entry)
     addToGroup(
       groups,
-      entry.versionName || OVER_POWER_UNKNOWN_LABEL,
-      entry.record?.overpower ?? 0,
-      entry.maxOverPower
+      chart.versionName || OVER_POWER_UNKNOWN_LABEL,
+      chart.record?.overpower ?? 0,
+      max
     )
   }
 
@@ -150,17 +170,13 @@ const buildVersionSummaries = (
  * マスタにないコードはコードをラベルにして末尾へ並べる。
  */
 export const buildNameFolderSummaries = (
-  entries: OverPowerChartEntry[],
+  entries: OverPowerSummaryEntries,
   nameFolders: readonly NameFolderDTO[]
 ): OverPowerSummaryRow[] => {
   const groups = new Map<string, MutableSummary>()
   for (const entry of entries) {
-    addToGroup(
-      groups,
-      entry.song.name_folder_code,
-      entry.record?.overpower ?? 0,
-      entry.maxOverPower
-    )
+    const { chart, max } = getSummaryValues(entry)
+    addToGroup(groups, chart.song.name_folder_code, chart.record?.overpower ?? 0, max)
   }
   const folderByCode = new Map(nameFolders.map((folder) => [folder.code, folder]))
 
@@ -194,7 +210,16 @@ export const buildOverPowerSummary = (
   target: OverPowerAggregationTarget = 'OP_TARGET'
 ): OverPowerSummary => {
   const allChartEntries = buildOverPowerChartEntries(songs, records, versions, lockedSongs)
-  return buildOverPowerSummaryFromEntries(
+  if (target === 'OP_TARGET') {
+    const songEntries = selectOverPowerSongEntries(allChartEntries)
+    return buildOverPowerSummaryFromSongEntries(
+      songEntries,
+      songEntries.map((entry) => entry.currentChart),
+      versions,
+      genres
+    )
+  }
+  return buildOverPowerSummaryFromChartEntries(
     selectOverPowerChartEntries(allChartEntries, target),
     versions,
     genres
@@ -208,17 +233,36 @@ export const buildOverPowerSummary = (
  * @param chartEntries - 集計対象を選択済みの譜面エントリ。
  * @param versions - バージョン一覧。
  * @param genres - ジャンルの表示順に使うマスタ。
- * @param levelEntries - レベル別集計に使う譜面エントリ。未指定なら chartEntries。
  * @returns 全体・ジャンル・レベル・バージョン別の集計結果。
  */
-export const buildOverPowerSummaryFromEntries = (
+export const buildOverPowerSummaryFromChartEntries = (
   chartEntries: OverPowerChartEntry[],
   versions: VersionSummaryDTO[],
-  genres?: MasterItemDTO[],
-  levelEntries: OverPowerChartEntry[] = chartEntries
+  genres?: MasterItemDTO[]
 ): OverPowerSummary => ({
   all: buildAllSummary(chartEntries),
   genres: buildGenreSummaries(chartEntries, genres),
-  levels: buildLevelSummaries(levelEntries),
+  levels: buildLevelSummaries(chartEntries),
   versions: buildVersionSummaries(chartEntries, versions),
+})
+
+/**
+ * 楽曲単位の集計と、明示的に指定した譜面単位のレベル別集計を構築する。
+ *
+ * @param songEntries - 楽曲単位のOP集計エントリ。
+ * @param levelEntries - レベル別集計の対象譜面。
+ * @param versions - バージョン一覧。
+ * @param genres - ジャンルの表示順に使うマスタ。
+ * @returns 全体・ジャンル・レベル・バージョン別の集計結果。
+ */
+export const buildOverPowerSummaryFromSongEntries = (
+  songEntries: OverPowerSongEntry[],
+  levelEntries: OverPowerChartEntry[],
+  versions: VersionSummaryDTO[],
+  genres?: MasterItemDTO[]
+): OverPowerSummary => ({
+  all: buildAllSummary(songEntries),
+  genres: buildGenreSummaries(songEntries, genres),
+  levels: buildLevelSummaries(levelEntries),
+  versions: buildVersionSummaries(songEntries, versions),
 })

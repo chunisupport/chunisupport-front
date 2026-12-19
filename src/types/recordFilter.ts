@@ -55,7 +55,7 @@ export type RecordColumnId =
 export type RecordSortCondition = SortCondition<RecordSortKey>
 
 /** OP対象譜面フィルターで選択できる対象種別 */
-export type OpTargetType = 'current' | 'theoretical'
+export type OpTargetType = 'current' | 'theoretical' | 'aggregated'
 
 /** フィルターの型定義 */
 export interface FilterState {
