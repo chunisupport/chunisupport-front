@@ -25,7 +25,8 @@ export const ADMIN_USER_LIST_COPY = {
   suspiciousLabel: '不審アカウントフラグ',
   suspiciousUpdateError: '不審アカウントフラグの変更に失敗しました。',
   suspiciousUpdateSuccess: '不審アカウントフラグを変更しました。',
-  privateLabel: '非公開フラグ',
+  privateStatus: '非公開',
+  publicStatus: '公開',
   deleteButton: '削除',
   deleteDialogTitle: 'ユーザーを物理削除しますか？',
   deleteDialogCancel: 'キャンセル',
@@ -34,18 +35,33 @@ export const ADMIN_USER_LIST_COPY = {
   deleteError: '削除に失敗しました。',
   deleteSuccess: 'ユーザーを削除しました。',
   tableHeaders: {
-    username: 'username',
-    accountType: 'account_type',
-    createdAt: 'created_at',
-    updatedAt: 'updated_at',
-    playerName: 'player_name',
-    rating: 'rating',
-    overpowerValue: 'overpower_value',
-    suspicious: 'is_suspicious',
-    private: 'is_private',
+    username: 'ユーザーネーム',
+    accountType: 'アカウント種別',
+    createdAt: '作成日時',
+    updatedAt: '更新日時',
+    playerName: 'プレイヤー名',
+    rating: 'レーティング',
+    overpowerValue: 'OVER POWER',
+    suspicious: '不審フラグ',
+    private: '非公開',
     actions: '操作',
   },
 } as const
+
+/** ユーザー削除の確認ダイアログを開いてから削除できるようになるまでの秒数 */
+export const ADMIN_USER_DELETE_WAIT_SECONDS = 10
+
+/** 削除までの残り秒数を減らす間隔（ミリ秒） */
+export const ADMIN_USER_DELETE_WAIT_TICK_MS = 1000
+
+/**
+ * 削除できるようになるまでの残り秒数を添えた確定ボタンの文言を作成する。
+ *
+ * @param seconds - 削除できるようになるまでの残り秒数。
+ * @returns 残り秒数付きの確定ボタンの文言。
+ */
+export const formatAdminUserDeleteWaitLabel = (seconds: number): string =>
+  `${ADMIN_USER_LIST_COPY.deleteDialogSubmit}（${seconds}）`
 
 /**
  * ユーザー物理削除の確認ダイアログに表示する対象と影響の説明を作成する。
