@@ -42,7 +42,6 @@ import { ChunirecDateCorrectionSettingsSection } from './ChunirecDateCorrectionS
 import { createAccountDeletion } from './createAccountDeletion'
 import { createPlayerDataDeletion } from './createPlayerDataDeletion'
 import { createPrivacySetting } from './createPrivacySetting'
-import { DataTransferSettingsSection } from './DataTransferSettingsSection'
 import { GoogleAccountChangeForm } from './GoogleAccountChangeForm'
 import { LoginMethodSettingsSection } from './LoginMethodSettingsSection'
 import { PLAYER_DATA_DELETE_COPY } from './PlayerDataSettings.constants'
@@ -269,12 +268,6 @@ const Settings = () => {
                         hasUserData={Boolean(loadedSummary().profile.player)}
                         onApplied={refreshAfterPlayerDataChange}
                       />
-                      <Show when={authSession.user?.account_type === 'ADMIN'}>
-                        <DataTransferSettingsSection
-                          hasUserData={Boolean(loadedSummary().profile.player)}
-                          onImported={refreshAfterPlayerDataChange}
-                        />
-                      </Show>
                     </div>
                   </Show>
 
