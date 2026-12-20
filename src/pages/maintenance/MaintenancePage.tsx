@@ -1,5 +1,6 @@
 import Wrench from 'lucide-solid/icons/wrench'
 import { createMemo, onMount, Show } from 'solid-js'
+import ApiIndependentToolLinks from '../../components/availability/ApiIndependentToolLinks'
 import { X_TIMELINE_HEADING, XTimeline } from '../../components/XTimeline'
 import { MAINTENANCE_PAGE_COPY } from '../../constants/maintenance'
 import { MAINTENANCE_PAGE_TITLE } from '../../constants/pageTitles'
@@ -8,7 +9,7 @@ import { availability } from '../../stores/availability'
 import { formatJstDateTime } from '../../utils/jstDateTime'
 
 /**
- * 一般利用者へメンテナンス状態と運営コメントを表示する。
+ * 一般利用者へメンテナンス状態と運営コメント、メンテナンス中も利用できるツールを表示する。
  *
  * @returns メンテナンス専用画面。
  */
@@ -59,6 +60,8 @@ const MaintenancePage = () => {
             )}
           </Show>
         </section>
+
+        <ApiIndependentToolLinks />
 
         <section class="min-w-0 rounded-xl border border-border bg-surface p-6 shadow-sm sm:p-8">
           <h2 class="mb-3 text-xl font-semibold">{X_TIMELINE_HEADING}</h2>

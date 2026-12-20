@@ -1,5 +1,6 @@
 import WifiOff from 'lucide-solid/icons/wifi-off'
 import { onMount } from 'solid-js'
+import ApiIndependentToolLinks from '../../components/availability/ApiIndependentToolLinks'
 import { AppButton } from '../../components/common/AppButton'
 import {
   API_UNAVAILABLE_MESSAGE,
@@ -16,7 +17,7 @@ type ApiUnavailablePageProps = {
 }
 
 /**
- * APIへ接続できない場合にメンテナンスとは区別した再試行画面を表示する。
+ * APIへ接続できない場合にメンテナンスとは区別した再試行画面と、接続不能時も利用できるツールを表示する。
  *
  * @param props - 再試行の状態、読み上げ文言、再試行処理。
  * @returns API接続不能専用画面。
@@ -33,7 +34,7 @@ const ApiUnavailablePage = (props: ApiUnavailablePageProps) => {
     <main
       ref={mainElement}
       tabIndex={-1}
-      class="flex min-h-dvh w-full items-center justify-center bg-bg px-4 py-10 text-text focus:outline-none"
+      class="flex min-h-dvh w-full flex-col items-center justify-center gap-6 bg-bg px-4 py-10 text-text focus:outline-none"
     >
       <section class="w-full max-w-lg rounded-xl border border-border bg-surface p-6 text-center shadow-sm sm:p-8">
         <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-danger-bg text-danger">
@@ -57,6 +58,10 @@ const ApiUnavailablePage = (props: ApiUnavailablePageProps) => {
           {props.announcement}
         </p>
       </section>
+
+      <div class="w-full max-w-lg">
+        <ApiIndependentToolLinks />
+      </div>
     </main>
   )
 }

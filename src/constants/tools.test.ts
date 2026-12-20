@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  CHART_CONSTANT_CALCULATOR_PATH,
   CHART_STATS_PATH,
   FRIEND_VS_PATH,
   LOCKED_SONG_DISCOVERY_PATH,
@@ -13,7 +14,9 @@ import {
 } from './routes'
 import { STAFF_ROLES } from './staffRoles'
 import {
+  API_INDEPENDENT_TOOL_LINKS,
   getToolLink,
+  isApiIndependentToolPath,
   isPublicToolLink,
   isToolLinkListed,
   TOOL_CATEGORIES,
@@ -185,4 +188,21 @@ test('getToolLink は未知のパスでエラーをスローすること', () =>
 
   // When & Then
   assert.throws(() => getToolLink(unknownPath), new Error(`Unknown tool link: ${unknownPath}`))
+})
+
+test('メンテナンス中・API接続不能時に利用できるツールは譜面定数計算機だけであること', () => {
+  // Given / When
+  const hrefs = API_INDEPENDENT_TOOL_LINKS.map((tool) => tool.href)
+
+  // Then
+  assert.deepEqual(hrefs, [CHART_CONSTANT_CALCULATOR_PATH])
+  assert.equal(isApiIndependentToolPath(CHART_CONSTANT_CALCULATOR_PATH), true)
+  assert.equal(isApiIndependentToolPath(RANDOM_SONG_SELECTOR_PATH), false)
+})
+
+test('メンテナンス中・API接続不能時に利用できるツールはすべて公開ツールであること', () => {
+  // Given / When / Then
+  for (const tool of API_INDEPENDENT_TOOL_LINKS) {
+    assert.equal(isPublicToolLink(tool), true)
+  }
 })

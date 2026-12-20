@@ -69,6 +69,7 @@ export const RESTRICTED_TOOL_LOCK_LABEL = 'スタッフ限定'
  * @property description - ツールカードに表示する概要。
  * @property disabled - ツールカードを無効状態として表示し、リンク遷移を止めるかどうか。
  * @property allowedRoles - 利用できるアカウント種別。指定時は一覧から隠し、ルートでも同じ権限を要求する。
+ * @property availableWithoutApi - APIを一切呼ばずに動作し、メンテナンス中・API接続不能時も利用できるかどうか。
  */
 export type ToolLink = {
   title: string
@@ -78,6 +79,7 @@ export type ToolLink = {
   description: string
   disabled?: boolean
   allowedRoles?: AccountType[]
+  availableWithoutApi?: boolean
 }
 
 /**
@@ -157,6 +159,7 @@ export const TOOL_LINKS: ToolLink[] = [
     category: 'calculator',
     icon: 'calculator',
     description: 'OVER POWER変動から譜面定数を逆算します。',
+    availableWithoutApi: true,
   },
   {
     title: 'ボーダー計算機',
@@ -238,3 +241,20 @@ export const TOOL_LINKS: ToolLink[] = [
       'SPIRIT・TRIBUTE・LEGEND・FOREVERの制覇状況と、バージョンごとの残り譜面を確認できます。',
   },
 ]
+
+/**
+ * メンテナンス中・API接続不能時も利用できるツール。
+ * 権限やプレイヤーデータの確認にもAPIが必要なため、公開ツールに限る。
+ */
+export const API_INDEPENDENT_TOOL_LINKS: ToolLink[] = TOOL_LINKS.filter(
+  (tool) => tool.availableWithoutApi === true && isPublicToolLink(tool)
+)
+
+/**
+ * メンテナンス中・API接続不能時も利用できるツールのパスか判定する。
+ *
+ * @param pathname - `normalizeRoutePathname` で正規化済みのパス。
+ * @returns APIに依存しないツールのパスなら true。
+ */
+export const isApiIndependentToolPath = (pathname: string): boolean =>
+  API_INDEPENDENT_TOOL_LINKS.some((tool) => tool.href === pathname)
