@@ -19,6 +19,12 @@ export const VERSION_CONQUEST_COPY = {
   unplayedScore: '-',
 } as const
 
+/** バージョン制覇の称号では初代を ORIGIN と呼ぶため、この画面だけ表示名を置き換える */
+export const VERSION_CONQUEST_VERSION_DISPLAY_NAMES: Readonly<Record<string, string>> = {
+  CHUNITHM: 'ORIGIN',
+  'CHUNITHM PLUS': 'ORIGIN PLUS',
+}
+
 /** 達成率表示の小数点以下桁数 */
 export const VERSION_CONQUEST_PERCENT_DECIMAL_PLACES = 1
 
@@ -41,7 +47,7 @@ export const VERSION_CONQUEST_TITLE_LABELS: Record<
   forever: { name: 'FOREVER', requirement: 'FULL CHAIN' },
 }
 
-/** 称号ごとのランク色トークンクラス（SPIRIT=銀 / TRIBUTE=金 / LEGEND=プラチナ / FOREVER=虹） */
+/** 称号ごとのランク色トークンクラス（SPIRIT=銀 / TRIBUTE=金 / LEGEND=虹 / FOREVER=プラチナ） */
 export const VERSION_CONQUEST_TITLE_TONE_CLASS: Record<VersionConquestTitle, string> = {
   spirit: 'version-conquest-title--spirit',
   tribute: 'version-conquest-title--tribute',

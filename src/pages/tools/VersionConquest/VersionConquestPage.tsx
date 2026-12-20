@@ -33,11 +33,13 @@ import {
   type VersionConquestRemainingSong,
   type VersionConquestTitle,
 } from '../../../utils/versionConquest'
+import { GoalValueWithUnit } from '../../goals/GoalsList/components/GoalValueWithUnit'
 import {
   VERSION_CONQUEST_COPY,
   VERSION_CONQUEST_PERCENT_DECIMAL_PLACES,
   VERSION_CONQUEST_TITLE_LABELS,
   VERSION_CONQUEST_TITLE_TONE_CLASS,
+  VERSION_CONQUEST_VERSION_DISPLAY_NAMES,
 } from './constants'
 import {
   readVersionConquestViewSettings,
@@ -46,7 +48,7 @@ import {
 
 /** 称号セレクターカードの共通クラス */
 const TITLE_SELECTOR_CARD_BASE_CLASS =
-  'flex w-full flex-col overflow-hidden rounded-lg border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring'
+  'relative flex w-full flex-col overflow-hidden rounded-lg border text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring'
 
 /** 選択中の称号セレクターカードのクラス */
 const TITLE_SELECTOR_CARD_SELECTED_CLASS =
@@ -86,7 +88,7 @@ const formatAchievementPercent = (count: number, total: number): string => {
  * @param props.total - 総数。
  * @param props.class - 件数部分に追加するクラス。
  * @param props.totalClass - 総数部分に追加するクラス。
- * @returns スコア用フォントで揃えた件数表示。
+ * @returns 目標カードと同じ Oswald で揃えた件数表示。
  */
 const CountText = (props: {
   count: number
@@ -94,23 +96,39 @@ const CountText = (props: {
   class?: string
   totalClass?: string
 }): JSX.Element => (
-  <span class="whitespace-nowrap font-jost tabular-nums">
+  <span class="whitespace-nowrap font-oswald tabular-nums leading-none">
     <span class={props.class}>{formatInteger(props.count)}</span>
     <span
-      class={`text-text-muted ${props.totalClass ?? ''}`}
+      class={`goal-card-progress-secondary ${props.totalClass ?? ''}`}
     >{` / ${formatInteger(props.total)}`}</span>
   </span>
 )
 
 /**
+ * 達成率を目標カードの達成率と同じ見た目（Oswald、小数部と「%」を縮小）で表示する。
+ *
+ * @param props.count - 達成件数。
+ * @param props.total - 総数。
+ * @param props.class - 文字サイズなどの追加クラス。
+ * @returns 達成率の表示。
+ */
+const PercentText = (props: { count: number; total: number; class: string }): JSX.Element => (
+  <span
+    class={`goal-card-progress-secondary whitespace-nowrap font-oswald font-semibold tabular-nums leading-none ${props.class}`}
+  >
+    <GoalValueWithUnit text={formatAchievementPercent(props.count, props.total)} unit="%" />
+  </span>
+)
+
+/**
  * 上部の称号選択カード1枚を表示する。
- * 上端に称号ランク（銀・金・プラチナ・虹）の帯を配し、制覇バージョン数とミニ進捗バーを並べる。
+ * カード全体に称号ランク（銀・金・虹・プラチナ）の薄いグラデーションを敷き、制覇バージョン数とミニ進捗バーを並べる。
  *
  * @param props.title - 表示する称号。
  * @param props.selected - 選択中の称号か。
  * @param props.conqueredCount - 制覇済みバージョン数と全バージョン数。
  * @param props.onSelect - クリック時の選択処理。
- * @returns 称号ランク帯・取得条件・制覇数・進捗バーを持つ選択カードボタン。
+ * @returns 称号ランク色・取得条件・制覇数・進捗バーを持つ選択カードボタン。
  */
 const TitleSelectorCard = (props: {
   title: VersionConquestTitle
@@ -132,10 +150,10 @@ const TitleSelectorCard = (props: {
       }`}
     >
       <span
-        class={`version-conquest-title-accent block h-1.5 w-full ${VERSION_CONQUEST_TITLE_TONE_CLASS[props.title]}`}
+        class={`version-conquest-title-accent pointer-events-none absolute inset-0 opacity-30 ${VERSION_CONQUEST_TITLE_TONE_CLASS[props.title]}`}
         aria-hidden="true"
       />
-      <span class="flex flex-1 flex-col gap-2 px-3 py-2.5">
+      <span class="relative flex flex-1 flex-col gap-2 px-3 py-2.5">
         <span class="flex items-start justify-between gap-1.5">
           <span class="min-w-0">
             <span class="block truncate text-sm font-bold tracking-wide text-text">
@@ -156,12 +174,14 @@ const TitleSelectorCard = (props: {
             <CountText
               count={props.conqueredCount.count}
               total={props.conqueredCount.total}
-              class="text-2xl font-semibold leading-none text-text"
-              totalClass="text-xs"
+              class="text-3xl font-bold text-text"
+              totalClass="text-base font-bold"
             />
-            <span class="font-jost text-xs tabular-nums text-text-muted">
-              {formatAchievementPercent(props.conqueredCount.count, props.conqueredCount.total)}
-            </span>
+            <PercentText
+              count={props.conqueredCount.count}
+              total={props.conqueredCount.total}
+              class="text-lg"
+            />
           </span>
           <progress
             class={`${PROGRESS_BAR_CLASS} block h-1.5 w-full`}
@@ -204,7 +224,7 @@ const RemainingChartLink = (props: {
         {DIFFICULTY_SHORT_NAME_MAP[difficulty()]}
       </span>
       <span
-        class={`inline-flex items-center px-2 py-1 font-jost tabular-nums leading-none ${
+        class={`inline-flex items-center px-2 py-1 font-oswald tabular-nums leading-none ${
           props.chart.is_played ? 'font-medium text-text' : 'text-text-subtle'
         }`}
       >
@@ -294,6 +314,8 @@ type VersionConquestCardContentProps = {
   conqueredTitles: ReadonlySet<VersionConquestTitle>
   /** 進捗を表示中の称号 */
   selectedTitle: VersionConquestTitle
+  /** 稼働中の最新バージョンか。称号はバージョン終了後に追加されるため、薄く表示して制覇の演出を出さない */
+  current: boolean
 }
 
 /**
@@ -303,24 +325,25 @@ type VersionConquestCardContentProps = {
  * @param props.progress - 選択中の称号でのバージョン1件分の制覇状況。
  * @param props.conqueredTitles - バージョンで制覇済みの称号。
  * @param props.selectedTitle - 進捗を表示中の称号。
+ * @param props.current - 稼働中の最新バージョンか。制覇済みでも制覇の演出を出さない。
  * @param props.expandable - 未制覇で開閉操作ができるカードか。
  * @returns ボタン内にも置けるよう span と progress だけで組んだカード本体。
  */
 const VersionConquestCardBody = (
   props: VersionConquestCardContentProps & { expandable: boolean }
 ): JSX.Element => {
-  const conquered = () => isVersionConquered(props.progress)
+  const celebrated = () => isVersionConquered(props.progress) && !props.current
   const remainingCharts = () => props.progress.total - props.progress.count
+  const versionName = () =>
+    VERSION_CONQUEST_VERSION_DISPLAY_NAMES[props.progress.version] ?? props.progress.version
 
   return (
     <span class="flex flex-col gap-3">
       {/* Row 1: バージョン名と右端のステータス・開閉アイコン */}
       <span class="flex items-center justify-between gap-2">
         <span class="flex min-w-0 items-center gap-2">
-          <span class="truncate font-sans text-base font-bold text-text">
-            {props.progress.version}
-          </span>
-          <Show when={conquered()}>
+          <span class="truncate font-sans text-base font-bold text-text">{versionName()}</span>
+          <Show when={celebrated()}>
             <CircleCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
           </Show>
         </span>
@@ -328,12 +351,14 @@ const VersionConquestCardBody = (
           <Show
             when={props.expandable}
             fallback={
-              <span class="rounded-full border border-success-border bg-surface/70 px-2 py-0.5 text-xs font-semibold text-success">
-                {VERSION_CONQUEST_COPY.conqueredLabel}
-              </span>
+              <Show when={celebrated()}>
+                <span class="rounded-full border border-success-border bg-surface/70 px-2 py-0.5 text-xs font-semibold text-success">
+                  {VERSION_CONQUEST_COPY.conqueredLabel}
+                </span>
+              </Show>
             }
           >
-            <span class="rounded-full bg-surface-muted px-2 py-0.5 font-jost text-xs font-semibold tabular-nums text-text-muted">
+            <span class="rounded-full bg-surface-muted px-2 py-0.5 font-oswald text-xs font-semibold tabular-nums text-text-muted">
               {VERSION_CONQUEST_COPY.remainingPrefix}
               {formatInteger(remainingCharts())}
             </span>
@@ -349,7 +374,7 @@ const VersionConquestCardBody = (
       <TitleBadges
         conqueredTitles={props.conqueredTitles}
         selectedTitle={props.selectedTitle}
-        cardConquered={conquered()}
+        cardConquered={celebrated()}
       />
 
       {/* Row 3: 達成数・達成率とフル幅の進捗バー */}
@@ -358,18 +383,20 @@ const VersionConquestCardBody = (
           <CountText
             count={props.progress.count}
             total={props.progress.total}
-            class="text-lg font-semibold leading-none text-text"
-            totalClass="text-xs"
+            class="text-2xl font-bold text-text"
+            totalClass="text-sm font-bold"
           />
-          <span class="font-jost text-xs font-medium tabular-nums text-text-muted">
-            {formatAchievementPercent(props.progress.count, props.progress.total)}
-          </span>
+          <PercentText
+            count={props.progress.count}
+            total={props.progress.total}
+            class="text-base"
+          />
         </span>
         <progress
           class={`${PROGRESS_BAR_CLASS} block h-2 w-full`}
           value={props.progress.count}
           max={props.progress.total}
-          aria-label={`${props.progress.version}${VERSION_CONQUEST_COPY.progressSuffix}`}
+          aria-label={`${versionName()}${VERSION_CONQUEST_COPY.progressSuffix}`}
         />
       </span>
 
@@ -385,7 +412,7 @@ const VersionConquestCardBody = (
                 <span
                   class={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-xs ${
                     diffConquered()
-                      ? conquered()
+                      ? celebrated()
                         ? 'border-success-border/40 bg-surface/50'
                         : 'border-transparent bg-surface-muted/60'
                       : 'border-border bg-surface'
@@ -421,6 +448,7 @@ const VersionConquestCardBody = (
  * @param props.progress - 選択中の称号でのバージョン1件分の制覇状況。
  * @param props.conqueredTitles - バージョンで制覇済みの称号。
  * @param props.selectedTitle - 進捗を表示中の称号。
+ * @param props.current - 稼働中の最新バージョンか。薄く表示し、制覇済みでも通常のカードにする。
  * @param props.open - 未達成の楽曲一覧を開いているか。
  * @param props.onOpenChange - 開閉操作時の処理。
  * @returns 称号バッジ、進捗バーと難易度別の件数を持つカード。
@@ -437,11 +465,18 @@ const VersionConquestCard = (
     <Show
       when={!isVersionConquered(props.progress)}
       fallback={
-        <div class="overflow-hidden rounded-xl border border-success-border bg-success-bg p-4 shadow-sm">
+        <div
+          class={`overflow-hidden rounded-xl border p-4 shadow-sm ${
+            props.current
+              ? 'border-border bg-surface opacity-60'
+              : 'border-success-border bg-success-bg'
+          }`}
+        >
           <VersionConquestCardBody
             progress={props.progress}
             conqueredTitles={props.conqueredTitles}
             selectedTitle={props.selectedTitle}
+            current={props.current}
             expandable={false}
           />
         </div>
@@ -450,20 +485,21 @@ const VersionConquestCard = (
       <Collapsible
         open={props.open}
         onOpenChange={props.onOpenChange}
-        class="overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-colors hover:border-border-strong data-[expanded]:border-border-strong"
+        class={`overflow-hidden rounded-xl border border-border bg-surface shadow-sm transition-colors hover:border-border-strong data-[expanded]:border-border-strong ${props.current ? 'opacity-60' : ''}`}
       >
         <Collapsible.Trigger class="group block w-full rounded-xl p-4 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring data-[expanded]:rounded-b-none">
           <VersionConquestCardBody
             progress={props.progress}
             conqueredTitles={props.conqueredTitles}
             selectedTitle={props.selectedTitle}
+            current={props.current}
             expandable={true}
           />
         </Collapsible.Trigger>
         <Collapsible.Content class="border-t border-border bg-surface-muted/40">
           <div class="flex items-center justify-between border-b border-border/60 px-4 py-2 text-xs text-text-muted">
             <span class="font-semibold">{VERSION_CONQUEST_COPY.remainingHeading}</span>
-            <span class="font-jost tabular-nums">
+            <span class="font-oswald tabular-nums">
               {`${formatInteger(props.progress.remainingSongs.length)}${VERSION_CONQUEST_COPY.songUnit} / ${formatInteger(remainingCharts())}${VERSION_CONQUEST_COPY.chartUnit}`}
             </span>
           </div>
@@ -558,6 +594,26 @@ const VersionConquestPage: Component = () => {
    */
   const conqueredTitlesOf = (version: string): ReadonlySet<VersionConquestTitle> =>
     conqueredTitlesByVersion().get(version) ?? new Set()
+  /**
+   * 稼働中の最新バージョン名を返す。
+   *
+   * @returns 稼働開始日の古い順に並んだ公開済みバージョンの末尾。データ未取得時は undefined。
+   */
+  const currentVersion = (): string | undefined => {
+    const versions = pageData()?.versions ?? []
+    return versions[versions.length - 1]
+  }
+  /**
+   * 称号ごとに、制覇したバージョン数を数える。
+   * 称号はバージョン終了後に追加されるため、稼働中の最新バージョンは数えない。
+   *
+   * @param title - 集計する称号。
+   * @returns 稼働中のバージョンを除いた制覇済みバージョン数と全バージョン数。
+   */
+  const conqueredCountOf = (title: VersionConquestTitle): VersionConquestCount =>
+    countConqueredVersions(
+      progressesByTitle()[title].filter((progress) => progress.version !== currentVersion())
+    )
   const progresses = () => progressesByTitle()[selectedTitle()]
   const selectedTotalCharts = createMemo<VersionConquestCount>(() =>
     progresses().reduce(
@@ -608,7 +664,7 @@ const VersionConquestPage: Component = () => {
                         <TitleSelectorCard
                           title={title}
                           selected={title === selectedTitle()}
-                          conqueredCount={countConqueredVersions(progressesByTitle()[title])}
+                          conqueredCount={conqueredCountOf(title)}
                           onSelect={() => setSelectedTitle(title)}
                         />
                       )}
@@ -629,12 +685,11 @@ const VersionConquestPage: Component = () => {
                       class="font-semibold text-text"
                       totalClass="text-xs"
                     />
-                    <span class="font-jost text-xs tabular-nums text-text-muted">
-                      {formatAchievementPercent(
-                        selectedTotalCharts().count,
-                        selectedTotalCharts().total
-                      )}
-                    </span>
+                    <PercentText
+                      count={selectedTotalCharts().count}
+                      total={selectedTotalCharts().total}
+                      class="text-sm"
+                    />
                   </div>
                   <CheckboxField
                     checked={hideConquered()}
@@ -661,8 +716,14 @@ const VersionConquestPage: Component = () => {
                     {(progress) => (
                       <VersionConquestCard
                         progress={progress}
-                        conqueredTitles={conqueredTitlesOf(progress.version)}
+                        conqueredTitles={
+                          // 稼働中のバージョンは称号が未追加のため、称号バッジを塗らない
+                          progress.version === currentVersion()
+                            ? new Set()
+                            : conqueredTitlesOf(progress.version)
+                        }
                         selectedTitle={selectedTitle()}
+                        current={progress.version === currentVersion()}
                         open={openVersions().has(progress.version)}
                         onOpenChange={(open) => setVersionOpen(progress.version, open)}
                       />
