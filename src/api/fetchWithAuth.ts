@@ -140,9 +140,13 @@ export const fetchWithAuth = async (
       status?: number
       code?: string
       body?: unknown
+      retryAfterSeconds?: number
     }
     apiError.status = response.status
     apiError.code = error?.error?.code
+    // 再試行できる時刻を案内できるよう、Retry-Afterがある場合だけ秒数を渡す。
+    const retryAfter = response.headers.get('Retry-After')
+    if (retryAfter !== null) apiError.retryAfterSeconds = parseRetryAfterSeconds(retryAfter)
     // エラーコードごとの追加情報を呼び出し元で読めるよう、解釈済みの本文も渡す。
     apiError.body = error
     throw apiError

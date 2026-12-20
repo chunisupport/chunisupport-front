@@ -9,6 +9,8 @@ export const LOCKED_SONGS_OP_COMPARISON_COPY = {
   matched: '一致',
   mismatched: '差異あり',
   missingValue: '-',
+  guidanceTriggerLabel: '差異の理由を表示',
+  guidanceTitle: '差異の理由',
   guidance: {
     overPowerHigher: 'プレイ済みの未解禁楽曲があります',
     overPowerLower: 'プレイ済み・解禁済みの楽曲を未解禁に指定しています',

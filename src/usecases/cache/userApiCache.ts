@@ -30,10 +30,10 @@ export const isAuthenticatedOwnUser = async (username: string): Promise<boolean>
 }
 
 /**
- * ユーザー API キャッシュ判定に必要なユーザー更新日時・楽曲データの変更世代・統計世代を取得する。
+ * ユーザー API キャッシュ判定に必要なユーザー更新日時・楽曲データのリビジョン・統計世代を取得する。
  *
  * @param username - 更新日時を取得するユーザー名。
- * @returns ユーザー更新日時・楽曲データの変更世代・統計世代。
+ * @returns ユーザー更新日時・楽曲データのリビジョン・統計世代。
  */
 export const fetchUserApiCacheTimestamps = async (
   username: string

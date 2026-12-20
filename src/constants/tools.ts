@@ -11,10 +11,13 @@ import {
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
   OVER_POWER_CALCULATOR_PATH,
   RANDOM_SONG_SELECTOR_PATH,
+  RATING_CALCULATOR_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   UNI_FILL_MATRIX_PATH,
+  VERSION_CONQUEST_PATH,
   WEAK_CHART_INSPECTOR_PATH,
 } from './routes'
+import { STAFF_ROLES } from './staffRoles'
 
 /**
  * ツールカードに表示するアイコン種別。
@@ -33,6 +36,7 @@ export type ToolLinkIcon =
   | 'discover'
   | 'friendVs'
   | 'matrix'
+  | 'flag'
 
 /** ツール一覧に表示する分類と表示順。 */
 export const TOOL_CATEGORIES = [
@@ -51,9 +55,9 @@ export type ToolCategory = (typeof TOOL_CATEGORIES)[number]['id']
 export const DISABLED_TOOL_BADGE_TEXT = 'coming soon'
 
 /**
- * ADMIN 限定ツールカードの南京錠アイコンの説明。
+ * 利用できるアカウント種別を限定したツールカードの南京錠アイコンの説明。
  */
-export const ADMIN_ONLY_TOOL_LOCK_LABEL = '管理者限定'
+export const RESTRICTED_TOOL_LOCK_LABEL = 'スタッフ限定'
 
 /**
  * ツールページに表示するリンク情報。
@@ -64,7 +68,7 @@ export const ADMIN_ONLY_TOOL_LOCK_LABEL = '管理者限定'
  * @property icon - ツールカードに表示するアイコン種別。
  * @property description - ツールカードに表示する概要。
  * @property disabled - ツールカードを無効状態として表示し、リンク遷移を止めるかどうか。
- * @property adminOnly - ADMIN 以外のツール一覧から隠すかどうか。直接アクセスは妨げない。
+ * @property allowedRoles - 利用できるアカウント種別。指定時は一覧から隠し、ルートでも同じ権限を要求する。
  */
 export type ToolLink = {
   title: string
@@ -73,7 +77,7 @@ export type ToolLink = {
   category: ToolCategory
   description: string
   disabled?: boolean
-  adminOnly?: boolean
+  allowedRoles?: AccountType[]
 }
 
 /**
@@ -84,7 +88,8 @@ export type ToolLink = {
  * @returns ツール一覧へ表示する場合は true。
  */
 export const isToolLinkListed = (tool: ToolLink, accountType: AccountType | undefined): boolean =>
-  tool.adminOnly !== true || accountType === 'ADMIN'
+  tool.allowedRoles === undefined ||
+  (accountType !== undefined && tool.allowedRoles.includes(accountType))
 
 /**
  * 固定ページ生成対象の公開ツールか判定する。
@@ -136,6 +141,15 @@ export const TOOL_LINKS: ToolLink[] = [
     category: 'analysis',
     icon: 'friendVs',
     description: 'フレンドとスコアで勝負。',
+  },
+  {
+    title: 'レーティング計算機',
+    href: RATING_CALCULATOR_PATH,
+    category: 'calculator',
+    icon: 'calculator',
+    allowedRoles: STAFF_ROLES,
+    description:
+      'スコアと単曲レートの相互換算や、ベスト枠・新曲枠を使った目標レーティングの試算ができます。',
   },
   {
     title: '譜面定数計算機',
@@ -213,5 +227,14 @@ export const TOOL_LINKS: ToolLink[] = [
     category: 'analysis',
     icon: 'matrix',
     description: '細かい組み合わせごとに、何譜面埋め終わっているかを確認できます。',
+  },
+  {
+    title: 'バージョン制覇',
+    href: VERSION_CONQUEST_PATH,
+    category: 'analysis',
+    icon: 'flag',
+    allowedRoles: STAFF_ROLES,
+    description:
+      'SPIRIT・TRIBUTE・LEGEND・FOREVERの制覇状況と、バージョンごとの残り譜面を確認できます。',
   },
 ]

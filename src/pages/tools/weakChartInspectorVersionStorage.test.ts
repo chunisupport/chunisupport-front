@@ -27,12 +27,12 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'window')
 })
 
-test('未保存の場合は新版を返すこと', () => {
+test('未保存の場合は新バージョンを返すこと', () => {
   // Given / When / Then
   assert.equal(readWeakChartInspectorVersion(), 'unified')
 })
 
-test('保存した版を読み取れること', () => {
+test('保存したバージョンを読み取れること', () => {
   // Given
   saveWeakChartInspectorVersion('legacy')
 
@@ -40,7 +40,7 @@ test('保存した版を読み取れること', () => {
   assert.equal(readWeakChartInspectorVersion(), 'legacy')
 })
 
-test('不正な保存値は新版として扱うこと', () => {
+test('不正な保存値は新バージョンとして扱うこと', () => {
   // Given
   stored.set(WEAK_CHART_INSPECTOR_VERSION_STORAGE_KEY, 'unknown')
 

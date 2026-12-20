@@ -203,7 +203,7 @@ test('parseOptionalRangeNumberInput は整数指定と小数桁数を正規化�
   assert.equal(parseOptionalRangeNumberInput('9.99', { min: 0, max: 9.99, decimalPlaces: 1 }), 9.99)
 })
 
-test('updateOptionalNumberRange は指定された範囲端だけ更新すること', () => {
+test('updateOptionalNumberRange は指定された側（下限または上限）だけ更新すること', () => {
   // Given
   const current = { min: 1, max: 10 }
 

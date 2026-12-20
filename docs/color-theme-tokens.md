@@ -1,6 +1,6 @@
 # カラーテーマとデザイントークン
 
-このドキュメントは、画面で使用する色を「背景テーマ」「アクセントカラー」「意味固定色」に分類する基準を定めます。基準実装は `src/styles/tailwind.css`、設定の適用処理は `src/utils/themePreference.ts` です。
+このドキュメントは、画面で使用する色を「背景テーマ」「アクセントカラー」「意味固定色」に分類する基準を定めます。主な実装は `src/styles/tailwind.css`、設定の適用処理は `src/utils/themePreference.ts` です。
 
 ## 目的
 

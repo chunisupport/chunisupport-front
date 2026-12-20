@@ -15,6 +15,7 @@ import { showSuccessToast } from '../../components/common/AppToast'
 import { FILTER_DIALOG_FIELD_FOCUS_CLASS } from '../../components/common/filterStyles'
 import NavPlacementSettings from '../../components/common/NavPlacementSettings'
 import { LOGIN_PATH } from '../../constants/routes'
+import { STAFF_ROLES } from '../../constants/staffRoles'
 import { createLinkedAuthAccounts } from '../../hooks/createLinkedAuthAccounts'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { courseQueryKeys } from '../../queries/courses'
@@ -38,6 +39,7 @@ import { discardLocalSession } from '../../usecases/auth/discardLocalSession'
 import { clearUsernameChangeCache } from '../../usecases/cache/clearUsernameChangeCache'
 import { ACCOUNT_DELETE_COPY } from './AccountSettings.constants'
 import { ApiTokenSettingsSection } from './ApiTokenSettingsSection'
+import { ChunirecDateCorrectionSettingsSection } from './ChunirecDateCorrectionSettingsSection'
 import { createAccountDeletion } from './createAccountDeletion'
 import { createPlayerDataDeletion } from './createPlayerDataDeletion'
 import { createPrivacySetting } from './createPrivacySetting'
@@ -263,6 +265,16 @@ const Settings = () => {
                           プレイヤーデータを削除
                         </AppButton>
                       </section>
+                      <Show
+                        when={
+                          authSession.user && STAFF_ROLES.includes(authSession.user.account_type)
+                        }
+                      >
+                        <ChunirecDateCorrectionSettingsSection
+                          hasUserData={Boolean(loadedSummary().profile.player)}
+                          onApplied={refreshAfterPlayerDataChange}
+                        />
+                      </Show>
                     </div>
                   </Show>
 

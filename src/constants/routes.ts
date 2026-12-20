@@ -9,7 +9,6 @@ export const USERS_PATH = '/users'
 export const USER_PLAY_HISTORY_PATH = `${USERS_PATH}/:username/play-history`
 export const REGISTER_PATH = '/register'
 export const REGISTER_SCORE_PATH = '/register-score'
-export const REGISTER_SCORE_TEMP_PATH = '/register-score-temp'
 /** 保存済みの最新スコア更新結果画面のパス */
 export const LATEST_SCORE_UPDATE_PATH = '/latest-score-update'
 /** 配信中のお知らせ一覧画面のパス */
@@ -31,6 +30,8 @@ export const WORLDSEND_SONGS_PATH = `${SONGS_PATH}/worldsend`
 export const COURSES_PATH = `${SONGS_PATH}/courses`
 /** OVER POWER計算機の公開パス。 */
 export const OVER_POWER_CALCULATOR_PATH = `${TOOLS_PATH}/overpower-calc`
+/** レーティング計算機の公開パス。 */
+export const RATING_CALCULATOR_PATH = `${TOOLS_PATH}/rating-calculator`
 export const CHART_CONSTANT_CALCULATOR_PATH = `${TOOLS_PATH}/chart-constant-calculator`
 export const BORDER_CALCULATOR_PATH = `${TOOLS_PATH}/border-calculator`
 export const WEAK_CHART_INSPECTOR_PATH = `${TOOLS_PATH}/weak-chart-inspector`
@@ -49,6 +50,8 @@ export const ALL_SONG_BEST_FRAME_PATH = `${TOOLS_PATH}/all-song-best-frame`
 export const DASHBOARD_PATH = `${TOOLS_PATH}/dashboard`
 /** ウニ埋めマトリクス画面のパス */
 export const UNI_FILL_MATRIX_PATH = `${TOOLS_PATH}/fill-matrix`
+/** バージョン制覇画面のパス */
+export const VERSION_CONQUEST_PATH = `${TOOLS_PATH}/version-conquest`
 /** EDITOR向け編集メニューのパス */
 export const EDITOR_PATH = '/editor'
 /** EDITOR向け楽曲編集画面のパス */

@@ -22,7 +22,7 @@ import { createUserRecordQuery } from './createUserRecordQuery'
 export type WeakChartRatingBandOption = { label: string; value: string }
 
 /**
- * 苦手譜面インスペクター（Online版・新版）が共通で使うデータを取得し、選択肢や属性Mapを作る。
+ * 苦手譜面インスペクター（Online・新バージョン）が共通で使うデータを取得し、選択肢や属性Mapを作る。
  * 比較するレート帯は、未選択なら本人のベスト枠平均から初期値を決める。
  *
  * @param options - 選択中の難易度と、楽曲属性での絞り込みがあるか。

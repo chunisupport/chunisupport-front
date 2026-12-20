@@ -1,4 +1,5 @@
 import { CHART_CONST_DECIMAL_PLACES } from '../constants/chart'
+import { toChartLevelLabel } from './chartLevel'
 import { formatTruncatedFixed, truncateDecimal } from './numberFormat'
 
 /**
@@ -18,3 +19,15 @@ export const truncateChartConst = (value: number): number =>
  */
 export const formatChartConst = (value: number): string =>
   formatTruncatedFixed(value, CHART_CONST_DECIMAL_PLACES)
+
+/**
+ * 譜面定数を表示用のラベルへ整形する。定数が不明な譜面はレベル表記にする。
+ *
+ * @param chart 譜面定数と、定数が不明かどうか。
+ * @returns 小数点以下1桁で切り捨てた譜面定数、または `Lv.14+` 形式のレベル表記。
+ */
+export const formatChartConstLabel = (chart: {
+  const: number
+  is_const_unknown: boolean
+}): string =>
+  chart.is_const_unknown ? `Lv.${toChartLevelLabel(chart.const)}` : formatChartConst(chart.const)

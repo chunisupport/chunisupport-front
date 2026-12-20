@@ -1837,6 +1837,43 @@
       calc(var(--goal-card-drag-activation-delay) - var(--goal-card-drag-ripple-start-delay)) linear
       var(--goal-card-drag-ripple-start-delay);
   }
+
+  /* バージョン制覇称号のランク色（SPIRIT=銀 / TRIBUTE=金 / LEGEND=プラチナ / FOREVER=虹） */
+  .version-conquest-title-accent {
+    background-color: var(--version-conquest-title-bg);
+    background-image: var(--version-conquest-title-image);
+  }
+
+  .version-conquest-title-badge--conquered {
+    color: var(--cs-color-possession-text);
+    background-color: var(--version-conquest-title-bg);
+    background-image: var(--version-conquest-title-image);
+    border-color: var(--version-conquest-title-border);
+  }
+
+  .version-conquest-title--spirit {
+    --version-conquest-title-bg: var(--cs-color-possession-silver-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-silver-bg);
+    --version-conquest-title-border: var(--cs-color-possession-silver-border);
+  }
+
+  .version-conquest-title--tribute {
+    --version-conquest-title-bg: var(--cs-color-possession-gold-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-gold-bg);
+    --version-conquest-title-border: var(--cs-color-possession-gold-border);
+  }
+
+  .version-conquest-title--legend {
+    --version-conquest-title-bg: var(--cs-color-possession-platina-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-platina-bg);
+    --version-conquest-title-border: var(--cs-color-possession-platina-border);
+  }
+
+  .version-conquest-title--forever {
+    --version-conquest-title-bg: var(--cs-color-possession-rainbow-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-rainbow-bg);
+    --version-conquest-title-border: var(--cs-color-possession-rainbow-border);
+  }
 }
 
 @layer base {

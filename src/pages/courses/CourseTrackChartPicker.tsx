@@ -13,6 +13,7 @@ import { SearchTextField } from '../../components/common/SearchTextField'
 import { WORLDSEND_SCORE_LABEL, WORLDSEND_SHORT_LABEL } from '../../constants/chart'
 import { PLAYER_DATA_DIFFICULTIES } from '../../constants/difficulty'
 import type { CourseChartRefDTO, SongDTO, WorldsendSongDTO } from '../../types/api'
+import { formatChartConstLabel } from '../../utils/chartConstFormat'
 import { toChartLevelLabel } from '../../utils/chartLevel'
 import {
   courseChartKey,
@@ -68,7 +69,7 @@ const CHART_SELECT_BUTTON_BASE_CLASS =
  * @param difficulty - 対象の難易度。
  * @returns 譜面定数またはレベル表記。譜面が見つからない場合は空文字。
  */
-const formatChartConstLabel = (
+const formatSongChartLabel = (
   song: SearchSong | undefined,
   difficulty: CourseChartRefDTO['difficulty']
 ): string => {
@@ -80,7 +81,7 @@ const formatChartConstLabel = (
   if (difficulty === 'WORLDSEND') return ''
   const chart = song.charts[difficulty]
   if (!chart) return ''
-  return chart.is_const_unknown ? `Lv.${toChartLevelLabel(chart.const)}` : chart.const.toFixed(1)
+  return formatChartConstLabel(chart)
 }
 
 /**
@@ -161,7 +162,7 @@ export const CourseTrackChartPicker = (props: Props) => {
             <For each={props.charts}>
               {(chart) => {
                 const song = () => props.songs.get(chart.id)
-                const constLabel = () => formatChartConstLabel(song(), chart.difficulty)
+                const constLabel = () => formatSongChartLabel(song(), chart.difficulty)
                 return (
                   <li class="flex min-w-0 items-center gap-2.5 rounded-lg border border-border bg-surface p-2">
                     <JacketImage

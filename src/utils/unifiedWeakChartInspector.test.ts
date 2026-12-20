@@ -234,7 +234,7 @@ test('点差が同じでも、高得点帯での上積みを高く評価する',
   assert.equal(findEntry(entries, 'middle-score').category, 'weakness')
 })
 
-test('新版は同じ定数帯と全譜面へのフォールバックの両方で理論値を苦手にしない', () => {
+test('新バージョンは同じ定数帯と全譜面へのフォールバックの両方で理論値を苦手にしない', () => {
   for (const peerConst of [12, 14]) {
     // Given: 普段は平均の半分の失点だが、対象譜面は平均も理論値に近く上積みの余地がない。
     const { records, averages } = createCharts([
@@ -247,7 +247,7 @@ test('新版は同じ定数帯と全譜面へのフォールバックの両方�
       { id: 'theoretical', chartConst: 12, loss: 0, averageLoss: 50 },
     ])
 
-    // When: 新版の標準の分析関数へ渡す。
+    // When: 新バージョンの標準の分析関数へ渡す。
     const entry = findEntry(inspect(records, averages), 'theoretical')
 
     // Then: 理論値なら到達可能な上限を満たすふつうになり、苦手と判定しない。
@@ -257,7 +257,7 @@ test('新版は同じ定数帯と全譜面へのフォールバックの両方�
   }
 })
 
-test('新版は100落ち・50落ち・20落ち・10落ち・理論値を区別し、詰めるほど評価を上げる', () => {
+test('新バージョンは100落ち・50落ち・20落ち・10落ち・理論値を区別し、詰めるほど評価を上げる', () => {
   // Given: 普段は平均の半分の失点で、平均50落ちの譜面を100落ちから理論値まで詰める。
   const { records, averages } = createCharts([
     ...createSteadyCharts('steady', 14, 0.5),
@@ -289,14 +289,14 @@ test('新版は100落ち・50落ち・20落ち・10落ち・理論値を区別�
   assert.equal(entries[4].aptitude, 50)
 })
 
-test('新版は平均自体が理論値でも有限の評価を返す', () => {
+test('新バージョンは平均自体が理論値でも有限の評価を返す', () => {
   // Given: 比較平均も自分も理論値である。
   const { records, averages } = createCharts([
     ...createSteadyCharts('steady', 14, 0.5),
     { id: 'both-max', loss: 0, averageLoss: 0 },
   ])
 
-  // When: 新版で分析する。
+  // When: 新バージョンで分析する。
   const entry = findEntry(inspect(records, averages), 'both-max')
 
   // Then: ゼロ除算せず、到達上限を満たすふつうになる。
@@ -305,7 +305,7 @@ test('新版は平均自体が理論値でも有限の評価を返す', () => {
   assert.equal(entry.category, 'normal')
 })
 
-test('新版は達成可能な普段の基準を維持し、得意と実際の失点が多い苦手を残す', () => {
+test('新バージョンは達成可能な普段の基準を維持し、得意と実際の失点が多い苦手を残す', () => {
   // Given: 普段は平均の半分の失点で、同じ平均に対して理論値と失点の多い譜面がある。
   const { records, averages } = createCharts([
     ...Array.from({ length: 9 }, (_, index) => ({ id: `steady-${index}`, loss: 5000 })),
@@ -313,7 +313,7 @@ test('新版は達成可能な普段の基準を維持し、得意と実際の�
     { id: 'weakness', loss: 10000, averageLoss: 1000 },
   ])
 
-  // When: 新版で分析する。
+  // When: 新バージョンで分析する。
   const entries = inspect(records, averages)
 
   // Then: 上限補正が不要な場合は従来どおり中央値からの差を評価する。

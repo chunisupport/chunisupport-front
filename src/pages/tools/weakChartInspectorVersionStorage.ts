@@ -6,9 +6,9 @@ import {
 } from './weakChartInspector.constants.ts'
 
 /**
- * 苦手譜面インスペクターで選択した版を localStorage から読み取る。
+ * 苦手譜面インスペクターで選択したバージョンを localStorage から読み取る。
  *
- * @returns 保存済みの版。未設定・不正値・読み取り失敗時は既定の版。
+ * @returns 保存済みのバージョン。未設定・不正値・読み取り失敗時は既定のバージョン。
  */
 export const readWeakChartInspectorVersion = (): WeakChartInspectorVersion => {
   const value = readLocalStorage(WEAK_CHART_INSPECTOR_VERSION_STORAGE_KEY)
@@ -16,9 +16,9 @@ export const readWeakChartInspectorVersion = (): WeakChartInspectorVersion => {
 }
 
 /**
- * 苦手譜面インスペクターで選択した版を localStorage へ保存する。
+ * 苦手譜面インスペクターで選択したバージョンを localStorage へ保存する。
  *
- * @param version - 保存する版。
+ * @param version - 保存するバージョン。
  * @returns なし。
  */
 export const saveWeakChartInspectorVersion = (version: WeakChartInspectorVersion): void =>

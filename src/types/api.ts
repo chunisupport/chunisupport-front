@@ -420,7 +420,7 @@ export const errorMessages: Record<ErrorCode, string> = {
   invalid_version_input: 'バージョン名または稼働日の入力内容が不正です',
   version_not_found: '対象のバージョンが見つかりません',
   version_name_conflict: '同じバージョン名がすでに存在します',
-  version_not_latest: '最新版以外のバージョンは削除できません',
+  version_not_latest: '最新以外のバージョンは削除できません',
   version_in_use: '対象バージョンの期間に楽曲があるため削除できません',
   song_batch_already_running: '楽曲バッチが実行中です。終了してから再度実行してください',
   song_batch_job_not_found: '対象の楽曲バッチジョブが見つかりません',
@@ -1877,13 +1877,6 @@ export interface PlayerFavoriteSongRequest {
   id: string
 }
 
-export interface UserProfileWithRecordsDTO {
-  username: string
-  player: PlayerDTO | null
-  records: UserRecordDTO | null
-  updated_at: string | null
-}
-
 export interface PlayerRecordDTO {
   is_played: boolean
   /** 曲ごとの現在OVER POWER集計対象か。楽曲マスタ上の理論値対象譜面ではない */
@@ -2064,6 +2057,30 @@ export interface UpdateWorldsendSongRequestDTO {
 }
 
 // --------------------------------
+
+/** chunirec日時補正の確認対象1件 */
+export interface ChunirecDateCorrectionChange {
+  id: string
+  title: string
+  difficulty: string
+  attribute?: string
+  score: number
+  before: string
+  after: string
+}
+
+/** chunirec日時補正のプレビュー */
+export interface ChunirecDateCorrectionPreviewResponse {
+  initial_sync_at: string | null
+  preview_id: string
+  changes: ChunirecDateCorrectionChange[]
+  unknown_date_count: number
+}
+
+/** chunirec日時補正の確定結果 */
+export interface ChunirecDateCorrectionApplyResponse {
+  updated: number
+}
 
 // --------------------------------
 
