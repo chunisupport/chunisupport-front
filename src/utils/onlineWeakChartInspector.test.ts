@@ -13,8 +13,8 @@ import {
   type OnlineWeakChartFilter,
   resolveOnlineWeakChartScoreDifficulties,
   sortOnlineWeakChartEntries,
-  toggleOnlineWeakChartDifficulty,
 } from './onlineWeakChartInspector'
+import { toggleOverPowerTargetDifficulty } from './overPowerTargetDifficultyToggle'
 
 const record = (changes: Partial<PlayerRecordDTO>): PlayerRecordDTO =>
   ({
@@ -63,6 +63,37 @@ test('選択レート帯の平均があるプレイ済み譜面だけを差分�
   assert.equal(result.length, 1)
   assert.equal(result[0].averageScore, 1007000.75)
   assert.equal(result[0].difference, -2000)
+})
+
+test('FAILEDの記録はレート帯平均と比べず、CLEAR以上の記録は比べる', () => {
+  // Given: 平均がある譜面に、FAILED・CLEAR・HARDの記録がある。
+  const snapshots: ChartScoresResponse[] = [
+    {
+      generated_at: '2026-09-17T00:00:00+09:00',
+      difficulty: 'MASTER',
+      charts: ['failed', 'clear', 'hard'].map((song_id) => ({
+        song_id,
+        scores: [{ rating_band: '16.0', average_score: 1000000, median_score: 1000000 }],
+      })),
+    },
+  ]
+
+  // When: 選択レート帯と照合する。
+  const result = compareRecordsWithRatingBand(
+    [
+      record({ id: 'failed', clear_lamp: 'FAILED' }),
+      record({ id: 'clear', clear_lamp: 'CLEAR' }),
+      record({ id: 'hard', clear_lamp: 'HARD' }),
+    ],
+    snapshots,
+    '16.0'
+  )
+
+  // Then: FAILEDの記録だけが比較対象から外れる。
+  assert.deepEqual(
+    result.map(({ record }) => record.id),
+    ['clear', 'hard']
+  )
 })
 
 test('Onlineの表示条件は難易度と譜面定数を絞り、表では点差を制限しない', () => {
@@ -191,15 +222,15 @@ test('理論値OP対象と通常難易度は排他選択になる', () => {
   const selected = ['MASTER', 'ULTIMA'] as const
 
   // When: 理論値OP対象を選び、解除後にMASTERを選び直す。
-  const opTargetSelected = toggleOnlineWeakChartDifficulty(
+  const opTargetSelected = toggleOverPowerTargetDifficulty(
     selected,
     ONLINE_WEAK_CHART_OP_TARGET_FILTER
   )
-  const opTargetCleared = toggleOnlineWeakChartDifficulty(
+  const opTargetCleared = toggleOverPowerTargetDifficulty(
     opTargetSelected,
     ONLINE_WEAK_CHART_OP_TARGET_FILTER
   )
-  const masterSelected = toggleOnlineWeakChartDifficulty(opTargetSelected, 'MASTER')
+  const masterSelected = toggleOverPowerTargetDifficulty(opTargetSelected, 'MASTER')
 
   // Then: 理論値OP対象は単独選択となり、解除と通常難易度への切り替えができる。
   assert.deepEqual(opTargetSelected, [ONLINE_WEAK_CHART_OP_TARGET_FILTER])
@@ -473,6 +504,31 @@ for (const { key, name, direction, expected } of [
   })
 }
 
+test('Onlineの比較表の難易度ソートはゲーム内の難易度順になること', () => {
+  // Given: アルファベット順ではADVANCEDがBASICより前になる難易度の組み合わせ。
+  const entries = (['MASTER', 'ADVANCED', 'ULTIMA', 'BASIC', 'EXPERT'] as const).map(
+    (difficulty) => ({
+      record: record({ id: `song-${difficulty}`, difficulty }),
+      averageScore: 1006000,
+      difference: -1000,
+    })
+  )
+
+  // When: 難易度列で昇順・降順にソートする。
+  const ascending = sortOnlineWeakChartEntries(entries, 'difficulty', 'asc')
+  const descending = sortOnlineWeakChartEntries(entries, 'difficulty', 'desc')
+
+  // Then: BASIC → ADVANCED → EXPERT → MASTER → ULTIMA の順（降順はその逆）に並ぶ。
+  assert.deepEqual(
+    ascending.map(({ record: currentRecord }) => currentRecord.difficulty),
+    ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'ULTIMA']
+  )
+  assert.deepEqual(
+    descending.map(({ record: currentRecord }) => currentRecord.difficulty),
+    ['ULTIMA', 'MASTER', 'EXPERT', 'ADVANCED', 'BASIC']
+  )
+})
+
 test('難易度の選択判定は、理論値OP対象では楽曲マスタの対象難易度だけを含める', () => {
   // Given: ULTIMAが理論値OP対象の曲と、MASTERが理論値OP対象の曲がある。
   const targetDifficultyBySongId = new Map([
@@ -508,7 +564,7 @@ test('通常難易度の選択解除は選んだ難易度だけを外すこと',
   const current = ['MASTER', 'EXPERT'] as const
 
   // When: MASTERの選択を外す。
-  const result = toggleOnlineWeakChartDifficulty(current, 'MASTER')
+  const result = toggleOverPowerTargetDifficulty(current, 'MASTER')
 
   // Then: EXPERTだけが残る。
   assert.deepEqual(result, ['EXPERT'])

@@ -1,8 +1,6 @@
 import { useLocation, useNavigate, useParams, useSearchParams } from '@solidjs/router'
 import { useQuery } from '@tanstack/solid-query'
-import { createMemo, createResource, Show } from 'solid-js'
-import { fetchOwnSongScoreHistory, fetchSongByDisplayId } from '../../../api/songs'
-
+import { createMemo, Show } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { DifficultyBadge } from '../../../components/common/DifficultyBadge'
 import {
@@ -13,6 +11,10 @@ import {
 import { joinDocumentTitleParts } from '../../../constants/site'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { songFriendRankingQueryOptions } from '../../../queries/friendRankings'
+import {
+  ownSongScoreHistoryQueryOptions,
+  standardSongDetailQueryOptions,
+} from '../../../queries/songDetail'
 import { authSession } from '../../../stores/authSession'
 import { isNotFoundOrInvalidDisplayIdApiError } from '../../../utils/apiError'
 import { parseScoreHistoryDifficulty } from '../../../utils/scoreHistory'
@@ -34,15 +36,13 @@ const SongScoreHistory = () => {
   const songDetailPath = createMemo(() =>
     buildSongDetailPath(params.displayid, difficulty() ?? undefined)
   )
-  const [song] = createResource(() => params.displayid, fetchSongByDisplayId)
-  const [history] = createResource(
-    () => {
-      const username = authSession.user?.username
-      const selectedDifficulty = difficulty()
-      if (!username || !selectedDifficulty) return null
-      return { displayId: params.displayid, difficulty: selectedDifficulty, username }
-    },
-    (source) => fetchOwnSongScoreHistory(source.displayId, source.difficulty, source.username)
+  const song = useQuery(() => standardSongDetailQueryOptions(params.displayid))
+  const history = useQuery(() =>
+    ownSongScoreHistoryQueryOptions(
+      authSession.user?.username ?? null,
+      params.displayid,
+      difficulty()
+    )
   )
   const friendRanking = useQuery(() =>
     songFriendRankingQueryOptions(
@@ -52,15 +52,21 @@ const SongScoreHistory = () => {
     )
   )
 
+  /** @returns 取得済みの楽曲詳細。未取得の場合は undefined。 */
+  const currentSong = () => song.data
+  /** スコア履歴の取得失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
+  const currentHistory = () => (history.isError ? undefined : history.data)
   const isValidChart = createMemo(() => {
-    const currentSong = song()
+    const songData = currentSong()
     const selectedDifficulty = difficulty()
-    return Boolean(currentSong && selectedDifficulty && currentSong.charts[selectedDifficulty])
+    return Boolean(songData && selectedDifficulty && songData.charts[selectedDifficulty])
   })
   /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
   const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(song.error))
 
-  useDocumentTitle(() => joinDocumentTitleParts(song()?.title ?? '楽曲', CHART_DETAIL_PAGE_TITLE))
+  useDocumentTitle(() =>
+    joinDocumentTitleParts(currentSong()?.title ?? '楽曲', CHART_DETAIL_PAGE_TITLE)
+  )
 
   /**
    * 楽曲詳細から入った履歴では詳細URLを積まず、元の詳細履歴へ戻す。
@@ -79,22 +85,22 @@ const SongScoreHistory = () => {
   return (
     <Show when={difficulty()} fallback={<NotFoundPage />}>
       <Show
-        when={!song.error}
+        when={!song.isError}
         fallback={
           <Show when={isSongNotFound()} fallback={<LoadError error={song.error} />}>
             <NotFoundPage />
           </Show>
         }
       >
-        <Show when={!song.loading} fallback={<Loading />}>
+        <Show when={!song.isPending} fallback={<Loading />}>
           <Show when={isValidChart()} fallback={<NotFoundPage />}>
             <ChartDetailPage
-              title={song()?.title ?? '-'}
-              artist={song()?.artist || '-'}
+              title={currentSong()?.title ?? '-'}
+              artist={currentSong()?.artist || '-'}
               badge={<DifficultyBadge difficulty={difficulty() ?? 'MASTER'} />}
               onBack={handleSongDetailReturn}
-              historyEntries={history()?.entries ?? []}
-              isHistoryLoading={history.loading}
+              historyEntries={currentHistory()?.entries ?? []}
+              isHistoryLoading={history.isLoading}
               historyError={history.error}
               friendRankingEntries={friendRanking.data?.ranking ?? []}
               isFriendRankingLoading={friendRanking.isLoading}

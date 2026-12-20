@@ -44,18 +44,88 @@ export type SystemStatus = 'operational' | 'maintenance'
 export interface SystemStatusDTO {
   /** 現在の運用状態 */
   status: SystemStatus
-  /** メンテナンス中に一般利用者へ表示するコメント。通常稼働中は空文字 */
+  /** メンテナンス中に一般利用者へ表示するコメント。通常稼働中は空文字、開始予約中は予約したコメント */
   comment: string
+  /** メンテナンスの開始予約日時。予約がない場合とメンテナンス中は null */
+  scheduled_start_at: string | null
   /** 状態を最後に更新した日時 */
   updated_at: string
 }
 
 /** PUT /internal/admin/maintenance に送信する状態更新内容 */
 export interface UpdateMaintenanceRequest {
-  /** メンテナンスを有効にする場合は true */
+  /** メンテナンスを有効（開始予約を含む）にする場合は true */
   enabled: boolean
   /** 有効化時に一般利用者へ表示するコメント。無効化時は空文字 */
   comment: string
+  /** 開始を予約する日時（RFC3339）。即時開始・更新・終了では省略する */
+  scheduled_start_at?: string
+}
+
+/** 譜面定数調査サイトへの送信設定 */
+export interface ChartConstantResearchSettingDTO {
+  /** 管理者が送信を有効にしている場合は true */
+  enabled: boolean
+  /** 送信先が設定され、送信できる環境の場合は true。false の間は有効にできない */
+  available: boolean
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 譜面定数調査サイトへの送信設定の更新内容 */
+export interface UpdateChartConstantResearchSettingRequest {
+  /** 送信を有効にする場合は true */
+  enabled: boolean
+}
+
+/** 楽曲バッチの定期実行設定 */
+export interface SongBatchScheduleSettingDTO {
+  /** cron などからの定期実行（通常実行・リリース日補完）を停止している場合は true */
+  paused: boolean
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 楽曲バッチの定期実行設定の更新内容 */
+export interface UpdateSongBatchScheduleSettingRequest {
+  /** 定期実行を停止する場合は true */
+  paused: boolean
+}
+
+/** 楽曲バッチのデータソースの種類 */
+export type SongBatchDatasourceType =
+  | 'official'
+  | 'additional_songs'
+  | 'st1027'
+  | 'mainframe'
+  | 'otoge_db'
+
+/** 楽曲バッチのデータソースの取得先の形式 */
+export type SongBatchDatasourceLocationKind = 'URL' | 'SHEET_ID'
+
+/** 楽曲バッチのデータソース設定 */
+export interface SongBatchDatasourceDTO {
+  type: SongBatchDatasourceType
+  /** 楽曲バッチで使う場合は true */
+  enabled: boolean
+  /** 止められる場合は true。公式データは必須のため false */
+  can_disable: boolean
+  location_kind: SongBatchDatasourceLocationKind
+  /** 取得先のURLまたはスプレッドシートID。未設定は null */
+  location: string | null
+  /** 設定を最後に更新した日時 */
+  updated_at: string
+}
+
+/** 楽曲バッチのデータソース設定一覧 */
+export interface SongBatchDatasourceListDTO {
+  datasources: SongBatchDatasourceDTO[]
+}
+
+/** 楽曲バッチのデータソース設定の更新内容 */
+export interface UpdateSongBatchDatasourceRequest {
+  enabled: boolean
+  location: string
 }
 
 /** バッチジョブの起動元 */
@@ -126,6 +196,15 @@ export interface ChartStatsBatchJobListDTO {
   jobs: ChartStatsBatchJobDTO[]
 }
 
+/** プレイヤーデータ再計算バッチジョブの状態。形式は譜面統計バッチと同じ */
+export type PlayerDataBatchJobDTO = ChartStatsBatchJobDTO
+
+/** GET /internal/admin/player-data-batch/jobs が返す実行履歴 */
+export interface PlayerDataBatchJobListDTO {
+  /** 開始日時の新しい順に並んだジョブ */
+  jobs: PlayerDataBatchJobDTO[]
+}
+
 /** APIが返すエラーコード */
 export type ErrorCode =
   // 汎用
@@ -140,6 +219,7 @@ export type ErrorCode =
   | 'token_expired'
   | 'missing_token'
   | 'recent_sign_in_required'
+  | 'last_admin_cannot_delete_account'
   // 権限
   | 'forbidden'
   | 'firebase_uid_already_linked'
@@ -152,17 +232,11 @@ export type ErrorCode =
   | 'player_not_linked'
   | 'player_not_found'
   | 'player_metric_history_not_found'
-  // ユーザーデータ移行
-  | 'data_transfer_player_not_found'
-  | 'data_transfer_invalid_file'
-  | 'data_transfer_invalid_signature'
-  | 'data_transfer_unsupported_schema'
-  | 'data_transfer_invalid_data'
-  | 'data_transfer_unresolved_reference'
-  | 'data_transfer_destination_not_empty'
   // 楽曲・譜面
   | 'song_not_found'
   | 'chart_not_found'
+  | 'ultima_already_exists'
+  | 'ultima_in_use'
   | 'invalid_genre_id'
   | 'invalid_difficulty_id'
   | 'invalid_difficulty'
@@ -172,6 +246,7 @@ export type ErrorCode =
   | 'validation_failed'
   | 'resource_not_found'
   | 'conflict'
+  | 'confirmation_required'
   | 'api_token_not_found'
   | 'api_token_limit_exceeded'
   | 'api_token_name_conflict'
@@ -236,10 +311,17 @@ export type ErrorCode =
   | 'song_batch_job_not_found'
   | 'invalid_song_batch_job_id'
   | 'invalid_song_batch_mode'
+  | 'song_batch_datasource_not_found'
+  | 'invalid_song_batch_datasource_location'
+  | 'song_batch_datasource_cannot_be_disabled'
   // 譜面統計バッチ
   | 'chart_stats_batch_already_running'
   | 'chart_stats_batch_job_not_found'
   | 'invalid_chart_stats_batch_job_id'
+  // プレイヤーデータ再計算バッチ
+  | 'player_data_batch_already_running'
+  | 'player_data_batch_job_not_found'
+  | 'invalid_player_data_batch_job_id'
   // その他
   | 'not_found'
   | 'method_not_allowed'
@@ -260,6 +342,8 @@ export const errorMessages: Record<ErrorCode, string> = {
   token_expired: '認証トークンの有効期限が切れています',
   missing_token: '認証トークンが必要です',
   recent_sign_in_required: '再認証が必要です。もう一度ログインを行ってください',
+  last_admin_cannot_delete_account:
+    '最後の管理者は退会できません。「ユーザー管理」で別のユーザーを管理者にしてから退会してください。',
   forbidden: 'アクセス権限がありません',
   firebase_uid_already_linked: 'このアカウントはすでに別のユーザーに連携されています',
   firebase_account_unchanged: '現在と同じGoogleアカウントです',
@@ -269,15 +353,11 @@ export const errorMessages: Record<ErrorCode, string> = {
   player_not_linked: 'プレイヤーデータが連携されていません',
   player_not_found: 'プレイヤーが見つかりません',
   player_metric_history_not_found: 'RATING・OVER POWER・OP%履歴が見つかりません',
-  data_transfer_player_not_found: 'エクスポートできるプレイヤーデータがありません',
-  data_transfer_invalid_file: '選択した移行ファイルを読み込めません',
-  data_transfer_invalid_signature: '移行ファイルの署名を確認できません',
-  data_transfer_unsupported_schema: 'この移行ファイル形式には対応していません',
-  data_transfer_invalid_data: '移行ファイル内のデータが不正です',
-  data_transfer_unresolved_reference: '移行先で参照できないデータが含まれています',
-  data_transfer_destination_not_empty: '移行先アカウントには既に対象データがあります',
   song_not_found: '楽曲が見つかりません',
   chart_not_found: '譜面が見つかりません',
+  ultima_already_exists: 'この楽曲にはすでにULTIMA譜面があります',
+  ultima_in_use:
+    'スコア・履歴・プレイログ・コース・未解禁設定に参照されているULTIMA譜面は削除できません',
   invalid_genre_id: 'ジャンルIDが不正です',
   invalid_difficulty_id: '難易度IDが不正です',
   invalid_difficulty: '難易度の指定が不正です',
@@ -286,6 +366,7 @@ export const errorMessages: Record<ErrorCode, string> = {
   validation_failed: '入力内容に誤りがあります',
   resource_not_found: 'データが見つかりません',
   conflict: 'データが競合しています',
+  confirmation_required: '登録前に本人確認が必要です',
   api_token_not_found: 'APIトークンが見つかりません',
   api_token_limit_exceeded: 'APIトークンの発行上限に達しています',
   api_token_name_conflict: '同じ名前のAPIトークンがすでに存在します',
@@ -339,15 +420,22 @@ export const errorMessages: Record<ErrorCode, string> = {
   invalid_version_input: 'バージョン名または稼働日の入力内容が不正です',
   version_not_found: '対象のバージョンが見つかりません',
   version_name_conflict: '同じバージョン名がすでに存在します',
-  version_not_latest: '最新版以外のバージョンは削除できません',
+  version_not_latest: '最新以外のバージョンは削除できません',
   version_in_use: '対象バージョンの期間に楽曲があるため削除できません',
   song_batch_already_running: '楽曲バッチが実行中です。終了してから再度実行してください',
   song_batch_job_not_found: '対象の楽曲バッチジョブが見つかりません',
   invalid_song_batch_job_id: '楽曲バッチジョブのIDが不正です',
   invalid_song_batch_mode: '楽曲バッチの実行モードが不正です',
+  song_batch_datasource_not_found: '楽曲バッチのデータソースが見つかりません',
+  invalid_song_batch_datasource_location: 'データソースの取得先の形式が正しくありません',
+  song_batch_datasource_cannot_be_disabled: 'このデータソースは必須のため止められません',
   chart_stats_batch_already_running: '譜面統計バッチが実行中です。終了してから再度実行してください',
   chart_stats_batch_job_not_found: '対象の譜面統計バッチジョブが見つかりません',
   invalid_chart_stats_batch_job_id: '譜面統計バッチジョブのIDが不正です',
+  player_data_batch_already_running:
+    'プレイヤーデータ再計算バッチが実行中です。終了してから再度実行してください',
+  player_data_batch_job_not_found: '対象のプレイヤーデータ再計算バッチジョブが見つかりません',
+  invalid_player_data_batch_job_id: 'プレイヤーデータ再計算バッチジョブのIDが不正です',
   not_found: 'リソースが見つかりません',
   method_not_allowed: '許可されていない操作です',
   unsupported_media_type: 'サポートされていないメディアタイプです',
@@ -480,6 +568,60 @@ export interface PlayerPlayHistoryEntryDTO
 export interface PlayerPlayHistoryResponseDTO {
   entries: PlayerPlayHistoryEntryDTO[]
 }
+
+/** 配信中の期間限定のお知らせ。`kind` は今後増える可能性があるため string で受ける。 */
+export interface AppAnnouncementDTO {
+  /** お知らせの固有ID */
+  id: string
+  /** 選択したときの動作。`message` または `link` */
+  kind: string
+  /** バナーと一覧に表示する文言 */
+  title: string
+  /** `message` の本文。`[リンクテキスト](URL)` 記法を含みうるプレーンテキスト */
+  body: string | null
+  /** `link` の遷移先。`/` 始まりはアプリ内パス、それ以外は外部URL */
+  target_url: string | null
+  /** 表示開始日時（RFC3339） */
+  starts_at: string
+  /** 表示終了日時（RFC3339、この時刻を含まない） */
+  expires_at: string
+  /** true の場合は利用者が閉じられない */
+  pinned: boolean
+  /** ログイン中の自動ポップアップ対象かどうか */
+  auto_popup: boolean
+  /** 閉じた利用者にも再表示させるときに増えるバージョン */
+  revision: number
+}
+
+/** `GET /internal/app-announcements` の応答 */
+export interface AppAnnouncementsResponseDTO {
+  announcements: AppAnnouncementDTO[]
+}
+
+/** 管理画面からお知らせを追加するリクエスト。本文型は target_url、リンク型は body を null にする */
+export interface AppAnnouncementRequestDTO {
+  kind: AppAnnouncementKind
+  title: string
+  body: string | null
+  target_url: string | null
+  /** 表示開始日時（RFC3339） */
+  starts_at: string
+  /** 表示終了日時（RFC3339、この時刻を含まない） */
+  expires_at: string
+  /** true の場合は利用者が閉じられない */
+  pinned: boolean
+  /** 省略時は追加で false、更新では保存済みの値を維持する */
+  auto_popup?: boolean
+}
+
+/** 管理画面からお知らせを更新するリクエスト */
+export interface UpdateAppAnnouncementRequestDTO extends AppAnnouncementRequestDTO {
+  /** true の場合は revision を1つ増やし、閉じた利用者にも再表示させる */
+  bump_revision: boolean
+}
+
+/** 管理画面から登録できるお知らせの種別 */
+export type AppAnnouncementKind = 'message' | 'link'
 
 /** フレンドランキングの対象楽曲概要 */
 export interface FriendRankingSongDTO {
@@ -796,7 +938,7 @@ export interface AchievementTypeDTO {
   name?: string
 }
 /** ポゼッションのマスタ名称 */
-export type PossessionName = 'normal' | 'silver' | 'gold' | 'platina' | 'rainbow'
+export type PossessionName = 'normal' | 'silver' | 'gold' | 'platina' | 'rainbow' | 'kiwami'
 
 /** 楽曲名順フォルダのマスタ。内部数値IDは公開しない。 */
 export interface NameFolderDTO {
@@ -909,7 +1051,7 @@ export type GoalAchievementParams =
       percent?: number
     }
   | {
-      lamp: 'GOLD' | 'PLATINUM'
+      lamp: 'GOLD' | 'PLATINUM' | 'RAINBOW'
       count?: number
       remaining?: number
       percent?: number
@@ -1146,11 +1288,22 @@ export interface PlayerDataNumberDiff {
   delta: number
 }
 
-/** 通常譜面の達成件数差分 */
+/**
+ * 保存済み最新更新結果のschema version 3以前で、登録前後の件数を復元できない整数差分。
+ * 件数は `null`、増減を計算できない場合は `delta` も `null` になる。
+ */
+export interface PlayerDataNullableNumberDiff {
+  before: number | null
+  after: number | null
+  delta: number | null
+}
+
+/** 通常譜面の達成件数差分。ランプとスコアランクはいずれもその値以上を達成した件数 */
 export interface PlayerDataRecordStatisticsDiff {
   aj: PlayerDataNumberDiff
   fc: PlayerDataNumberDiff
   clr: PlayerDataNumberDiff
+  /** FULL CHAIN GOLD以上 */
   fch: PlayerDataNumberDiff
   max: PlayerDataNumberDiff
   sss_plus: PlayerDataNumberDiff
@@ -1159,6 +1312,18 @@ export interface PlayerDataRecordStatisticsDiff {
   ss: PlayerDataNumberDiff
   s_plus: PlayerDataNumberDiff
   s: PlayerDataNumberDiff
+  /** FULL CHAIN PLATINUM以上 */
+  fch_platinum: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** FULL CHAIN RAINBOW */
+  fch_rainbow: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** HARD以上 */
+  hard: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** BRAVE以上 */
+  brave: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** ABSOLUTE以上 */
+  absolute: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
+  /** CATASTROPHY */
+  catastrophy: PlayerDataNumberDiff | PlayerDataNullableNumberDiff
 }
 
 /** 全体、通常難易度、またはWORLD'S ENDの集計差分 */
@@ -1296,9 +1461,19 @@ export type CourseTrackDTO = { track_no: number } & (
   | { selection_type: 'RANDOM_POOL'; charts: CourseChartRefDTO[] }
 )
 
+/**
+ * 公開コース詳細のトラック。
+ * 削除済み楽曲の譜面は charts から除かれ、公開できる譜面がない枠では charts が省略される。
+ */
+export type CourseDetailTrackDTO = { track_no: number; candidates: CourseTrackCandidateDTO[] } & (
+  | { selection_type: 'FIXED'; charts?: CourseChartRefDTO[] }
+  | { selection_type: 'RANDOM_FILTER'; filter: CourseTrackFilterDTO }
+  | { selection_type: 'RANDOM_POOL'; charts?: CourseChartRefDTO[] }
+)
+
 /** 現在の候補を含む公開コース詳細。構成未登録の場合は空配列。 */
-export interface CourseDetailDTO extends CourseDTO {
-  tracks: (CourseTrackDTO & { candidates: CourseTrackCandidateDTO[] })[]
+export interface CourseDetailDTO extends Omit<CourseDTO, 'tracks'> {
+  tracks: CourseDetailTrackDTO[]
 }
 
 /** 編集者向けコースマスタ。削除済みを含み、更新日時を返す */
@@ -1357,6 +1532,47 @@ export interface SkippedRecord {
   details: string
 }
 
+/** 保存済みの計算レート順位。未連携・未計算なら null。 */
+export interface UserRatingRankDTO {
+  rating_rank: number | null
+  /** 計算OVER POWERの順位。未計算時はnull、旧APIでは省略される。 */
+  overpower_rank?: number | null
+}
+
+/** 計算レート近傍順位の1行。匿名行ではユーザー名とプレイヤー名が省略される。 */
+export interface RatingNeighborDTO {
+  rank: number
+  /** 末尾のゼロを含む小数点以下4桁の文字列。 */
+  calculated_rating: string
+  best_average: string | null
+  new_average: string | null
+  username?: string
+  player_name?: string
+}
+
+/** 本人を起点とする計算レート近傍順位。 */
+export interface MyRatingNeighborsDTO {
+  self: RatingNeighborDTO | null
+  above: RatingNeighborDTO[]
+  below: RatingNeighborDTO[]
+}
+
+/** 計算OVER POWER近傍順位の1行。匿名行では名前が省略される。 */
+export interface OverPowerNeighborDTO {
+  rank: number
+  /** 末尾のゼロを含む小数点以下3桁の文字列。 */
+  calculated_overpower: string
+  username?: string
+  player_name?: string
+}
+
+/** 本人を起点とする計算OVER POWER近傍順位。 */
+export interface MyOverPowerNeighborsDTO {
+  self: OverPowerNeighborDTO | null
+  above: OverPowerNeighborDTO[]
+  below: OverPowerNeighborDTO[]
+}
+
 export interface UserProfileDTO {
   username: string
   player: PlayerDTO | null
@@ -1382,6 +1598,14 @@ export interface AdminUserPermissionsResponse {
   permissions: AccountType[]
 }
 
+/** 管理者向けユーザー集計APIが返す日別新規登録者数 */
+export interface AdminUserDailyRegistrationDTO {
+  /** 集計日（JSTの YYYY-MM-DD 形式） */
+  date: string
+  /** その日の新規登録者数 */
+  count: number
+}
+
 /** 管理者向けユーザー集計APIが返す件数 */
 export interface AdminUserStatisticsResponse {
   /** 全ユーザー数 */
@@ -1390,6 +1614,8 @@ export interface AdminUserStatisticsResponse {
   users_with_player_data: number
   /** 直近30日以内に更新されたプレイヤーデータ数 */
   active_player_data_last_30_days: number
+  /** 日別新規登録者数の推移（古い日付順） */
+  daily_registrations?: AdminUserDailyRegistrationDTO[]
 }
 
 export interface UserRatingMetaDTO {
@@ -1448,6 +1674,39 @@ export interface PlayerDTO {
   honors: HonorDTO[]
   created_at: string
   updated_at: string
+}
+
+/**
+ * POST /internal/player-data/commit が本人確認を求める際に返す、一時保存データ中の公式プロフィール。
+ */
+export interface PlayerDataConfirmationProfile {
+  /** プレイヤー名 */
+  name: string
+  /** プレイヤーレベル */
+  level: number
+  /** 公式RATING。取得できなかった場合は null */
+  rating: number | null
+  /** 公式OVER POWER。取得できなかった場合は null */
+  overpower_value: number | null
+  /** 公式OP%。取得できなかった場合は null */
+  overpower_percent: number | null
+  /** クラスエンブレムのマスタ名。未設定・解決不能時は null */
+  class_emblem: string | null
+  /** クラスエンブレムベースのマスタ名。未設定・解決不能時は null */
+  class_emblem_base: string | null
+  /** ポゼッション名 */
+  possession: PossessionName
+  /** チーム名。未所属の場合は null */
+  team_name: string | null
+  /** 称号（スロット順） */
+  honors: HonorDTO[]
+  /** 最終プレイ日時（CHUNITHM-NETの表記のまま）。取得できなかった場合は null */
+  last_played: string | null
+}
+
+/** POST /internal/player-data/commit の本人確認を求める 409 応答 */
+export interface PlayerDataConfirmationRequiredResponse extends ErrorResponse {
+  profile: PlayerDataConfirmationProfile
 }
 
 export interface HonorDTO {
@@ -1618,13 +1877,6 @@ export interface PlayerFavoriteSongRequest {
   id: string
 }
 
-export interface UserProfileWithRecordsDTO {
-  username: string
-  player: PlayerDTO | null
-  records: UserRecordDTO | null
-  updated_at: string | null
-}
-
 export interface PlayerRecordDTO {
   is_played: boolean
   /** 曲ごとの現在OVER POWER集計対象か。楽曲マスタ上の理論値対象譜面ではない */
@@ -1649,7 +1901,7 @@ export interface PlayerRecordDTO {
   img: string
   clear_lamp: 'FAILED' | 'CLEAR' | 'HARD' | 'BRAVE' | 'ABSOLUTE' | 'CATASTROPHY' | null
   combo_lamp: 'FULL COMBO' | 'ALL JUSTICE' | null
-  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | null
+  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | 'FULL CHAIN RAINBOW' | null
   slot: string | null
 }
 
@@ -1670,7 +1922,7 @@ export interface WorldsendRecordDTO {
   img: string
   clear_lamp: 'FAILED' | 'CLEAR' | 'HARD' | 'BRAVE' | 'ABSOLUTE' | 'CATASTROPHY' | null
   combo_lamp: 'FULL COMBO' | 'ALL JUSTICE' | null
-  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | null
+  full_chain: 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | 'FULL CHAIN RAINBOW' | null
 }
 
 export interface WorldsendChartDTO {
@@ -1756,6 +2008,8 @@ export interface UpdateSongRequestDTO {
   is_new?: boolean | null
   /** 楽曲のプレイに解禁が必要かどうか。省略またはnullの場合は既存値を維持 */
   unlock_required?: boolean | null
+  /** 未登録の ULTIMA 譜面を楽曲の更新と同時に追加する場合は true */
+  create_ultima?: boolean
   charts: Record<string, UpdateChartRequestDTO>
 }
 
@@ -1804,53 +2058,28 @@ export interface UpdateWorldsendSongRequestDTO {
 
 // --------------------------------
 
-/** 移行対象に含まれるセクション別データ件数 */
-export interface DataTransferCountsResponse {
-  records: number
-  record_histories: number
-  worldsend_records: number
-  worldsend_record_histories: number
-  metric_histories: number
-  course_records: number
-  honors: number
-  favorite_songs: number
-  locked_songs: number
-  goal_groups: number
-  goals: number
-  record_filters: number
+/** chunirec日時補正の確認対象1件 */
+export interface ChunirecDateCorrectionChange {
+  id: string
+  title: string
+  difficulty: string
+  attribute?: string
+  score: number
+  before: string
+  after: string
 }
 
-/** 移行を確定できない理由 */
-export type DataTransferBlocker = 'destination_not_empty' | 'unresolved_references'
-
-/** 移行ファイル検証結果 */
-export interface DataTransferValidationResponse {
-  /** 現在のアカウントへ移行できる場合は true */
-  importable: boolean
-  /** 移行対象のプレイヤー名 */
-  player_name: string
-  /** 移行対象のデータ件数 */
-  counts: DataTransferCountsResponse
-  /** 移行を確定できない理由 */
-  blockers: DataTransferBlocker[]
-  /** 移行先マスターで解決できない参照 */
-  unresolved_references: string[]
-  /** 解決できない参照の総数 */
-  unresolved_reference_count: number
+/** chunirec日時補正のプレビュー */
+export interface ChunirecDateCorrectionPreviewResponse {
+  initial_sync_at: string | null
+  preview_id: string
+  changes: ChunirecDateCorrectionChange[]
+  unknown_date_count: number
 }
 
-/** ユーザーデータ移行の確定結果 */
-export interface DataTransferImportResponse {
-  /** 保存されたデータ件数 */
-  counts: DataTransferCountsResponse
-}
-
-/** エクスポートAPIから受け取ったダウンロード情報 */
-export interface DataTransferExportFile {
-  /** 署名付き移行JSON */
-  blob: Blob
-  /** ダウンロード時に使用するファイル名 */
-  filename: string
+/** chunirec日時補正の確定結果 */
+export interface ChunirecDateCorrectionApplyResponse {
+  updated: number
 }
 
 // --------------------------------

@@ -5,6 +5,7 @@ import {
   buildAdminHonorImageHref,
   filterAndSortAdminHonors,
   formatAdminHonorCreatedAt,
+  getAdminHonorImageName,
   nextAdminHonorSort,
 } from './adminHonorsList'
 
@@ -23,6 +24,33 @@ test('画像名とフルURLから公式画像リンクを作る', () => {
     buildAdminHonorImageHref('https://example.com/honors/sample.png?size=1'),
     'https://new.chunithm-net.com/chuni-mobile/html/mobile/img/sample.png'
   )
+})
+
+test('画像名とフルURLから一覧に表示する画像ファイル名を取り出す', () => {
+  // Given: 画像名だけの値と、ディレクトリやクエリを含むフルURL
+  const imageName = 'sample.png'
+  const imageUrl = 'https://example.com/honors/sample.png?size=1'
+
+  // When: 画像ファイル名を取り出す
+  const fromImageName = getAdminHonorImageName(imageName)
+  const fromImageUrl = getAdminHonorImageName(imageUrl)
+
+  // Then: どちらもファイル名だけになる
+  assert.equal(fromImageName, 'sample.png')
+  assert.equal(fromImageUrl, 'sample.png')
+})
+
+test('URLとして解析できない値からは画像ファイル名もリンクも作らない', () => {
+  // Given: スキームはあるがURLとして解析できない値
+  const invalidImageUrls = ['https://', 'http://exa mple.com/a.png']
+
+  // When: 画像ファイル名とリンクを作る
+  const imageNames = invalidImageUrls.map((imageUrl) => getAdminHonorImageName(imageUrl))
+  const hrefs = invalidImageUrls.map((imageUrl) => buildAdminHonorImageHref(imageUrl))
+
+  // Then: 例外にせず、どちらも作らない
+  assert.deepEqual(imageNames, [null, null])
+  assert.deepEqual(hrefs, [null, null])
 })
 
 test('称号名の部分一致検索とクラス絞り込みを組み合わせられる', () => {

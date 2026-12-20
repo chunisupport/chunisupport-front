@@ -1,4 +1,5 @@
 import { Collapsible } from '@kobalte/core/collapsible'
+import { Popover } from '@kobalte/core/popover'
 import Info from 'lucide-solid/icons/info'
 import type { Accessor, Component } from 'solid-js'
 import { Show } from 'solid-js'
@@ -90,6 +91,10 @@ export const LockedSongsOpComparison: Component<Props> = (props) => {
     props.comparison().matched
       ? LOCKED_SONGS_OP_COMPARISON_COPY.matched
       : LOCKED_SONGS_OP_COMPARISON_COPY.mismatched
+  const hasGuidance = (): boolean =>
+    props.showGuidance !== false && Boolean(overPowerGuidanceText() || percentGuidanceText())
+  const deltaBorderClass = (): string =>
+    props.comparison().matched ? 'border-transparent' : 'border-border-strong'
 
   return (
     <Collapsible
@@ -97,14 +102,63 @@ export const LockedSongsOpComparison: Component<Props> = (props) => {
       defaultOpen={true}
       aria-live="polite"
     >
-      <AppDisclosureTrigger
-        class="gap-1.5"
-        label={LOCKED_SONGS_OP_COMPARISON_COPY.disclosureLabel}
-        summary={statusLabel()}
-        summaryClass={props.comparison().matched ? 'text-success' : 'text-warning'}
-      />
+      <div class="flex items-center">
+        <AppDisclosureTrigger
+          class={hasGuidance() ? 'min-w-0 flex-1 gap-1.5 pr-1.5' : 'min-w-0 flex-1 gap-1.5'}
+          label={LOCKED_SONGS_OP_COMPARISON_COPY.disclosureLabel}
+          summary={statusLabel()}
+          summaryClass={props.comparison().matched ? 'text-success' : 'text-warning'}
+        />
+        <Show when={hasGuidance()}>
+          <Popover placement="bottom-end" gutter={6}>
+            <Popover.Trigger
+              type="button"
+              aria-label={LOCKED_SONGS_OP_COMPARISON_COPY.guidanceTriggerLabel}
+              title={LOCKED_SONGS_OP_COMPARISON_COPY.guidanceTriggerLabel}
+              class="mr-1.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-info transition-colors hover:bg-info-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+            >
+              <Info class="h-4 w-4" aria-hidden="true" />
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content class="z-70 w-72 max-w-[calc(100vw-2rem)] rounded-md border border-border-strong bg-surface-raised p-3 font-sans text-sm text-text shadow-lg focus:outline-none">
+                <Popover.Title class="sr-only">
+                  {LOCKED_SONGS_OP_COMPARISON_COPY.guidanceTitle}
+                </Popover.Title>
+                <div class="space-y-2">
+                  <Show when={overPowerGuidanceText()}>
+                    {(message) => (
+                      <div class="flex min-w-0 items-start gap-2 text-info">
+                        <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <p class="min-w-0 flex-1 wrap-break-word">
+                          <span class="font-medium">
+                            {LOCKED_SONGS_OP_COMPARISON_COPY.overPower}:
+                          </span>{' '}
+                          {message()}
+                        </p>
+                      </div>
+                    )}
+                  </Show>
+                  <Show when={percentGuidanceText()}>
+                    {(message) => (
+                      <div class="flex min-w-0 items-start gap-2 text-info">
+                        <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                        <p class="min-w-0 flex-1 wrap-break-word">
+                          <span class="font-medium">
+                            {LOCKED_SONGS_OP_COMPARISON_COPY.overPowerPercent}:
+                          </span>{' '}
+                          {message()}
+                        </p>
+                      </div>
+                    )}
+                  </Show>
+                </div>
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover>
+        </Show>
+      </div>
       <Collapsible.Content>
-        <div class="flex min-w-0 flex-col items-center gap-2 border-t border-border p-2 sm:p-3">
+        <div class="flex min-w-0 flex-col items-center border-t border-border p-2 sm:p-3">
           <div class="w-fit max-w-full rounded-md border border-border bg-surface-muted px-2 py-2 sm:px-3">
             <table class="w-auto max-w-full border-collapse text-sm">
               <caption class="sr-only">
@@ -167,51 +221,37 @@ export const LockedSongsOpComparison: Component<Props> = (props) => {
                   </td>
                 </tr>
               </tbody>
-              <Show when={!props.comparison().matched}>
-                <tfoot>
-                  <tr class="text-warning">
-                    <th class="border-t border-border-strong py-0.5 pr-1.5 sm:pr-3" scope="row">
+              <tfoot aria-hidden={props.comparison().matched || undefined}>
+                <tr class="text-warning">
+                  <th class={`border-t py-0.5 pr-1.5 sm:pr-3 ${deltaBorderClass()}`} scope="row">
+                    <Show when={!props.comparison().matched}>
                       <span class="sr-only">{LOCKED_SONGS_OP_COMPARISON_COPY.mismatched}</span>
-                    </th>
-                    <td class="border-t border-border-strong py-0.5 px-1.5 sm:px-3 text-left font-jost tabular-nums">
-                      <Show when={!props.comparison().overPowerMatched}>
-                        {overPowerDeltaText()}
-                      </Show>
-                    </td>
-                    <td class="border-t border-border-strong py-0.5 px-1.5 sm:px-3 text-left font-jost tabular-nums">
-                      <Show when={props.comparison().percentMatched === false}>
-                        {percentDeltaText()}
-                      </Show>
-                    </td>
-                  </tr>
-                </tfoot>
-              </Show>
+                    </Show>
+                  </th>
+                  <td
+                    class={`border-t py-0.5 px-1.5 sm:px-3 text-left font-jost tabular-nums ${deltaBorderClass()}`}
+                  >
+                    <Show
+                      when={!props.comparison().overPowerMatched}
+                      fallback={<span aria-hidden="true">{'\u00a0'}</span>}
+                    >
+                      {overPowerDeltaText()}
+                    </Show>
+                  </td>
+                  <td
+                    class={`border-t py-0.5 px-1.5 sm:px-3 text-left font-jost tabular-nums ${deltaBorderClass()}`}
+                  >
+                    <Show
+                      when={props.comparison().percentMatched === false}
+                      fallback={<span aria-hidden="true">{'\u00a0'}</span>}
+                    >
+                      {percentDeltaText()}
+                    </Show>
+                  </td>
+                </tr>
+              </tfoot>
             </table>
           </div>
-          <Show when={props.showGuidance !== false && overPowerGuidanceText()}>
-            {(message) => (
-              <div class="flex w-full min-w-0 items-start gap-2 rounded-md border border-info-border bg-info-bg px-3 py-2 font-sans text-sm text-info">
-                <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <p class="min-w-0 flex-1 break-words">
-                  <span class="font-medium">{LOCKED_SONGS_OP_COMPARISON_COPY.overPower}:</span>{' '}
-                  {message()}
-                </p>
-              </div>
-            )}
-          </Show>
-          <Show when={props.showGuidance !== false && percentGuidanceText()}>
-            {(message) => (
-              <div class="flex w-full min-w-0 items-start gap-2 rounded-md border border-info-border bg-info-bg px-3 py-2 font-sans text-sm text-info">
-                <Info class="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-                <p class="min-w-0 flex-1 break-words">
-                  <span class="font-medium">
-                    {LOCKED_SONGS_OP_COMPARISON_COPY.overPowerPercent}:
-                  </span>{' '}
-                  {message()}
-                </p>
-              </div>
-            )}
-          </Show>
         </div>
       </Collapsible.Content>
     </Collapsible>

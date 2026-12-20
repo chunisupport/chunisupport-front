@@ -14,6 +14,7 @@ export const RECORD_COMBO_LAMP_OPTIONS: ComboLampFilter[] = [
 
 /** 通常レコードと WORLD'S END レコードのチェインランプフィルター選択肢 */
 export const RECORD_CHAIN_LAMP_OPTIONS: PlayerRecordDTO['full_chain'][] = [
+  'FULL CHAIN RAINBOW',
   'FULL CHAIN PLATINUM',
   'FULL CHAIN GOLD',
   null,

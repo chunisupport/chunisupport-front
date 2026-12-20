@@ -1,7 +1,7 @@
 # IndexedDB キャッシュ
 
 このドキュメントは、フロントエンドが IndexedDB を使って API レスポンスをローカルキャッシュする仕組みをまとめたものです。
-基準実装は `src/lib/db/`、`src/repositories/`、`src/usecases/cache/` です。
+主な実装は `src/lib/db/`、`src/repositories/`、`src/usecases/cache/` です。
 
 画面設定（現在適用中のフィルター・列表示設定）の永続化も同じ IndexedDB に保存しますが、仕様の詳細は [レコードフィルター・列表示設定](./record-filter-and-columns.md) を参照してください。
 
@@ -22,7 +22,7 @@ API サーバーと DB の負荷が高くなった場合でも、画面表示の
 
 - API キャッシュは **Dexie** を介して IndexedDB に保存する。
 - IndexedDB 操作は `src/lib/db/`（DB 定義）と `src/repositories/`（IndexedDB 操作）に閉じ込める。
-- API 呼び出しと更新日時によるキャッシュ判定は `src/usecases/cache/` に置き、TanStack Query の `queryFn` から利用する。コンポーネントや query から IndexedDB を直接触らない。既存の `createResource` は変更箇所から段階的に移行する。
+- API 呼び出しと更新日時によるキャッシュ判定は `src/usecases/cache/` に置き、TanStack Query の `queryFn` から利用する。コンポーネントや query から IndexedDB を直接触らない。データ取得に `createResource` は使わない。
 - キャッシュが有効なら API 本体を呼ばずにキャッシュを返す。キャッシュが無効なら API 本体の取得完了を待って最新データを返す。
 - キャッシュ判定には、既存 API の `updated-at` を使う。
 - `updated-at` 取得に失敗した場合、古いキャッシュは表示せず、通常どおり本 API を呼ぶ。
@@ -33,6 +33,7 @@ API サーバーと DB の負荷が高くなった場合でも、画面表示の
 - 通常楽曲一覧・コース一覧・本人の全件レコードとコースレコードは、メタデータと本体を同じ読み取りトランザクションで取得する。別タブの更新や削除が間に入っても、異なる時点のデータは混ざらない。
 - ユーザー系キャッシュはログインユーザー本人のみ保存する。他人のユーザーページは API 直呼び出しにする。
 - ログアウト時・退会時は IndexedDB の全データを削除する。
+- 楽曲データを利用する画面では、タブ復帰時とタブの表示中に60秒間隔で楽曲のリビジョンを認証なしで確認する。直前の確認から10秒間は確認を省き、HTTP 429 を受けたときは60秒間、新たな確認を控える。確認したリビジョンは、各一覧の取得前に確認したリビジョンと比べる。異なる場合、一覧との対応を確認できない場合、一覧の取得に失敗している場合、または前回の確認からリビジョンが変わった場合は、利用中の通常曲・WORLD'S END の一覧と関連レコード・レーティングを再取得する。確認や再取得に失敗しても取得済みの一覧は保持し、正常なデータが揃うまでランダム選曲、理論レーティング、楽曲データを使う OVER POWER 計算を停止する。停止中も条件や未解禁楽曲設定の編集中の内容は破棄しない。
 - 楽曲の更新・削除後は、楽曲更新日時のメモリキャッシュと IndexedDB の楽曲キャッシュを無効化する。再取得時は `forceRefresh` で既存キャッシュの参照を省略する。無効化前に開始した取得結果は楽曲キャッシュへ保存しない。
 - 楽曲管理画面での通常楽曲・WORLD'S END 楽曲の作成後は、管理一覧の再取得に成功してから公開楽曲キャッシュを無効化する。作成 API が成功しても管理一覧の再取得に失敗した場合は、エラーを表示して処理を終了し、公開楽曲キャッシュの無効化は行わない。この場合、IndexedDB と表示中の共有楽曲データには作成前の内容が残る。
 
@@ -48,12 +49,12 @@ Dexie への依存は `src/lib/db/` と `src/repositories/` に閉じ込めま�
 
 API 側にはキャッシュ判定用の `updated-at` エンドポイントが存在します。
 
-| 用途 | エンドポイント | レスポンス |
-| ---- | -------------- | ---------- |
-| 楽曲更新判定 | `GET /internal/songs/updated-at` | `{ updated_at: string \| null, revision: number }` |
+| 用途             | エンドポイント                              | レスポンス                                               |
+| ---------------- | ------------------------------------------- | -------------------------------------------------------- |
+| 楽曲更新判定     | `GET /internal/songs/updated-at`            | `{ updated_at: string \| null, revision: number }`       |
 | ユーザー更新判定 | `GET /internal/users/{username}/updated-at` | `{ updated_at: string \| null, stats_revision: number }` |
 
-`GET /internal/songs/updated-at` は `songs`, `charts`, `worldsend_charts` の `updated_at` 最大値と、楽曲データの変更世代 `revision` を返します。通常楽曲と WORLD'S END 楽曲の共通更新判定には `revision` を使います。`updated_at` は秒精度のため同じ秒内の変更を取りこぼすので、キャッシュ判定には使いません。`revision` は一致・不一致だけを比較し、大小は比較しません（API 側の DB 再構築などで小さくなる場合があります）。
+`GET /internal/songs/updated-at` は `songs`, `charts`, `worldsend_charts` の `updated_at` 最大値と、楽曲データのリビジョン `revision` を返します。通常楽曲と WORLD'S END 楽曲の共通更新判定には `revision` を使います。`updated_at` は秒精度のため同じ秒内の変更を取りこぼすので、キャッシュ判定には使いません。`revision` は一致・不一致だけを比較し、大小は比較しません（API 側の DB 再構築などで小さくなる場合があります）。
 
 `GET /internal/users/{username}/updated-at` は、プロフィール更新日時と通常/WORLD'S END レコード更新日時の最大値に加え、API プロセスが公開中の上位%統計スナップショット世代 `stats_revision` を返します。このため、プロフィール更新時だけでなく、譜面統計バッチの再集計で上位%が変わった場合もユーザー系キャッシュを再検証します。
 
@@ -61,14 +62,14 @@ API 側にはキャッシュ判定用の `updated-at` エンドポイントが�
 
 ## キャッシュ対象と保存粒度
 
-| 対象 | 保存粒度 | 更新判定 |
-| ---- | -------- | -------- |
-| 通常楽曲一覧 | 1曲単位（`id -> SongDTO`） | `songsRevision` |
-| WORLD'S END 楽曲一覧 | 1曲単位（`id -> WorldsendSongDTO`） | `songsRevision` |
-| コース一覧 | 1コース単位 | `coursesUpdatedAt` |
-| ログインユーザー本人のレーティング | `UserRatingDTO` 丸ごと | `userUpdatedAt` + `songsRevision` + `statsRevision` |
-| ログインユーザー本人の通常/WORLD'S ENDレコード | 1曲単位 | `userUpdatedAt` + `songsRevision` + `statsRevision` |
-| ログインユーザー本人のコースレコード | 1コース単位 | `userUpdatedAt` + `statsRevision` |
+| 対象                                           | 保存粒度                            | 更新判定                                            |
+| ---------------------------------------------- | ----------------------------------- | --------------------------------------------------- |
+| 通常楽曲一覧                                   | 1曲単位（`id -> SongDTO`）          | `songsRevision`                                     |
+| WORLD'S END 楽曲一覧                           | 1曲単位（`id -> WorldsendSongDTO`） | `songsRevision`                                     |
+| コース一覧                                     | 1コース単位                         | `coursesUpdatedAt`                                  |
+| ログインユーザー本人のレーティング             | `UserRatingDTO` 丸ごと              | `userUpdatedAt` + `songsRevision` + `statsRevision` |
+| ログインユーザー本人の通常/WORLD'S ENDレコード | 1曲単位                             | `userUpdatedAt` + `songsRevision` + `statsRevision` |
+| ログインユーザー本人のコースレコード           | 1コース単位                         | `userUpdatedAt` + `statsRevision`                   |
 
 全件レコード API のレスポンスは `saveCachedUserRecord` で曲単位へ分割して `userSongRecords` に保存します。全件取得時は、メタデータと曲単位キャッシュが一致していれば `UserRecordDTO` を復元します。曲詳細画面では同じ `userSongRecords` から対象曲だけを取得できます。
 
@@ -84,17 +85,17 @@ ChuniSupportCache
 
 ### ストア一覧
 
-| ストア名 | 主キー | 役割 |
-| -------- | ------ | ---- |
-| `cacheMetadata` | `key` | キャッシュ種別ごとの更新日時・schemaVersionを保存する |
-| `songs` | `id` | 通常楽曲を1曲単位で保存する |
-| `worldsendSongs` | `id` | WORLD'S END楽曲を1曲単位で保存する |
-| `courses` | `id` | コースを1件単位で保存する |
-| `userSongRecords` | `key` | 通常/WORLD'S ENDのユーザーレコードを曲単位で保存する |
-| `userCourseRecords` | `key` | ユーザーのコースレコードをコース単位で保存する |
-| `userApiResponses` | `key` | ログインユーザー本人のレーティングレスポンスを保存する |
-| `viewSettings` | `key` | フィルター・列表示設定を保存する |
-| `friendRequestNotificationStates` | `key` | フレンド申請通知の取得状態を保存する |
+| ストア名                          | 主キー | 役割                                                   |
+| --------------------------------- | ------ | ------------------------------------------------------ |
+| `cacheMetadata`                   | `key`  | キャッシュ種別ごとの更新日時・schemaVersionを保存する  |
+| `songs`                           | `id`   | 通常楽曲を1曲単位で保存する                            |
+| `worldsendSongs`                  | `id`   | WORLD'S END楽曲を1曲単位で保存する                     |
+| `courses`                         | `id`   | コースを1件単位で保存する                              |
+| `userSongRecords`                 | `key`  | 通常/WORLD'S ENDのユーザーレコードを曲単位で保存する   |
+| `userCourseRecords`               | `key`  | ユーザーのコースレコードをコース単位で保存する         |
+| `userApiResponses`                | `key`  | ログインユーザー本人のレーティングレスポンスを保存する |
+| `viewSettings`                    | `key`  | フィルター・列表示設定を保存する                       |
+| `friendRequestNotificationStates` | `key`  | フレンド申請通知の取得状態を保存する                   |
 
 ### TypeScript 型
 
@@ -193,7 +194,7 @@ src/
 - `src/repositories/*`: IndexedDB の読み書きのみ。
 - `src/usecases/cache/*`: `updated-at` 判定、API 呼び出し、フォールバック制御。
 - `src/queries/`: key factory と `queryOptions` を定義する。更新日時の同時取得共有・TTLは TanStack Query に任せる。ユーザー更新日時は `staleTime: 0` で完了後は再取得する。楽曲・コース更新日時は5分間再利用し、無効化時は `removeQueries` で進行中の query ごと破棄する。コース更新日時は管理画面でのコース変更とスコア登録の完了時に無効化する。対象 query は `retry: false` とし、失敗後は次の呼び出しで再取得する。楽曲・コース更新日時の取得中に query が削除された場合は、`fetchQueryWithRestartOnRemoval` が最大1回だけ再取得し、待機中の呼び出し元にも最新値を返す。query を残した通常のキャンセルは再取得しない。
-- コンポーネント: `createQuery` から query を利用する。コンポーネント外では `appQueryClient.fetchQuery` を利用し、Dexie キャッシュが必要な query の `queryFn` から usecase を呼び出す。既存の `createResource` による利用は段階移行中。
+- コンポーネント: `createQuery` から query を利用する。コンポーネント外では `appQueryClient.query` を利用し、Dexie キャッシュが必要な query の `queryFn` から usecase を呼び出す。query のデータは Solid の store のプロキシになるため、全楽曲レコードなど大量のデータは `solid-js/store` の `unwrap` で素のオブジェクトとして読む。
 
 ## 画面・ストアからの利用
 
@@ -203,7 +204,7 @@ src/
 
 ### ユーザーページ
 
-`src/pages/users/UserPage/UserPage.tsx` は `fetchUserRatingWithCache(username)` を利用しています。ログインユーザー本人の全楽曲レコードは `userRecordQueryOptions(username)` から取得し、コース詳細と共有して5分間再利用します。スコア登録後は、ユーザーAPIの IndexedDB キャッシュを消去し、成功画面の表示前に登録したユーザーの全楽曲レコード query を進行中の取得ごと破棄します。プレイヤーデータの削除後も、本人の全楽曲レコード query を同様に破棄します。プロフィールは `fetchQueryWithRestartOnRemoval` で取得し、取得中に破棄された場合は最大1回だけ取り直します。
+`src/pages/users/UserPage/UserPage.tsx` は `fetchUserRatingWithCache(username)` を利用しています。ログインユーザー本人の全楽曲レコードは、コンポーネントでは `createUserRecordQuery`、コンポーネント外では `fetchUserRecordQuery` から取得し、コース詳細などと共有して5分間再利用します。query key には楽曲マスタのリビジョン（`songsRevision`）を含めます。楽曲マスタが更新されると別の query になるため、更新前に取得したレコードを更新後の楽曲マスタと組み合わせません。リビジョンの確認に失敗した場合も、リビジョンを `null` としてレコードを取得します。リビジョンが変わった場合は、更新前のレコードを表示せずに取り直します。スコア登録後は、ユーザーAPIの IndexedDB キャッシュを消去し、最新更新画面への遷移前に登録したユーザーの全楽曲レコード query を進行中の取得ごと破棄します。設定からプレイヤーデータをインポートまたは削除した後は、ユーザーAPIの IndexedDB キャッシュと本人の楽曲レコード・レーティング・コース関連の query を破棄します。レコード画面の列とフィルターの表示設定は保持します。プロフィールは `fetchQueryWithRestartOnRemoval` で取得し、取得中に破棄された場合は最大1回だけ取り直します。
 
 他のユーザーの全楽曲レコードは、表示時の閲覧権限に従って API から取得します。
 

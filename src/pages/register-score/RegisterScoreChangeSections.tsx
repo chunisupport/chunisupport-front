@@ -40,7 +40,8 @@ export const RegisterScoreSongChangesSection = (
     resolveSongTitle: RegisterScoreSongTitleResolver
     resolveChartLevel?: RegisterScoreChartLevelResolver
     resolveSongMetrics: RegisterScoreSongMetricsResolver
-    emptyMessage?: string
+    /** 表示対象の楽曲がない場合の文言 */
+    emptyMessage: string
   }
 ) => (
   <section
@@ -53,11 +54,7 @@ export const RegisterScoreSongChangesSection = (
     </h2>
     <Show
       when={props.changes.length > 0}
-      fallback={
-        <p class="px-2 py-6 text-center text-sm text-text-muted">
-          {props.emptyMessage ?? REGISTER_SCORE_COPY.changedSongsEmpty}
-        </p>
-      }
+      fallback={<p class="px-2 py-6 text-center text-sm text-text-muted">{props.emptyMessage}</p>}
     >
       <div class="mt-2 grid min-w-0 max-w-full gap-2" data-score-image-cards>
         <For each={props.changes}>

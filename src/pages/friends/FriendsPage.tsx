@@ -410,7 +410,7 @@ const FriendsPage = () => {
     null
   )
   let ownUsernameCopyResetTimer: number | undefined
-  let lastReportedQueryError: unknown
+  let lastReportedQueryErrorMessage: string | undefined
 
   const ownUsername = createMemo(() => authSession.user?.username ?? '')
   const friendsQuery = useQuery(() => friendsQueryOptions(ownUsername() || null))
@@ -575,13 +575,15 @@ const FriendsPage = () => {
     const error = friendsQuery.error ?? receivedRequestsQuery.error ?? sentRequestsQuery.error
 
     if (!error) {
-      lastReportedQueryError = undefined
+      lastReportedQueryErrorMessage = undefined
       return
     }
-    if (error === lastReportedQueryError) return
+    // 失敗中の再取得はエラーを新しいオブジェクトに差し替えるため、同じ内容のトーストを重ねないよう文言で比較する。
+    const message = toUserFriendlyErrorMessage(error)
+    if (message === lastReportedQueryErrorMessage) return
 
-    lastReportedQueryError = error
-    showErrorToast(toUserFriendlyErrorMessage(error))
+    lastReportedQueryErrorMessage = message
+    showErrorToast(message)
   })
 
   createEffect(() => {

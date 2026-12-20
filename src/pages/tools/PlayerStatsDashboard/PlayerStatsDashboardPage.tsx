@@ -1,4 +1,5 @@
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import Award from 'lucide-solid/icons/award'
 import BadgeCheck from 'lucide-solid/icons/badge-check'
 import ChartNoAxesCombined from 'lucide-solid/icons/chart-no-axes-combined'
@@ -9,7 +10,8 @@ import Sigma from 'lucide-solid/icons/sigma'
 import Target from 'lucide-solid/icons/target'
 import Trophy from 'lucide-solid/icons/trophy'
 import type { Component, JSX } from 'solid-js'
-import { createMemo, createResource, createSignal, ErrorBoundary, For, Show } from 'solid-js'
+import { createMemo, createSignal, ErrorBoundary, For, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
 import { AppIconButton } from '../../../components/common/AppButton'
 import {
@@ -20,7 +22,9 @@ import {
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import { DifficultyBadge } from '../../../components/common/DifficultyBadge'
 import { HeatmapCountCell } from '../../../components/common/HeatmapCountCell'
+import { PROGRESS_BAR_CLASS } from '../../../components/common/progressBarStyles'
 import { SplitDecimal } from '../../../components/common/SplitDecimal'
+import { PAGE_SECTION_CLASS } from '../../../components/common/toolPageStyles'
 import {
   PLAYER_STATS_ACHIEVEMENT_LABEL,
   PLAYER_STATS_HEATMAP_AXIS_OPTIONS,
@@ -29,10 +33,10 @@ import {
 import { buildSongDetailPath, DASHBOARD_PATH } from '../../../constants/routes'
 import { getToolLink } from '../../../constants/tools'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
+import { ownPlayerStatsQueryOptions } from '../../../queries/playerStats'
 import type { PlayerRecordDTO } from '../../../types/api'
-import { fetchOwnPlayerStatsData } from '../../../usecases/playerStats/fetchOwnPlayerStatsData'
 import { formatChartConst } from '../../../utils/chartConstFormat'
 import { createFullChartConstRange } from '../../../utils/chartLevel'
 import { getConstDisplay } from '../../../utils/constDisplay'
@@ -60,7 +64,11 @@ import {
 } from '../../../utils/playerStatsDashboard'
 import { formatScoreDifference } from '../../../utils/scoreDifference'
 import { getScoreRank } from '../../../utils/scoreRank'
-import { filterReleasedVersions, getShortVersionName } from '../../../utils/versionConverter'
+import {
+  filterReleasedVersions,
+  getShortVersionName,
+  sortVersionsNewestFirst,
+} from '../../../utils/versionConverter'
 import {
   PLAYER_STATS_ACHIEVEMENT_GROUP_OPTIONS,
   PLAYER_STATS_ACHIEVEMENTS,
@@ -82,9 +90,6 @@ type SummaryCardDefinition = {
   detail: string
   icon: Component<{ class?: string; 'aria-hidden'?: boolean }>
 }
-
-/** 統計画面の各セクションに共通適用するカードクラス */
-const PAGE_SECTION_CLASS = 'rounded-xl border border-border bg-surface p-4 shadow-sm sm:p-5'
 
 /**
  * サマリー値をカード表示用の定義へ変換する。
@@ -190,7 +195,7 @@ const AchievementRow = (props: {
     <div class="flex items-center gap-3">
       <progress
         aria-label={`${props.label}${PLAYER_STATS_COPY.achievementRateSuffix}`}
-        class="h-2 flex-1 appearance-none overflow-hidden rounded bg-action-secondary [&::-moz-progress-bar]:rounded [&::-moz-progress-bar]:bg-action-primary [&::-webkit-progress-bar]:rounded [&::-webkit-progress-bar]:bg-action-secondary [&::-webkit-progress-value]:rounded [&::-webkit-progress-value]:bg-action-primary"
+        class={`${PROGRESS_BAR_CLASS} h-2 flex-1`}
         max={100}
         value={props.percent}
       >
@@ -622,13 +627,21 @@ const PlayerStatsDashboardPage: Component = () => {
     nameFolders: null,
   })
   const [filterOpen, setFilterOpen] = createSignal(false)
-  const [pageData] = createResource(fetchOwnPlayerStatsData)
-  const [genres] = createResource(fetchGenres)
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const pageDataQuery = createQuery(ownPlayerStatsQueryOptions)
+  // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
+  const pageData = () => unwrap(pageDataQuery.data)
+  const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
+  const genres = () => genresQuery.data
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versions = () => versionsQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const genreOptions = createMemo(() => (genres() ?? []).map((genre) => genre.name))
   const versionOptions = createMemo(() =>
-    filterReleasedVersions(versions()?.versions ?? []).map((version) =>
+    sortVersionsNewestFirst(filterReleasedVersions(versions()?.versions ?? [])).map((version) =>
       getShortVersionName(version.name)
     )
   )

@@ -39,7 +39,7 @@ export type RatingTheoreticalEntry = {
 
 /** レーティング枠の理論値計算結果 */
 export type RatingTheoretical = {
-  /** 規定枠数までの採用譜面数で平均したレーティング理論値 */
+  /** 空き枠を0として規定枠数で平均したレーティング理論値 */
   rating: number
   /** 採用譜面に推定譜面定数が含まれるか */
   hasUnknownChartConstants: boolean
@@ -169,7 +169,7 @@ const findTheoreticalChartRecord = (
  *
  * @param songs - 理論値計算の対象楽曲一覧。
  * @param slotCount - 採用するレーティング枠数。
- * @returns 上位譜面を採用譜面数で平均した理論値。対象譜面がなければ未定義。
+ * @returns 上位譜面の合計を規定枠数で割った理論値。対象譜面がなければ未定義。
  */
 const calculateTheoreticalRating = (
   songs: readonly Pick<SongDTO, 'id' | 'title' | 'artist' | 'charts'>[],
@@ -197,7 +197,7 @@ const calculateTheoreticalRating = (
     0
   )
   const theoreticalRatingUnits = Math.floor(
-    (totalRatingHundredths * PLAYER_RATING_SCALE) / RATING_SCALE / theoreticalRatings.length
+    (totalRatingHundredths * PLAYER_RATING_SCALE) / RATING_SCALE / slotCount
   )
 
   return {
@@ -215,7 +215,7 @@ const calculateTheoreticalRating = (
  * @param versions - ベスト枠対象の終了日を解決するバージョン一覧。
  * @param referenceDate - 現行バージョンを判定するCHUNITHM運用日（YYYY-MM-DD、JST 07:00切替）。
  * @param slotCount - ベスト枠の規定枠数。
- * @returns 規定枠数までの上位譜面を採用譜面数で平均した理論値。現行バージョンを解決できなければ未定義。
+ * @returns 上位譜面の合計を規定枠数で割った理論値。現行バージョンを解決できなければ未定義。
  */
 export const calculateBestTheoreticalRating = (
   songs: readonly Pick<SongDTO, 'id' | 'title' | 'artist' | 'release' | 'charts'>[],
@@ -242,7 +242,7 @@ export const calculateBestTheoreticalRating = (
  * @param versions - 新曲枠対象の開始日を解決するバージョン一覧。
  * @param referenceDate - 現行バージョンと配信済み楽曲を判定するCHUNITHM運用日（YYYY-MM-DD、JST 07:00切替）。
  * @param slotCount - 新曲枠の規定枠数。
- * @returns 規定枠数までの上位譜面を採用譜面数で平均した理論値。新曲譜面がなければ未定義。
+ * @returns 上位譜面の合計を規定枠数で割った理論値。新曲譜面がなければ未定義。
  */
 export const calculateNewSongTheoreticalRating = (
   songs: readonly Pick<SongDTO, 'id' | 'title' | 'artist' | 'release' | 'charts'>[],

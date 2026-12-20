@@ -10,7 +10,7 @@ import LoginActionLinks from './LoginActionLinks'
  */
 const LoginRequiredState: Component = () => (
   <section class="mx-auto flex w-full max-w-3xl flex-col items-center justify-center px-4 py-12">
-    <div class="flex w-full flex-col items-center rounded-2xl border border-action-primary-border bg-gradient-to-br from-surface to-action-primary-muted p-8 text-center shadow-sm">
+    <div class="flex w-full flex-col items-center rounded-2xl border border-action-primary-border bg-linear-to-br from-surface to-action-primary-muted p-8 text-center shadow-sm">
       <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full border-2 border-action-primary-border bg-action-primary-muted text-action-primary shadow-sm">
         <LogIn class="h-6 w-6" aria-hidden="true" />
       </div>

@@ -182,3 +182,39 @@ test('右側の欠番が1つだけの場合は終了側の省略記号を出さ�
     { type: 'page', page: 10 },
   ])
 })
+
+test('siblingCountが0のコンパクト表示で末尾ページ付近は先頭と末尾3件を並べること', () => {
+  // Given: 64ページ中64ページ目をコンパクト表示にする。
+  const currentPage = 64
+  const totalPages = 64
+
+  // When: siblingCount=0 で表示項目を生成する。
+  const result = buildPaginationItems(currentPage, totalPages, 0)
+
+  // Then: 先頭・省略記号・末尾3件の計5項目になる。
+  assert.deepEqual(result, [
+    { type: 'page', page: 1 },
+    { type: 'ellipsis', key: 'start' },
+    { type: 'page', page: 62 },
+    { type: 'page', page: 63 },
+    { type: 'page', page: 64 },
+  ])
+})
+
+test('siblingCountが0のコンパクト表示で中間ページは現在ページのみを省略記号で挟むこと', () => {
+  // Given: 64ページ中32ページ目をコンパクト表示にする。
+  const currentPage = 32
+  const totalPages = 64
+
+  // When: siblingCount=0 で表示項目を生成する。
+  const result = buildPaginationItems(currentPage, totalPages, 0)
+
+  // Then: 先頭・省略記号・現在ページ・省略記号・末尾の計5項目になる。
+  assert.deepEqual(result, [
+    { type: 'page', page: 1 },
+    { type: 'ellipsis', key: 'start' },
+    { type: 'page', page: 32 },
+    { type: 'ellipsis', key: 'end' },
+    { type: 'page', page: 64 },
+  ])
+})

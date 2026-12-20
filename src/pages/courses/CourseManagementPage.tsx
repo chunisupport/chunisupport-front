@@ -4,7 +4,7 @@ import ListMusic from 'lucide-solid/icons/list-music'
 import Pencil from 'lucide-solid/icons/pencil'
 import Plus from 'lucide-solid/icons/plus'
 import RotateCcw from 'lucide-solid/icons/rotate-ccw'
-import Trash2 from 'lucide-solid/icons/trash-2'
+import Trash2 from 'lucide-solid/icons/trash'
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import {
@@ -267,7 +267,7 @@ const CourseFormDialog: Component<CourseFormDialogProps> = (props): JSX.Element 
             }
             placeholder={COURSE_MANAGEMENT_COPY.classPlaceholder}
             contentZIndexClass="z-60"
-            triggerClass="h-10 !py-0"
+            triggerClass="h-10 py-0!"
             valueClass="flex items-center"
             formatLabel={(option) => <CourseClassSelectOption courseClass={option.value} />}
             disabled={props.saving}
@@ -658,7 +658,7 @@ const CourseManagementPage = (props: CourseManagementPageProps): JSX.Element => 
                 value={classFilter()}
                 onChange={(option) => setClassFilter(option ?? ALL_CLASS_FILTER_OPTION)}
                 disallowEmptySelection
-                triggerClass="h-10 rounded-md !py-0"
+                triggerClass="h-10 rounded-md py-0!"
                 valueClass="flex items-center"
                 formatLabel={(option) =>
                   option.value !== ALL_CLASS_FILTER_VALUE ? (
@@ -725,7 +725,7 @@ const CourseManagementPage = (props: CourseManagementPageProps): JSX.Element => 
                           <CourseClassMark courseClass={course.class} />
                           <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex flex-wrap items-center gap-2">
-                              <h2 class="break-words font-sans text-base font-semibold text-text">
+                              <h2 class="wrap-break-word font-sans text-base font-semibold text-text">
                                 {course.name}
                               </h2>
                               <Show

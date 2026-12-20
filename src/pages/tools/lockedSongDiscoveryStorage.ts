@@ -1,3 +1,4 @@
+import { readLocalStorage, writeLocalStorage } from '../../utils/localStorage'
 import type { LockedSongObservation } from '../../utils/lockedSongDiscovery'
 import {
   LOCKED_SONG_DISCOVERY_OBSERVATIONS_STORAGE_PREFIX,
@@ -18,7 +19,7 @@ export const readLockedSongObservations = (
 ): LockedSongObservations => {
   if (!username) return {}
   try {
-    const stored = window.localStorage.getItem(
+    const stored = readLocalStorage(
       `${LOCKED_SONG_DISCOVERY_OBSERVATIONS_STORAGE_PREFIX}${username}`
     )
     const parsed: unknown = stored === null ? null : JSON.parse(stored)
@@ -51,14 +52,10 @@ export const saveLockedSongObservations = (
   observations: LockedSongObservations
 ): void => {
   if (!username) return
-  try {
-    window.localStorage.setItem(
-      `${LOCKED_SONG_DISCOVERY_OBSERVATIONS_STORAGE_PREFIX}${username}`,
-      JSON.stringify(observations)
-    )
-  } catch {
-    // 保存できない環境でも、入力操作は画面上で維持する。
-  }
+  writeLocalStorage(
+    `${LOCKED_SONG_DISCOVERY_OBSERVATIONS_STORAGE_PREFIX}${username}`,
+    JSON.stringify(observations)
+  )
 }
 
 /**

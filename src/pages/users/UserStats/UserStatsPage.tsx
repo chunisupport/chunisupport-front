@@ -1,79 +1,17 @@
 import { A, useParams } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowLeft from 'lucide-solid/icons/arrow-left'
 import type { Component } from 'solid-js'
-import { createMemo, createResource, ErrorBoundary, Show } from 'solid-js'
-import { fetchUserProfileSummary, fetchUserRatingOpHistory } from '../../../api/users'
+import { ErrorBoundary, Show } from 'solid-js'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import type {
-  PlayerMetricHistoryEntryDTO,
-  PlayerMetricHistoryResponseDTO,
-  UserProfileDTO,
-} from '../../../types/api'
+import { userStatsPageQueryOptions } from '../../../queries/userStats'
 import { isNotFoundApiError } from '../../../utils/apiError'
-import { isPlayerMetricHistoryNotFoundError } from '../../../utils/playerMetricHistory'
 import { buildUserProfilePagePath } from '../../../utils/userProfileRoute'
 import NotFoundPage from '../../NotFoundPage'
 import { PLAYER_METRIC_HISTORY_COPY } from './constants'
 import { RatingOpHistoryChart } from './RatingOpHistoryChart'
 import { RatingOpHistoryTable } from './RatingOpHistoryTable'
-
-type UserStatsPageLoadState =
-  | {
-      type: 'loaded'
-      username: string
-      profile: UserProfileDTO
-      entries: PlayerMetricHistoryEntryDTO[]
-    }
-  | {
-      type: 'notFound'
-      username: string
-    }
-  | {
-      type: 'error'
-      username: string
-      error: unknown
-    }
-
-/**
- * 公式指標履歴APIを取得し、履歴未作成を空配列へ変換する。
- *
- * @param username - 履歴を取得する公開ユーザー名。
- * @returns 公式指標履歴。履歴がまだ存在しない場合は空配列。
- */
-const fetchMetricHistory = async (username: string): Promise<PlayerMetricHistoryResponseDTO> => {
-  try {
-    return await fetchUserRatingOpHistory(username)
-  } catch (error) {
-    if (isPlayerMetricHistoryNotFoundError(error)) {
-      return { entries: [] }
-    }
-
-    throw error
-  }
-}
-
-/**
- * 公開プロフィールの存在と公式指標履歴を順に取得する。
- *
- * @param username - 表示対象の公開ユーザー名。
- * @returns ページ表示、未検出、取得失敗のいずれかの状態。
- */
-const fetchUserStatsPageLoadState = async (username: string): Promise<UserStatsPageLoadState> => {
-  try {
-    const profile = await fetchUserProfileSummary(username)
-    if (!profile.player) {
-      return { type: 'loaded', username, profile, entries: [] }
-    }
-
-    const history = await fetchMetricHistory(username)
-    return { type: 'loaded', username, profile, entries: history.entries }
-  } catch (error) {
-    return isNotFoundApiError(error)
-      ? { type: 'notFound', username }
-      : { type: 'error', username, error }
-  }
-}
 
 /**
  * 公開ユーザーの公式RATING・公式OVER POWER・公式OP%履歴を表示する。
@@ -82,22 +20,11 @@ const fetchUserStatsPageLoadState = async (username: string): Promise<UserStatsP
  */
 const UserStatsPage: Component = () => {
   const params = useParams<{ username: string }>()
-  const [pageState] = createResource(() => params.username, fetchUserStatsPageLoadState)
-  const currentState = createMemo(() => {
-    if (pageState.loading) return undefined
-
-    const state = pageState()
-    return state?.username === params.username ? state : undefined
-  })
-  const loadedState = createMemo(() => {
-    const state = currentState()
-    return state?.type === 'loaded' ? state : undefined
-  })
-  const errorState = createMemo(() => {
-    const state = currentState()
-    return state?.type === 'error' ? state : undefined
-  })
-  const isNotFound = createMemo(() => currentState()?.type === 'notFound')
+  const pageQuery = createQuery(() => userStatsPageQueryOptions(params.username))
+  /** @returns 対象ユーザーが存在しない場合は true。 */
+  const isNotFound = () => isNotFoundApiError(pageQuery.error)
+  /** @returns 未検出以外の取得失敗。失敗していない場合は undefined。 */
+  const loadError = () => (pageQuery.isError && !isNotFound() ? pageQuery.error : undefined)
 
   useDocumentTitle(() => `${params.username}さんの${PLAYER_METRIC_HISTORY_COPY.documentTitle}`)
 
@@ -111,14 +38,14 @@ const UserStatsPage: Component = () => {
     >
       <Show when={!isNotFound()} fallback={<NotFoundPage />}>
         <Show
-          when={!errorState()}
+          when={!loadError()}
           fallback={
             <div class="mx-auto w-full max-w-5xl p-4">
-              <LoadError error={errorState()?.error} />
+              <LoadError error={loadError()} />
             </div>
           }
         >
-          <Show when={loadedState()} fallback={<Loading />}>
+          <Show when={pageQuery.isSuccess && pageQuery.data} fallback={<Loading />}>
             {(state) => (
               <Show when={state().profile.player} fallback={<PlayerDataEmptyState />}>
                 {(player) => (

@@ -25,6 +25,20 @@ export function filterReleasedVersions<T extends VersionLike>(
 }
 
 /**
+ * バージョン一覧を稼働開始日の新しい順に並べる。
+ * API の返却順に依存せず、選択肢の表示順を揃えるために使う。
+ *
+ * @param versions - バージョン一覧。
+ * @returns 稼働開始日の降順、同日なら名前の降順に並べた新しい配列。
+ */
+export function sortVersionsNewestFirst<T extends VersionLike>(versions: readonly T[]): T[] {
+  return [...versions].sort(
+    (left, right) =>
+      right.released_at.localeCompare(left.released_at) || right.name.localeCompare(left.name, 'ja')
+  )
+}
+
+/**
  * バージョン名の短縮表示を返す。
  *
  * @param versionName - APIから返されたバージョン名。
@@ -58,8 +72,12 @@ export function getReleasedVersionShortNames(
   return released.map((version) => getShortVersionName(version.name))
 }
 
+/** バージョン一覧ごとの、リリース日（YYYY-MM-DD）から解決したバージョン名のキャッシュ */
+const versionNameByReleaseDateCache = new WeakMap<readonly VersionLike[], Map<string, string>>()
+
 /**
  * リリース日から該当するバージョン名を返す。
+ * 結果はバージョン一覧の配列ごとにキャッシュする。
  *
  * @param releaseDate - 楽曲のリリース日。
  * @param versions - APIから返されたバージョン一覧。未来分も含めた全件で解決する。
@@ -79,15 +97,26 @@ export function resolveVersionNameByReleaseDate(
     return '不明'
   }
 
-  const sorted = [...versions].sort((a, b) => a.released_at.localeCompare(b.released_at, 'ja'))
+  let cache = versionNameByReleaseDateCache.get(versions)
+  if (!cache) {
+    cache = new Map()
+    versionNameByReleaseDateCache.set(versions, cache)
+  }
+  const cached = cache.get(normalizedReleaseDate)
+  if (cached !== undefined) return cached
 
-  let candidate: string | null = null
-  for (const version of sorted) {
-    const releasedAt = version.released_at.slice(0, 10)
-    if (normalizedReleaseDate >= releasedAt) {
-      candidate = version.name
+  // 日付順に並べたとき最後に該当するバージョン = リリース日が最も新しい該当バージョン
+  let candidate: VersionLike | null = null
+  for (const version of versions) {
+    if (
+      normalizedReleaseDate >= version.released_at.slice(0, 10) &&
+      (!candidate || version.released_at >= candidate.released_at)
+    ) {
+      candidate = version
     }
   }
 
-  return candidate ?? '不明'
+  const name = candidate?.name ?? '不明'
+  cache.set(normalizedReleaseDate, name)
+  return name
 }

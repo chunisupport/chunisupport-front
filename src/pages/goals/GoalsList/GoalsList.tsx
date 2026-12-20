@@ -1,15 +1,12 @@
 import { useNavigate } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import type { Component } from 'solid-js'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  ErrorBoundary,
-  Show,
-} from 'solid-js'
+import { createEffect, createMemo, createSignal, ErrorBoundary, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { LoadError, Loading, PlayerDataEmptyState } from '../../../components'
+import { showErrorToast } from '../../../components/common/AppToast'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
+import { goalsListQueryOptions } from '../../../queries/goalsList'
 import type {
   GoalCreateRequest,
   GoalDTO,
@@ -23,6 +20,7 @@ import { GoalsListDialogs } from './components/list/GoalsListDialogs'
 import {
   buildGoalReorderAnnouncement,
   GOAL_COPY_ERROR_MESSAGE,
+  GOAL_DELETE_ERROR_MESSAGE,
   GOAL_GROUP_COPY,
   GOAL_REORDER_ERROR_MESSAGE,
   GOALS_LIMIT,
@@ -50,7 +48,6 @@ import {
   createGoalGroupRequest,
   deleteGoalGroupRequest,
   deleteGoalRequest,
-  fetchGoalsListData,
   reorderGoalGroupsRequest,
   reorderGoalsRequest,
   saveGoalRequest,
@@ -59,8 +56,6 @@ import {
 
 const GoalsList: Component = () => {
   const navigate = useNavigate()
-  const [refreshKey, setRefreshKey] = createSignal(0)
-
   const [formOpen, setFormOpen] = createSignal(false)
   const [groupsManageOpen, setGroupsManageOpen] = createSignal(false)
   const [deleteOpen, setDeleteOpen] = createSignal(false)
@@ -71,17 +66,22 @@ const GoalsList: Component = () => {
   const [copyingGoal, setCopyingGoal] = createSignal<GoalDTO | undefined>(undefined)
   const [isReordering, setIsReordering] = createSignal(false)
   const [isGroupMutating, setIsGroupMutating] = createSignal(false)
-  const [actionError, setActionError] = createSignal('')
   const [reorderAnnouncement, setReorderAnnouncement] = createSignal('')
   const [formError, setFormError] = createSignal('')
   const [groupError, setGroupError] = createSignal('')
   const [selectedGroupId, setSelectedGroupId] = createSignal<number | null>(null)
   const [groupDisplayMode, setGroupDisplayMode] = createSignal<GoalGroupDisplayMode>('horizontal')
 
-  const [resource, { mutate: mutateResource }] = createResource(
-    () => refreshKey(),
-    async () => fetchGoalsListData(() => navigate('/login', { replace: true }))
+  const goalsListQuery = createQuery(() =>
+    goalsListQueryOptions(() => navigate('/login', { replace: true }))
   )
+  /**
+   * 目標一覧画面の表示データを返す。
+   * queryのデータはstoreのプロキシになるため、大量の楽曲・レコードは追跡しない素のオブジェクトで読む。
+   *
+   * @returns 取得済みの表示データ。未取得の場合は undefined。
+   */
+  const resource = () => unwrap(goalsListQuery.data)
 
   const goalWithProgress = createMemo(() => buildGoalsWithProgress(resource()))
   const [orderedGoals, setOrderedGoals] = createSignal(goalWithProgress())
@@ -171,7 +171,6 @@ const GoalsList: Component = () => {
 
   const openCreateDialog = () => {
     setEditingGoal(undefined)
-    setActionError('')
     setFormError('')
     setFormOpen(true)
   }
@@ -188,7 +187,6 @@ const GoalsList: Component = () => {
 
   const handleEdit = (goal: GoalDTO) => {
     setEditingGoal(goal)
-    setActionError('')
     setFormError('')
     setFormOpen(true)
   }
@@ -202,15 +200,13 @@ const GoalsList: Component = () => {
   const handleCopy = async (goal: GoalDTO): Promise<void> => {
     if (isCopying() || (resource()?.goals.length ?? 0) >= GOALS_LIMIT) return
 
-    setActionError('')
     setCopyingGoal(goal)
     try {
-      const copiedGoal = await copyGoalRequest(goal)
-      mutateResource((currentData) =>
-        currentData ? { ...currentData, goals: [...currentData.goals, copiedGoal] } : currentData
-      )
+      await copyGoalRequest(goal)
+      // 通信待ちで保存中表示が残らないよう、再取得の完了は待たない。
+      void goalsListQuery.refetch()
     } catch (error) {
-      setActionError(toUserFriendlyErrorMessage(error, GOAL_COPY_ERROR_MESSAGE))
+      showErrorToast(toUserFriendlyErrorMessage(error, GOAL_COPY_ERROR_MESSAGE))
     } finally {
       setCopyingGoal(undefined)
     }
@@ -218,7 +214,6 @@ const GoalsList: Component = () => {
 
   const handleDeleteAsk = (goal: GoalDTO) => {
     setDeletingGoal(goal)
-    setActionError('')
     setDeleteOpen(true)
   }
 
@@ -232,12 +227,11 @@ const GoalsList: Component = () => {
     const data = resource()
     if (!data) return
 
-    setActionError('')
     try {
       const path = await saveGoalRecordFilterAndBuildPath(data, goal)
       navigate(path)
     } catch (error) {
-      setActionError(toUserFriendlyErrorMessage(error, RECORD_NAVIGATION_ERROR_MESSAGE))
+      showErrorToast(toUserFriendlyErrorMessage(error, RECORD_NAVIGATION_ERROR_MESSAGE))
     }
   }
 
@@ -255,15 +249,15 @@ const GoalsList: Component = () => {
   }
 
   const handleSave = async (payload: GoalCreateRequest | GoalUpdateRequest) => {
-    setActionError('')
     setFormError('')
     setIsSaving(true)
     try {
       const goal = editingGoal()
       await saveGoalRequest(goal, payload)
+      // 通信待ちで保存中表示が残らないよう、再取得の完了は待たない。
+      void goalsListQuery.refetch()
       setFormOpen(false)
       setEditingGoal(undefined)
-      setRefreshKey((prev) => prev + 1)
     } catch (error) {
       setFormError(toUserFriendlyErrorMessage(error, '保存に失敗しました。'))
     } finally {
@@ -271,19 +265,22 @@ const GoalsList: Component = () => {
     }
   }
 
-  const handleDelete = async () => {
+  /** 確認中の目標を削除する。失敗時はダイアログから再試行できる。
+   * @returns 削除処理の終了時に解決する Promise。
+   */
+  const handleDelete = async (): Promise<void> => {
     const goal = deletingGoal()
     if (!goal) return
 
-    setActionError('')
     setIsDeleting(true)
     try {
       await deleteGoalRequest(goal)
+      // 通信待ちで保存中表示が残らないよう、再取得の完了は待たない。
+      void goalsListQuery.refetch()
       setDeleteOpen(false)
       setDeletingGoal(undefined)
-      setRefreshKey((prev) => prev + 1)
     } catch (error) {
-      setActionError(toUserFriendlyErrorMessage(error, '削除に失敗しました。'))
+      showErrorToast(toUserFriendlyErrorMessage(error, GOAL_DELETE_ERROR_MESSAGE))
     } finally {
       setIsDeleting(false)
     }
@@ -314,7 +311,6 @@ const GoalsList: Component = () => {
       item.goal.group_id === groupId ? nextGroupGoals[nextGroupIndex++] : item
     )
 
-    setActionError('')
     setOrderedGoals(nextGoals)
     const movedIndex = nextGroupGoals.findIndex(({ goal }) => goal.id === activeId)
     const movedGoal = nextGroupGoals[movedIndex]?.goal
@@ -331,7 +327,7 @@ const GoalsList: Component = () => {
     )
       .catch((error: unknown) => {
         setOrderedGoals(previousGoals)
-        setActionError(toUserFriendlyErrorMessage(error, GOAL_REORDER_ERROR_MESSAGE))
+        showErrorToast(toUserFriendlyErrorMessage(error, GOAL_REORDER_ERROR_MESSAGE))
       })
       .finally(() => {
         setIsReordering(false)
@@ -428,15 +424,14 @@ const GoalsList: Component = () => {
 
   return (
     <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
-      <Show when={!resource.error} fallback={<LoadError error={resource.error} />}>
-        <Show when={!resource.loading} fallback={<Loading />}>
+      <Show when={!goalsListQuery.isError} fallback={<LoadError error={goalsListQuery.error} />}>
+        <Show when={!goalsListQuery.isPending} fallback={<Loading />}>
           <Show when={!resource()?.noPlayerData} fallback={<PlayerDataEmptyState />}>
             <GoalsListContent
               goalsCount={resource()?.goals.length ?? 0}
               groupView={currentGroupView()}
               groupViews={groupViews()}
               groupDisplayMode={groupDisplayMode()}
-              actionError={actionError()}
               isReordering={isReordering()}
               isCopying={isCopying()}
               copyingGroupId={copyingGoal()?.group_id}

@@ -7,13 +7,13 @@
 フロントエンドのホスト名へ `static.` を付けた配信元から、難易度別のJSONを取得します。
 `PUBLIC_CHART_STATS_BASE_URL` が設定されている場合は、その配信元を優先します。ローカル開発では `https://static.chunisup-dev.f5.si` を使用します。
 
-| 難易度 | パス |
-| --- | --- |
-| BASIC | `/v1/chart-stats/BASIC.json` |
-| ADVANCED | `/v1/chart-stats/ADVANCED.json` |
-| EXPERT | `/v1/chart-stats/EXPERT.json` |
-| MASTER | `/v1/chart-stats/MASTER.json` |
-| ULTIMA | `/v1/chart-stats/ULTIMA.json` |
+| 難易度      | パス                              |
+| ----------- | --------------------------------- |
+| BASIC       | `/v1/chart-stats/BASIC.json`      |
+| ADVANCED    | `/v1/chart-stats/ADVANCED.json`   |
+| EXPERT      | `/v1/chart-stats/EXPERT.json`     |
+| MASTER      | `/v1/chart-stats/MASTER.json`     |
+| ULTIMA      | `/v1/chart-stats/ULTIMA.json`     |
 | WORLD'S END | `/v1/chart-stats/WORLDS_END.json` |
 
 `rank`、`clear`、`combo` の各値は排他的な人数です。グラフは排他的な人数の構成比を表示し、表は既定で区分ごとの排他人数または達成率を表示します。`累積` を有効にすると各到達条件以上の累積人数または達成率を表示します。達成率の分母は `player_count` です。
@@ -38,7 +38,7 @@
 
 - 通常難易度（BASIC〜ULTIMA）は複数選択できます。WORLD'S ENDは列構成が異なるため単独でのみ選択でき、WORLD'S ENDを選ぶと通常難易度の選択が、通常難易度を選ぶとWORLD'S ENDの選択が外れます。
 - ダイアログを開くと表示中の難易度だけが選択された状態になります。表示していない難易度はダウンロード時に取得し、取得済みの難易度はキャッシュを使います。
-- `検索・フィルターを適用` が有効な場合、画面の曲名検索とフィルター条件を選択したすべての難易度に同じく適用します。WORLD'S ENDには定数範囲を適用しません。ジャンル・バージョン・楽曲名順の条件がある場合は、選択した難易度の楽曲マスタとバージョンを取得し終えるまでダウンロードできません。ダウンロード中はダイアログを閉じられません。
+- `検索・フィルターを適用` が有効な場合、画面の曲名検索とフィルター条件を選択したすべての難易度に同様に適用します。WORLD'S ENDには定数範囲を適用しません。ジャンル・バージョン・楽曲名順の条件がある場合は、選択した難易度の楽曲マスタとバージョンを取得し終えるまでダウンロードできません。ダウンロード中はダイアログを閉じられません。
 - 値は表示形式（グラフ／表、人数／割合、累積）に関係なく、静的JSONと同じ排他的な人数です。並び順は画面上のソートに関係なく、難易度タブの順・静的JSONの順です。
 - `JSON` は `{ "stats": [静的JSON, ...] }` の形で、難易度ごとの静的JSONを `charts` だけ絞り込み後の譜面に置き換えて並べます。
 - `CSV` と `TSV` は1譜面1行で選択した難易度を連結し、Excelで開けるようUTF-8 BOM付き、改行はCRLFです。列は `difficulty`、`song_id`、`title`、レベル情報（通常難易度は `const`・`is_const_unknown`、WORLD'S ENDは `level_star`・`attribute`）、`player_count`、`rank_*`、`clear_*`、`combo_*` の順で、各カテゴリは上位区分から並べます。

@@ -16,6 +16,7 @@ import {
   isWorldsendChartStats,
   sortChartStats,
 } from '../../../utils/chartStats'
+import { getHeatmapBackground } from '../../../utils/heatmapColor'
 import { formatInteger } from '../../../utils/numberFormat'
 import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
 import {
@@ -23,11 +24,7 @@ import {
   formatChartStatsValue,
   getChartStatsLevelClass,
 } from './chartStatsDisplay'
-import {
-  CHART_STATS_COPY,
-  CHART_STATS_HEATMAP_MAX_MIX_PERCENT,
-  type ChartStatsValueMode,
-} from './constants'
+import { CHART_STATS_COPY, type ChartStatsValueMode } from './constants'
 
 type ChartStatsTableProps = {
   /** 表示対象の譜面統計 */
@@ -90,19 +87,6 @@ const buildGridTemplateColumns = (columnCount: number): string =>
  */
 const getMetricShortLabel = (key: string, label: string): string =>
   getDefaultRecordHardLampLabel(key.toUpperCase() as SharedClearLamp) || label
-
-/**
- * 達成率に応じたテーマ連動のヒートマップ背景色を生成する。
- *
- * @param count - 達成人数。
- * @param playerCount - 集計対象プレイヤー数。
- * @returns アクセント色と面色を混ぜた背景色。
- */
-const getHeatmapBackground = (count: number, playerCount: number): string => {
-  const ratio = playerCount > 0 ? count / playerCount : 0
-  const mixPercent = Math.round(ratio * CHART_STATS_HEATMAP_MAX_MIX_PERCENT)
-  return `color-mix(in srgb, var(--cs-color-action-primary) ${mixPercent}%, var(--cs-color-surface))`
-}
 
 /**
  * 譜面統計から楽曲詳細へのリンクを生成する。

@@ -1,6 +1,7 @@
 import { Button } from '@kobalte/core/button'
 import { Tooltip } from '@kobalte/core/tooltip'
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import ChartColumnIncreasing from 'lucide-solid/icons/chart-column-increasing'
 import {
   type Component,
@@ -13,8 +14,10 @@ import {
   onMount,
   Show,
 } from 'solid-js'
+import { fetchUserRatingRank } from '../../../api/users'
 import { HONOR_TYPE_CLASS_NAMES } from '../../../constants/honors'
 import { getPossessionClassName } from '../../../constants/possession'
+import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import type {
   HonorDTO,
@@ -25,6 +28,7 @@ import type {
 } from '../../../types/api'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../../utils/overPowerFormat'
 import { normalizePossessionName } from '../../../utils/possession'
+import { getRankingOrdinalSuffix } from '../../../utils/rankingPosition'
 import { formatNullablePlayerRating } from '../../../utils/ratingFormat'
 import { buildTheoreticalOverPowerTargetDifficultyBySongId } from '../../../utils/theoreticalOverPowerTarget'
 import {
@@ -56,6 +60,8 @@ type Props = {
   playerInfo: PlayerDTO
   honors: HonorDTO[]
   rating: UserRatingDTO
+  /** 計算レートと計算OVER POWERの順位を取得する公開ユーザー名。プレビューでは省略する。 */
+  ratingRankUsername?: string
   /** RATING・OVER POWER・OP%履歴ページへのリンク先。省略時は履歴ボタンを表示しない */
   historyHref?: string
   /** 通常譜面レコード。未取得時はOVER POWER値・達成率の定数未判明判定を行わない */
@@ -175,7 +181,7 @@ const honorTypeClassNames: Record<HonorDTO['type_name'], string> = HONOR_TYPE_CL
  * @param props - 表示対象の称号とローテーションアニメーションの有無。
  * @returns 称号表示の JSX 要素。
  */
-const HonorTitle: Component<HonorTitleProps> = (props) => {
+export const HonorTitle: Component<HonorTitleProps> = (props) => {
   const [shouldScroll, setShouldScroll] = createSignal(false)
   let titleTextRef: HTMLSpanElement | undefined
 
@@ -224,6 +230,71 @@ const HonorTitle: Component<HonorTitleProps> = (props) => {
 }
 
 /**
+ * 副指標が折り返す場合に、順位を主指標の横へ移す。
+ * @param rank - 表示する順位。
+ * @param elements - 描画後の指標行、主指標、副指標。
+ * @returns 順位を主指標の横へ表示するかを示すアクセサー。
+ */
+const useRankBesideValue = (
+  rank: () => number | null,
+  elements: () => readonly [HTMLElement, HTMLElement, HTMLElement]
+) => {
+  const [besideValue, setBesideValue] = createSignal(false)
+
+  createEffect(() => {
+    if (!rank() || typeof ResizeObserver === 'undefined') return
+
+    const [metrics, value, secondary] = elements()
+    const updatePlacement = () => {
+      // 順位を含めて測ると、順位を移動するたびに折り返しの判定が変わる。
+      const gap = Number.parseFloat(getComputedStyle(metrics).columnGap)
+      const width =
+        value.getBoundingClientRect().width + gap + secondary.getBoundingClientRect().width
+      setBesideValue(width > metrics.getBoundingClientRect().width)
+    }
+
+    let frameID = 0
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frameID)
+      frameID = requestAnimationFrame(updatePlacement)
+    })
+    for (const element of [metrics, value, secondary]) observer.observe(element)
+    updatePlacement()
+    onCleanup(() => {
+      observer.disconnect()
+      cancelAnimationFrame(frameID)
+    })
+  })
+
+  return besideValue
+}
+
+type MetricRankProps = {
+  label: string
+  rank: number
+  besideValue: boolean
+}
+
+/**
+ * 計算指標の順位を英語ラベルと序数で表示する。
+ * @param props - 指標のラベルと順位、主指標の横へ表示するかどうか。
+ * @returns 指標欄に配置する順位。
+ */
+const MetricRank: Component<MetricRankProps> = (props) => (
+  <span
+    class="font-jost text-sm leading-none"
+    classList={{ 'order-first': props.besideValue, 'basis-full': !props.besideValue }}
+    lang="en"
+  >
+    <span class="text-xs font-medium">{props.label}:</span>{' '}
+    <span class="font-semibold">
+      {props.rank.toLocaleString('en-US')}
+      <span class="text-xs font-medium">{getRankingOrdinalSuffix(props.rank)}</span>
+    </span>
+  </span>
+)
+
+/**
  * ユーザーの称号、レベル、指標とRATING・OVER POWER・OP%履歴への導線を表示する。
  * カード背景色はポゼッションに応じて切り替える。
  *
@@ -240,6 +311,40 @@ export const UserNameplate: Component<Props> = (props) => {
   const possessionName = createMemo(
     () => props.possessionName ?? normalizePossessionName(props.playerInfo.possession)
   )
+  const ratingRankQuery = createQuery(() => {
+    const username = props.ratingRankUsername ?? ''
+    const viewer = authSession.user?.username ?? null
+    const status = authSession.status
+    return {
+      queryKey: ['user-rating-rank', username, status, viewer],
+      queryFn: ({ signal }) => fetchUserRatingRank(username, signal),
+      enabled: username !== '' && status !== 'unknown',
+      gcTime: 0,
+    }
+  })
+  const ratingRank = createMemo(() =>
+    ratingRankQuery.isSuccess ? ratingRankQuery.data.rating_rank : null
+  )
+  const overPowerRank = createMemo(() =>
+    ratingRankQuery.isSuccess ? (ratingRankQuery.data.overpower_rank ?? null) : null
+  )
+  let ratingMetrics!: HTMLElement
+  let ratingValue!: HTMLElement
+  let ratingAverages!: HTMLSpanElement
+  let overPowerMetrics!: HTMLElement
+  let overPowerValue!: HTMLElement
+  let overPowerPercent!: HTMLSpanElement
+  const ratingRankBesideValue = useRankBesideValue(ratingRank, () => [
+    ratingMetrics,
+    ratingValue,
+    ratingAverages,
+  ])
+  const overPowerRankBesideValue = useRankBesideValue(overPowerRank, () => [
+    overPowerMetrics,
+    overPowerValue,
+    overPowerPercent,
+  ])
+
   const playerRatingText = createMemo(() => formatNullablePlayerRating(props.rating.rating))
   const bestRatingText = createMemo(() => formatNullablePlayerRating(props.rating.best_average))
   const newRatingText = createMemo(() => formatNullablePlayerRating(props.rating.new_average))
@@ -350,7 +455,7 @@ export const UserNameplate: Component<Props> = (props) => {
       </Show>
       <div class="mb-2 flex flex-row items-end justify-between gap-2">
         <p class="">Lv. {props.playerInfo.level}</p>
-        <h1 class="min-w-0 flex-1 break-words text-center font-sans text-xl font-medium">
+        <h1 class="min-w-0 flex-1 wrap-break-word text-center font-sans text-xl font-medium">
           {props.playerInfo.name}
         </h1>
         <ClassEmblem
@@ -363,14 +468,20 @@ export const UserNameplate: Component<Props> = (props) => {
         <dl class="space-y-2">
           <div>
             <dt class="text-sm font-medium leading-tight">{USER_NAMEPLATE_METRIC_LABELS.rating}</dt>
-            <dd class="flex flex-wrap items-baseline gap-x-2 leading-none">
-              <strong class="font-jost text-2xl font-semibold tracking-tight">
+            <dd ref={ratingMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
+              <strong
+                ref={ratingValue}
+                class="order-first font-jost text-2xl/none font-semibold tracking-tight"
+              >
                 <UnknownConstMetricValue
                   value={playerRatingText()}
                   unknown={ratingHasUnknownChartConstants()}
                 />
               </strong>
-              <span class="user-nameplate-metric-secondary font-jost text-base font-semibold">
+              <span
+                ref={ratingAverages}
+                class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
+              >
                 {USER_NAMEPLATE_METRIC_LABELS.best}{' '}
                 <UnknownConstMetricValue
                   value={bestRatingText()}
@@ -383,14 +494,26 @@ export const UserNameplate: Component<Props> = (props) => {
                   unknown={newHasUnknownChartConstants()}
                 />
               </span>
+              <Show when={ratingRank()}>
+                {(rank) => (
+                  <MetricRank
+                    label={USER_NAMEPLATE_METRIC_LABELS.ratingRank}
+                    rank={rank()}
+                    besideValue={ratingRankBesideValue()}
+                  />
+                )}
+              </Show>
             </dd>
           </div>
           <div classList={{ 'pr-20': !!props.historyHref }}>
             <dt class="text-sm font-medium leading-tight">
               {USER_NAMEPLATE_METRIC_LABELS.overPower}
             </dt>
-            <dd class="flex flex-wrap items-baseline gap-x-2 leading-none">
-              <strong class="font-jost text-2xl font-semibold tracking-tight">
+            <dd ref={overPowerMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
+              <strong
+                ref={overPowerValue}
+                class="order-first font-jost text-2xl/none font-semibold tracking-tight"
+              >
                 <Show when={overPowerValueText() !== undefined}>
                   <UnknownConstMetricValue
                     value={overPowerValueText() ?? ''}
@@ -398,7 +521,10 @@ export const UserNameplate: Component<Props> = (props) => {
                   />
                 </Show>
               </strong>
-              <span class="user-nameplate-metric-secondary font-jost text-base font-semibold">
+              <span
+                ref={overPowerPercent}
+                class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
+              >
                 <Show when={overPowerPercentText() !== undefined} fallback="%">
                   <UnknownConstMetricValue
                     value={`${overPowerPercentText() ?? ''}%`}
@@ -406,6 +532,15 @@ export const UserNameplate: Component<Props> = (props) => {
                   />
                 </Show>
               </span>
+              <Show when={overPowerRank()}>
+                {(rank) => (
+                  <MetricRank
+                    label={USER_NAMEPLATE_METRIC_LABELS.overPowerRank}
+                    rank={rank()}
+                    besideValue={overPowerRankBesideValue()}
+                  />
+                )}
+              </Show>
             </dd>
           </div>
         </dl>

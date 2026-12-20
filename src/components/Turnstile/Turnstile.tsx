@@ -45,6 +45,7 @@ let turnstileScriptPromise: Promise<TurnstileGlobal> | undefined
 
 /**
  * Cloudflare Turnstile のクライアントスクリプトをexplicit rendering用に読み込む。
+ * 読み込みに失敗した場合はキャッシュとスクリプトタグを破棄し、次回呼び出しで再試行する。
  *
  * @returns 読み込み済みのTurnstileグローバルAPI。
  */
@@ -65,14 +66,25 @@ const loadTurnstileScript = (): Promise<TurnstileGlobal> => {
     )
     const script = existingScript ?? document.createElement('script')
 
+    /**
+     * 失敗した読み込みを破棄し、次回のマウント時に新しいスクリプトで再試行できるようにする。
+     *
+     * @param error - 呼び出し元へ返す読み込みエラー。
+     */
+    const fail = (error: Error) => {
+      turnstileScriptPromise = undefined
+      script.remove()
+      reject(error)
+    }
     const handleLoad = () => {
       if (window.turnstile) {
         resolve(window.turnstile)
         return
       }
-      reject(new Error('Turnstile API is not available.'))
+      fail(new Error('Turnstile API is not available.'))
     }
-    const handleError = () => reject(new Error('Failed to load Turnstile script.'))
+    /** スクリプトの通信失敗を読み込みエラーとして扱う。 */
+    const handleError = () => fail(new Error('Failed to load Turnstile script.'))
 
     script.addEventListener('load', handleLoad, { once: true })
     script.addEventListener('error', handleError, { once: true })

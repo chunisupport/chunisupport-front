@@ -750,6 +750,59 @@
   --cs-color-possession-rainbow-bg: var(--cs-color-honor-rainbow-3);
   --cs-color-possession-rainbow-border: var(--cs-color-honor-rainbow-2);
   --cs-gradient-possession-rainbow-bg: var(--cs-gradient-honor-rainbow-bg);
+  /* 極（profile_kiwami.png・筐体極虹準拠の高彩度プリズム＋2方向の斜め光ファセット） */
+  --cs-color-possession-kiwami-bg: #ff4fa8;
+  --cs-color-possession-kiwami-border: #9a3ec8;
+  --cs-gradient-possession-kiwami-bg:
+    linear-gradient(
+      114deg,
+      rgb(255 255 255 / 26%) 0%,
+      rgb(255 255 255 / 4%) 11%,
+      transparent 15%,
+      transparent 24%,
+      rgb(255 255 255 / 30%) 24.6%,
+      rgb(255 255 255 / 8%) 35%,
+      transparent 41%,
+      transparent 49%,
+      rgb(255 255 255 / 24%) 49.6%,
+      transparent 59%,
+      transparent 66%,
+      rgb(255 255 255 / 6%) 68%,
+      rgb(255 255 255 / 32%) 78.4%,
+      transparent 79%,
+      transparent 86%,
+      rgb(255 255 255 / 24%) 86.6%,
+      transparent 97%
+    ),
+    linear-gradient(
+      66deg,
+      transparent 0% 9%,
+      rgb(255 255 255 / 26%) 9.6%,
+      rgb(255 255 255 / 5%) 21%,
+      transparent 26%,
+      transparent 36%,
+      rgb(255 255 255 / 5%) 38%,
+      rgb(255 255 255 / 28%) 48.4%,
+      transparent 49%,
+      transparent 61%,
+      rgb(255 255 255 / 24%) 61.6%,
+      transparent 74%,
+      transparent 81%,
+      rgb(255 255 255 / 30%) 81.6%,
+      rgb(255 255 255 / 6%) 92%,
+      transparent 97%
+    ),
+    linear-gradient(
+      105deg,
+      #9f52ff 0%,
+      #ff3ca8 18%,
+      #ff6d6a 34%,
+      #ffb838 50%,
+      #fff040 64%,
+      #45eb8a 78%,
+      #2cd4ff 90%,
+      #3d82ff 100%
+    );
   --cs-shadow-honor-title: 0 1px 2px rgb(0 0 0 / 28%), 0 3px 8px rgb(0 0 0 / 22%);
 
   /* ===== スコアランク（SSSP / SSS / SS / S / A / B / C / D） ===== */
@@ -833,8 +886,9 @@
   --cs-color-lamp-brave-text: var(--color-yellow-900);
   --cs-color-lamp-absolute-bg: #fdf5a7;
   --cs-color-lamp-absolute-text: var(--color-yellow-900);
-  --cs-color-lamp-catastrophy-bg: var(--color-green-200);
-  --cs-color-lamp-catastrophy-text: var(--color-green-900);
+  /* CATASTROPHYはハードランプの最上位として、AJC・FULL CHAIN RAINBOWと同じ虹色で表示する */
+  --cs-color-lamp-catastrophy-bg: var(--cs-color-lamp-all-justice-critical-rainbow-1);
+  --cs-color-lamp-catastrophy-text: var(--cs-color-lamp-all-justice-critical-text);
   --cs-color-lamp-failed-bg: var(--color-gray-100);
   --cs-color-lamp-failed-text: var(--color-gray-300);
   --cs-color-lamp-none-bg: var(--color-gray-100);
@@ -1147,8 +1201,7 @@
     .bg-lamp-full-combo-bg,
     .bg-lamp-all-justice-bg,
     .bg-lamp-brave-bg,
-    .bg-lamp-absolute-bg,
-    .bg-lamp-catastrophy-bg
+    .bg-lamp-absolute-bg
   ) {
     background-image: var(--cs-gradient-record-lamp-badge-gloss);
   }
@@ -1612,11 +1665,47 @@
   }
 
   .user-honor-title--expert {
-    --honor-background: var(--honor-shine), #e4c438;
+    --honor-background:
+      var(--honor-shine),
+      linear-gradient(
+        135deg,
+        #f12929 0 15px,
+        rgb(241 41 41 / 45%) 15px 38px,
+        transparent 38px 41px,
+        rgb(241 41 41 / 45%) 41px 45px,
+        transparent 45px 100%
+      ),
+      linear-gradient(
+        315deg,
+        #f12929 0 15px,
+        rgb(241 41 41 / 45%) 15px 38px,
+        transparent 38px 41px,
+        rgb(241 41 41 / 45%) 41px 45px,
+        transparent 45px 100%
+      ),
+      #e4c438;
   }
 
   .user-honor-title--master {
-    --honor-background: var(--honor-shine), #fdf5a7;
+    --honor-background:
+      var(--honor-shine),
+      linear-gradient(
+        135deg,
+        #8e1be5 0 15px,
+        rgb(142 27 229 / 40%) 15px 38px,
+        transparent 38px 41px,
+        rgb(142 27 229 / 40%) 41px 45px,
+        transparent 45px 100%
+      ),
+      linear-gradient(
+        315deg,
+        #8e1be5 0 15px,
+        rgb(142 27 229 / 40%) 15px 38px,
+        transparent 38px 41px,
+        rgb(142 27 229 / 40%) 41px 45px,
+        transparent 45px 100%
+      ),
+      #fdf5a7;
   }
 
   .user-honor-title--ultima {
@@ -1682,6 +1771,14 @@
     --nameplate-border-color: var(--cs-color-possession-rainbow-border);
   }
 
+  .user-nameplate--kiwami {
+    --nameplate-background-color: var(--cs-color-possession-kiwami-bg);
+    --nameplate-background-image: var(--cs-gradient-possession-kiwami-bg);
+    --nameplate-border-color: var(--cs-color-possession-kiwami-border);
+    --cs-color-possession-text-muted: var(--color-gray-800);
+    --cs-color-possession-divider: rgb(0 0 0 / 24%);
+  }
+
   .user-nameplate hr {
     border-color: var(--color-border);
   }
@@ -1740,6 +1837,43 @@
       calc(var(--goal-card-drag-activation-delay) - var(--goal-card-drag-ripple-start-delay)) linear
       var(--goal-card-drag-ripple-start-delay);
   }
+
+  /* バージョン制覇称号のランク色（SPIRIT=銀 / TRIBUTE=金 / LEGEND=虹 / FOREVER=プラチナ） */
+  .version-conquest-title-accent {
+    background-color: var(--version-conquest-title-bg);
+    background-image: var(--version-conquest-title-image);
+  }
+
+  .version-conquest-title-badge--conquered {
+    color: var(--cs-color-possession-text);
+    background-color: var(--version-conquest-title-bg);
+    background-image: var(--version-conquest-title-image);
+    border-color: var(--version-conquest-title-border);
+  }
+
+  .version-conquest-title--spirit {
+    --version-conquest-title-bg: var(--cs-color-possession-silver-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-silver-bg);
+    --version-conquest-title-border: var(--cs-color-possession-silver-border);
+  }
+
+  .version-conquest-title--tribute {
+    --version-conquest-title-bg: var(--cs-color-possession-gold-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-gold-bg);
+    --version-conquest-title-border: var(--cs-color-possession-gold-border);
+  }
+
+  .version-conquest-title--forever {
+    --version-conquest-title-bg: var(--cs-color-possession-platina-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-platina-bg);
+    --version-conquest-title-border: var(--cs-color-possession-platina-border);
+  }
+
+  .version-conquest-title--legend {
+    --version-conquest-title-bg: var(--cs-color-possession-rainbow-bg);
+    --version-conquest-title-image: var(--cs-gradient-possession-rainbow-bg);
+    --version-conquest-title-border: var(--cs-color-possession-rainbow-border);
+  }
 }
 
 @layer base {
@@ -1776,5 +1910,15 @@
 
   main {
     overscroll-behavior-y: auto;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+
+  /* 読み込み中に内容が短くなってもスクロールバー分の幅を保ち、出し入れによる横幅のちらつきを防ぐ */
+  #app-main {
+    scrollbar-gutter: stable;
   }
 }

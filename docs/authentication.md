@@ -30,7 +30,7 @@
 - `@ID` は API の `GET /internal/me/x-account` から取得する。API は、X での認証直後にフロントが送る OAuth 1.0a のアクセストークン（`TwitterAuthProvider.credentialFromResult`）で X API の `GET /2/users/me` を呼び、X が返した値だけを保存する。数値IDを Firebase に連携済みの X と照合するため、フロントから別の `@ID` を送り込むことはできない。
 - 取得し直すのは、X でのログイン・新規登録の完了時・設定からの連携のとき（`src/usecases/auth/syncXAccount.ts`）。アクセストークンは認証直後にしか得られないため、それ以外のタイミングでは更新されない。X 側で `@ID` を変えた場合は、次に X でログインするまで古い `@ID` のままになる。
 - 未登録の X アカウントでログイン画面から新規登録へ進んだ場合は、ログイン画面での認証結果をメモリ上で新規登録画面へ引き継ぎ、登録完了時に取得する。ページを再読み込みした場合は引き継がれない。
-- 再認証では取得しない。退会の直前に再認証するため、取得の要求が退会と並行して届き、削除済みのユーザーへ保存しようとするのを避ける。
+- 再認証では取得しない。退会の直前に再認証するため、取得リクエストが退会処理と並行して届き、削除済みのユーザーへ保存しようとするのを避ける。
 - 保存済みの数値IDが現在の連携先と一致しない場合（連携し直した直後など）や、まだ取得していない場合は、従来どおり表示名で表示する。
 - 取得に失敗しても認証の処理は止めない。
 
@@ -41,6 +41,7 @@
 - Google ではログイン中のメールアドレスを事前選択させる。別アカウントを選ぶと Firebase が `auth/user-mismatch` で拒否する。
 - 再認証、アカウント選択、ログイン方法の連携のポップアップをユーザーが閉じた場合（`auth/popup-closed-by-user`）は、本人の意思による中断として扱う。エラーは表示せず、操作前の状態に戻す。判定は `isAuthPopupClosedError`（`src/utils/errorMessage.ts`）に集約している。
 - 退会のエラーは確認ダイアログの中だけに表示し、ダイアログを閉じるとクリアする。
+- 最後の管理者が退会しようとした場合は、「ユーザー管理」で別のユーザーを管理者にするよう案内する。
 - ユーザー名変更と退会のエラー文言は `resolveReauthErrorMessage`（`src/pages/settings/reauthErrorMessage.ts`）で決める。別アカウントでの再認証（`auth/user-mismatch`）と再認証の有効期限切れ（`recent_sign_in_required`）は専用の文言、それ以外はエラーコードやステータスに応じた文言にする。ユーザー名変更は入力欄、退会は確認ダイアログに表示する。
 - Google アカウント変更では、変更先を選び直す必要があるエラー（`recent_sign_in_required` など）はウィザード本体に、別アカウントでの本人確認（`auth/user-mismatch`・`invalid_credentials`）などやり直せるエラーは本人確認ダイアログに表示する。
 - 退会後と、Google アカウント変更後にセッションを変更先へ切り替えられなかった場合は、`discardLocalSession`（`src/usecases/auth/discardLocalSession.ts`）で端末内のログイン状態とキャッシュを破棄してログイン画面へ遷移する。サーバー側の処理は完了しているため、サインアウトやキャッシュの削除に失敗しても遷移を止めない。
@@ -51,7 +52,7 @@
 
 - Google: [Sign in with Google のブランドガイドライン](https://developers.google.com/identity/branding-guidelines) が配布する「G」ロゴ（`https://developers.google.com/static/identity/images/g-logo.png`）を `src/assets/brands/google-g-logo.png` に置いている（2026年11月取得、グラデーション版）。
   - 標準色のまま使う。単色化・色変更・サイズ変更（20px で表示）はしない。
-  - G は白い背景の上に置く規定がある。テーマの面の色によらず満たすため、枠を白丸（`--color-brand-google-logo-bg`）にしている。
+  - G は白い背景の上に置く規定がある。テーマの背景色によらず満たすため、枠を白丸（`--color-brand-google-logo-bg`）にしている。
   - ボタン自体の推奨色はライト（塗り `#FFFFFF`・線 `#747775`・文字 `#1F1F1F`）、ダーク（塗り `#131314`・線 `#8E918F`・文字 `#E3E3E3`）、ニュートラル（塗り `#F2F2F2`・線なし・文字 `#1F1F1F`）。
   - 操作ボタンでは「G」だけにせず、ボタンの枠と文言（「Googleでログイン」「Googleで続ける」など）を付ける。他のログイン方法より目立たなくしない。
   - ボタン画像一式は `https://developers.google.com/static/identity/images/signin-assets.zip` で配布されている。

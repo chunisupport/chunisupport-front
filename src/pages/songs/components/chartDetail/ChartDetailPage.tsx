@@ -1,12 +1,13 @@
 import { Button } from '@kobalte/core/button'
+import { createQuery } from '@tanstack/solid-query'
 import type { JSX } from 'solid-js'
-import { createMemo, createResource, createSignal, Show } from 'solid-js'
+import { createMemo, createSignal, Show } from 'solid-js'
 import { LoadError, Loading } from '../../../../components'
 import { CheckboxField } from '../../../../components/common/CheckboxField'
 import AdminRankingLink from '../../../../components/common/ranking/AdminRankingLink'
 import FriendRankingSection from '../../../../components/common/ranking/FriendRankingSection'
 import type { FriendRankingTableEntry } from '../../../../components/common/ranking/FriendRankingTable'
-import { fetchVersions } from '../../../../queries/masterData'
+import { versionsQueryOptions } from '../../../../queries/masterData'
 import type { ScoreHistoryEntryDTO } from '../../../../types/api'
 import {
   SCORE_HISTORY_MAX_ENTRIES_LABEL,
@@ -49,9 +50,13 @@ type Props = {
  * @returns スコア推移とフレンドランキングを含む譜面詳細画面。
  */
 const ChartDetailPage = (props: Props) => {
-  const [versions] = createResource(fetchVersions)
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versions = () => versionsQuery.data
   const [showVersions, setShowVersions] = createSignal(true)
-  const availableVersions = createMemo(() => (versions.error ? [] : (versions()?.versions ?? [])))
+  const availableVersions = createMemo(() =>
+    versionsQuery.error ? [] : (versions()?.versions ?? [])
+  )
 
   return (
     <main class="mx-auto w-full max-w-5xl space-y-6 p-4">
@@ -83,12 +88,12 @@ const ChartDetailPage = (props: Props) => {
             when={!props.historyError && !props.isHistoryLoading && props.historyEntries.length > 0}
           >
             <ScoreHistoryTableDialog>
-              <Show when={!versions.error}>
+              <Show when={!versionsQuery.error}>
                 <CheckboxField
                   id="score-history-version-label-toggle"
                   checked={showVersions()}
                   label={SCORE_HISTORY_VERSION_LABEL_TOGGLE}
-                  disabled={versions.loading}
+                  disabled={versionsQuery.isPending}
                   onChange={setShowVersions}
                   class="mb-3 w-fit"
                   inputClass="peer"

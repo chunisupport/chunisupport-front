@@ -16,7 +16,8 @@ import { useFilterResetLongPress } from '../../../components/common/filterReset/
 import { SONG_FILTER_INPUT_CLASS } from '../../../components/common/filterStyles'
 import { RangeControlRow, TextRangeInput } from '../../../components/common/RangeInput'
 import type { NameFolderDTO, VersionSummaryDTO } from '../../../types/api'
-import { getShortVersionName } from '../../../utils/versionConverter'
+import { normalizeNonNegativeDecimalInput } from '../../../utils/rangeInput'
+import { getShortVersionName, sortVersionsNewestFirst } from '../../../utils/versionConverter'
 import {
   createSongFilters,
   SONG_FILTER_LABELS as LABELS,
@@ -67,8 +68,11 @@ export default function SongFilterPanel(props: Props) {
   const filterResetLongPress = useFilterResetLongPress({
     isDisabled: () => false,
     onReset: () => props.onChange(createSongFilters()),
-    onClick: () => setOpen(true),
+    onClick: () => handleOpenChange(true),
   })
+  /** バージョン選択肢（稼働開始日の新しい順） */
+  const versionNames = () => sortVersionsNewestFirst(props.versions).map((version) => version.name)
+
   /**
    * 指定された条件だけを更新する。
    * @param key - 更新対象のキー。
@@ -152,11 +156,8 @@ export default function SongFilterPanel(props: Props) {
           placeholder={LABELS.unselected}
         />
         <VersionMultiSelect
-          options={toMultiSelectOptions(
-            props.versions.map((version) => version.name),
-            getShortVersionName
-          )}
-          selected={draft().versions ?? props.versions.map((version) => version.name)}
+          options={toMultiSelectOptions(versionNames(), getShortVersionName)}
+          selected={draft().versions ?? versionNames()}
           onChange={(value) =>
             update(
               'versions',
@@ -167,6 +168,7 @@ export default function SongFilterPanel(props: Props) {
         />
         <NameFolderFilterMultiSelect
           nameFolders={props.nameFolders}
+          disabled={props.nameFolders.length === 0}
           selected={draft().nameFolders}
           onChange={(value) => update('nameFolders', value)}
           placeholder={LABELS.unselected}
@@ -181,7 +183,7 @@ export default function SongFilterPanel(props: Props) {
             value: draft().bpmMin,
             inputMode: 'decimal',
             invalid: bpmInvalid(),
-            normalizeInput: normalizeBpmInput,
+            normalizeInput: normalizeNonNegativeDecimalInput,
             onChange: (value) => update('bpmMin', value),
           }}
           end={{
@@ -190,7 +192,7 @@ export default function SongFilterPanel(props: Props) {
             value: draft().bpmMax,
             inputMode: 'decimal',
             invalid: bpmInvalid(),
-            normalizeInput: normalizeBpmInput,
+            normalizeInput: normalizeNonNegativeDecimalInput,
             onChange: (value) => update('bpmMax', value),
           }}
         />
@@ -223,15 +225,6 @@ export default function SongFilterPanel(props: Props) {
       </div>
     </AppDialog>
   )
-}
-
-/**
- * BPM欄で非負の小数と入力途中の値を許可する。
- * @param value - 入力文字列。
- * @returns 許可する入力。不正な文字列はnull。
- */
-function normalizeBpmInput(value: string): string | null {
-  return /^\d*(?:\.\d*)?$/.test(value) ? value : null
 }
 
 /**

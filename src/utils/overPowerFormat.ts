@@ -1,7 +1,13 @@
 import { formatTruncatedFixed } from './numberFormat'
+import { calculateDisplayedScoreDifference } from './scoreDifference'
 
 const OVER_POWER_PERCENT_DECIMAL_PLACES = 5
 const OVER_POWER_VALUE_DECIMAL_PLACES = 3
+const OVER_POWER_DIFFERENCE_FORMATTER = new Intl.NumberFormat('ja-JP', {
+  signDisplay: 'always',
+  minimumFractionDigits: OVER_POWER_VALUE_DECIMAL_PLACES,
+  maximumFractionDigits: OVER_POWER_VALUE_DECIMAL_PLACES,
+})
 
 /**
  * OVER POWER値を小数点以下3桁の固定小数点表示文字列へ整形する。
@@ -11,6 +17,26 @@ const OVER_POWER_VALUE_DECIMAL_PLACES = 3
  */
 export const formatOverPowerValue = (value: number): string =>
   formatTruncatedFixed(value, OVER_POWER_VALUE_DECIMAL_PLACES)
+
+/**
+ * 順位表の計算OVER POWERを比較し、小数3桁で符号付きの差分を整形する。
+ * @param ownValue - ログイン本人の表示値。未計算または比較不要の場合は null。
+ * @param otherValue - 比較相手の表示値。未計算の場合は null。
+ * @returns 自分から対象を引いた差と表示文字列。比較できない場合は undefined。
+ */
+export const getPlayerOverPowerDifference = (
+  ownValue: string | null,
+  otherValue: string | null
+) => {
+  const value = calculateDisplayedScoreDifference(
+    ownValue === null ? undefined : Number(ownValue),
+    otherValue === null ? null : Number(otherValue),
+    OVER_POWER_VALUE_DECIMAL_PLACES
+  )
+  return value === undefined
+    ? undefined
+    : { value, text: OVER_POWER_DIFFERENCE_FORMATTER.format(value) }
+}
 
 /**
  * OVER POWER達成率を指定桁数で切り捨てた表示文字列へ整形する。

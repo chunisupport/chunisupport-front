@@ -102,26 +102,13 @@ const GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS = {
   avg_score: '対象譜面の平均スコアを目標にします。',
   hardlamp_count: '指定ハードランプ以上を達成した譜面数を目標にします。',
   combolamp_count: 'FULL COMBO / ALL JUSTICE の達成数を目標にします。',
-  fullchain_count: '指定したFULL CHAIN種別と一致する譜面数を目標にします。',
+  fullchain_count: '指定したFULL CHAIN以上を達成した譜面数を目標にします。',
   rainbow_count: '曲ごとにBASICからMASTER、存在する場合はULTIMAまでのAJ達成を数えます。',
   total_score: '対象譜面のスコア合計を目標にします。',
   overpower_value: '対象譜面のOVER POWER合計値を目標にします。',
   overpower_percent: '対象譜面のOVER POWER達成率を目標にします。',
 } as const satisfies Record<GoalAchievementType, string>
 
-const GOAL_ACHIEVEMENT_TYPES = [
-  'rank_count',
-  'score_count',
-  'rating_count',
-  'avg_score',
-  'hardlamp_count',
-  'combolamp_count',
-  'fullchain_count',
-  'rainbow_count',
-  'total_score',
-  'overpower_value',
-  'overpower_percent',
-] as const satisfies readonly GoalAchievementType[]
 const MAX_OVERPOWER_PERCENT = 100
 
 /**
@@ -131,7 +118,7 @@ const MAX_OVERPOWER_PERCENT = 100
  * @returns 目標種別として定義済みの値ならtrue。
  */
 const isGoalAchievementType = (value: string): value is GoalAchievementType =>
-  GOAL_ACHIEVEMENT_TYPES.includes(value as GoalAchievementType)
+  Object.hasOwn(GOAL_ACHIEVEMENT_TYPE_DESCRIPTIONS, value)
 
 /**
  * 目標の作成・編集に使う入力ダイアログを表示する。
@@ -197,8 +184,11 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
   const genreSelectOptions = createMemo(() =>
     props.masterData.genres.map((genre) => createMultiSelectOption(String(genre.id), genre.name))
   )
+  // 番号はリリース日の昇順で振られるため、表示だけ新しい順へ反転する。
   const versionSelectOptions = createMemo(() =>
-    versionOptions().map((option) => createMultiSelectOption(option.value, option.label))
+    [...versionOptions()]
+      .reverse()
+      .map((option) => createMultiSelectOption(option.value, option.label))
   )
   const nameFolderSelectOptions = createMemo(() =>
     props.masterData.name_folders.map((nameFolder) =>
@@ -255,45 +245,51 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
   }
 
   // ダイアログを開いたタイミングで作成・編集モードに応じた初期値へ同期するため。
-  createEffect(() => {
-    if (!props.open) return
-    setErrorMessage('')
-    setGaugeStartErrorMessage('')
+  // 開いている間の一覧の再取得でマスタの参照が変わっても、入力中の値を初期値へ戻さないよう開閉だけを追跡する。
+  createEffect(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return
+        setErrorMessage('')
+        setGaugeStartErrorMessage('')
 
-    const nextState = createGoalFormInitialState(props.initialGoal, {
-      allDifficultySelections: allDifficultySelections(),
-      allGenreSelections: allGenreSelections(),
-      allVersionSelections: allVersionSelections(),
-      allNameFolderSelections: allNameFolderSelections(),
-      defaultDifficultySelections: defaultDifficultySelections(),
-    })
+        const nextState = createGoalFormInitialState(props.initialGoal, {
+          allDifficultySelections: allDifficultySelections(),
+          allGenreSelections: allGenreSelections(),
+          allVersionSelections: allVersionSelections(),
+          allNameFolderSelections: allNameFolderSelections(),
+          defaultDifficultySelections: defaultDifficultySelections(),
+        })
 
-    setTitle(nextState.title)
-    setGroupId(resolveGoalFormGroupId(props.initialGoal, props.initialGroupId))
-    setAchievementType(nextState.achievementType)
-    setScore(nextState.score)
-    setRating(nextState.rating)
-    setRank(nextState.rank)
-    setCount(nextState.count)
-    setCountMode(nextState.countMode)
-    setTotal(nextState.total)
-    setTotalMode(nextState.totalMode)
-    setHardLamp(nextState.hardLamp)
-    setComboLamp(nextState.comboLamp)
-    setFullChain(nextState.fullChain)
-    setInvertValue(nextState.invertValue)
-    setInvertPercentage(nextState.invertPercentage)
-    setGaugeStartMode(nextState.gaugeStartMode)
-    setGaugeStart(nextState.gaugeStart)
-    setApplyGaugeStartToPercentage(nextState.applyGaugeStartToPercentage)
-    setChartTargetMode(nextState.chartTargetMode)
-    setDiffs(nextState.diffs)
-    setConstSelection(nextState.constSelection)
-    constRangeDraft.sync(nextState.constSelection.constRange)
-    setGenres(nextState.genres)
-    setVersions(nextState.versions)
-    setNameFolders(nextState.nameFolders)
-  })
+        setTitle(nextState.title)
+        setGroupId(resolveGoalFormGroupId(props.initialGoal, props.initialGroupId))
+        setAchievementType(nextState.achievementType)
+        setScore(nextState.score)
+        setRating(nextState.rating)
+        setRank(nextState.rank)
+        setCount(nextState.count)
+        setCountMode(nextState.countMode)
+        setTotal(nextState.total)
+        setTotalMode(nextState.totalMode)
+        setHardLamp(nextState.hardLamp)
+        setComboLamp(nextState.comboLamp)
+        setFullChain(nextState.fullChain)
+        setInvertValue(nextState.invertValue)
+        setInvertPercentage(nextState.invertPercentage)
+        setGaugeStartMode(nextState.gaugeStartMode)
+        setGaugeStart(nextState.gaugeStart)
+        setApplyGaugeStartToPercentage(nextState.applyGaugeStartToPercentage)
+        setChartTargetMode(nextState.chartTargetMode)
+        setDiffs(nextState.diffs)
+        setConstSelection(nextState.constSelection)
+        constRangeDraft.sync(nextState.constSelection.constRange)
+        setGenres(nextState.genres)
+        setVersions(nextState.versions)
+        setNameFolders(nextState.nameFolders)
+      }
+    )
+  )
 
   const getDraftAttributes = (): GoalRequest['attributes'] =>
     buildGoalFormAttributes({
@@ -303,6 +299,8 @@ const GoalFormDialog: Component<GoalFormDialogProps> = (props) => {
       constSelection: constSelection(),
       genres: genres(),
       versions: versions(),
+      allGenres: allGenreSelections(),
+      allVersions: allVersionSelections(),
       nameFolders: nameFolders(),
       allNameFolders: allNameFolderSelections(),
     })

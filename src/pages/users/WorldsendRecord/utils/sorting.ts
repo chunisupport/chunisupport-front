@@ -5,11 +5,7 @@ import {
 } from '../../../../utils/recordUpdatedAt'
 import { compareSongsByReading } from '../../../../utils/songTitleSorting'
 import { normalizeSortConditions, type SortCondition } from '../../../../utils/sortConditions'
-import {
-  parseSortQuery,
-  type SortDirection,
-  type SortParamsSource,
-} from '../../../../utils/sortingQuery'
+import { parseSortQuery, type SortParamsSource } from '../../../../utils/sortingQuery'
 import {
   compareNullableNumberWithMissingLast,
   compareNumberWithUnplayedLast,
@@ -222,25 +218,3 @@ export const sortWorldsendRecordsByConditions = <TRecord extends WorldsendRecord
     records,
     normalizeWorldsendRecordSortConditions(sortConditions)
   )
-
-/**
- * WORLD'S END レコードを単一条件でソートする。
- *
- * @param records - ソート対象の WORLD'S END レコード配列。
- * @param currentSortKey - ソート対象の列キー。未指定の場合はソートしない。
- * @param currentSortDirection - ソート方向。未指定の場合はソートしない。
- * @returns 単一条件で並べ替えた WORLD'S END レコード配列。
- */
-export const sortWorldsendRecords = <TRecord extends WorldsendRecordDTO>(
-  records: TRecord[],
-  currentSortKey: WorldsendRecordSortKey | null,
-  currentSortDirection: SortDirection | null
-): TRecord[] => {
-  if (!currentSortKey || !currentSortDirection) {
-    return records
-  }
-
-  return sortWorldsendRecordsByResolvedConditions(records, [
-    { key: currentSortKey, direction: currentSortDirection },
-  ])
-}

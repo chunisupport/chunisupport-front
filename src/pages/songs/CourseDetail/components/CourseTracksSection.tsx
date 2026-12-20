@@ -40,7 +40,7 @@ import {
 } from '../../../../constants/courseTracks'
 import { getCoursePickKeys, saveCoursePickKeys } from '../../../../stores/coursePicks'
 import type { CourseDetailDTO, CourseTrackCandidateDTO } from '../../../../types/api'
-import { toChartLevelLabel } from '../../../../utils/chartLevel'
+import { formatChartConstLabel } from '../../../../utils/chartConstFormat'
 import {
   type CourseCandidateDifficulty,
   type CourseCandidateFilter,
@@ -48,6 +48,7 @@ import {
   type CourseCandidateSortKey,
   filterAndSortCourseCandidates,
   listCourseCandidateDifficulties,
+  listUnavailableCourseCharts,
   pickRandomCourseCandidate,
   resolveCoursePicks,
 } from '../../../../utils/courseTrackCandidates'
@@ -103,7 +104,7 @@ const TRACK_CARD_INNER_LINK_CLASS =
 const formatChartMetaLabel = (chart: CourseTrackCandidateDTO): string => {
   // コース詳細では属性と星数だけで足りるため、ノーツ数は表示しない
   if (chart.difficulty === 'WORLDSEND') return formatCourseWorldsendChart({ ...chart, notes: null })
-  return chart.is_const_unknown ? `Lv.${toChartLevelLabel(chart.const)}` : chart.const.toFixed(1)
+  return formatChartConstLabel(chart)
 }
 
 /**
@@ -561,12 +562,9 @@ const CourseTrackCard = (props: {
   const [dialogOpen, setDialogOpen] = createSignal(false)
   /** @returns この枠の候補譜面。未登録の枠は空。 */
   const candidates = () => props.track?.candidates ?? []
-  const unavailable = createMemo(() => {
-    const track = props.track
-    if (!track || track.selection_type === 'RANDOM_FILTER') return []
-    const candidateKeys = new Set(track.candidates.map(courseChartKey))
-    return track.charts.filter((chart) => !candidateKeys.has(courseChartKey(chart)))
-  })
+  const unavailable = createMemo(() =>
+    props.track ? listUnavailableCourseCharts(props.track) : []
+  )
 
   /** @returns 固定枠で先頭候補が取得できている場合の譜面。 */
   const fixedChart = () =>
@@ -659,7 +657,7 @@ const CourseTrackCard = (props: {
                 }`}
               >
                 <p
-                  class={`break-words font-sans ${
+                  class={`wrap-break-word font-sans ${
                     props.picked ? 'text-xs text-text-muted' : 'text-base font-semibold text-text'
                   }`}
                 >

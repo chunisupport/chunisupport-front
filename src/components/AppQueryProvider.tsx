@@ -3,7 +3,10 @@ import { createEffect, type JSX } from 'solid-js'
 import { appQueryClient } from '../lib/queryClient'
 import { courseQueryKeys } from '../queries/courses'
 import { clearFriendQueriesForUser } from '../queries/friends'
-import { removeUserRecordQuery } from '../queries/users'
+import { removeOwnGoalsQuery } from '../queries/goals'
+import { goalsListQueryKeys } from '../queries/goalsList'
+import { playerStatsQueryKeys } from '../queries/playerStats'
+import { removeFavoriteSongsQueriesForViewer, removeUserRecordQuery } from '../queries/users'
 import { authSession } from '../stores/authSession'
 
 type AppQueryProviderProps = {
@@ -12,7 +15,8 @@ type AppQueryProviderProps = {
 }
 
 /**
- * ログアウトやユーザー名の変更時に、旧ユーザーのフレンド・コース関連キャッシュと楽曲レコードを破棄する。
+ * ログアウトやユーザー名の変更時に、旧ユーザーのフレンド・コース・レコード・お気に入り・目標・統計のキャッシュを破棄する。
+ * キーにユーザー名を含まない本人用queryも、取得中の結果を別アカウントの画面で共有しないよう破棄する。
  *
  * @param props - QueryClient配下のアプリケーション要素。
  * @returns 認証ライフサイクル監視を付与した要素。
@@ -29,6 +33,10 @@ const AuthenticatedUserQueryLifecycle = (props: AppQueryProviderProps): JSX.Elem
     if (usernameToClear && usernameToClear !== currentUsername) {
       queryClient.removeQueries({ queryKey: courseQueryKeys.user(usernameToClear) })
       removeUserRecordQuery(queryClient, usernameToClear)
+      removeFavoriteSongsQueriesForViewer(queryClient, usernameToClear)
+      removeOwnGoalsQuery(queryClient, usernameToClear)
+      queryClient.removeQueries({ queryKey: goalsListQueryKeys.own() })
+      queryClient.removeQueries({ queryKey: playerStatsQueryKeys.all })
       void clearFriendQueriesForUser(queryClient, usernameToClear)
     }
   })

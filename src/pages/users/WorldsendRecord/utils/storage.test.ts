@@ -25,20 +25,21 @@ const loadStorageModule = async () => {
   return import('./storage.ts')
 }
 
-test('現行スキーマ5のWORLD END保存フィルターは選択条件を変更せず復元する', async () => {
+test('現行スキーマ6のWORLD END保存フィルターは選択条件を変更せず復元する', async () => {
   // Given: AJCを選択しない現行スキーマの保存値。
   const { toSavedWorldsendFilter } = await loadStorageModule()
   const filter = {
     ...DEFAULT_WORLDSEND_FILTER,
     title: '現行WE',
     combo_lamp: ['ALL JUSTICE' as const],
+    chain_lamp: ['FULL CHAIN PLATINUM' as const],
     nameFolders: ['SA'],
   }
   const dto: RecordFilterDTO = {
     id: 'current-worldsend',
     name: '現行WE',
     filter_type: 'worldsend',
-    schema_version: 5,
+    schema_version: 6,
     filter,
     created_at: '2026-11-12T00:00:00Z',
     updated_at: '2026-11-12T00:00:00Z',
@@ -64,7 +65,7 @@ test("buildSavedWorldsendFilterRequest は WORLD'S END 用の保存リクエス�
   // Then
   assert.equal(result.name, 'WE高難度')
   assert.equal(result.filter_type, 'worldsend')
-  assert.equal(result.schema_version, 5)
+  assert.equal(result.schema_version, 6)
   assert.deepEqual(result.filter, filter)
 })
 
@@ -138,6 +139,57 @@ test('スキーマ4のALL JUSTICE単独選択にはAJCを追加しない', async
   assert.deepEqual(result.filter?.combo_lamp, ['ALL JUSTICE'])
 })
 
+test('toSavedWorldsendFilter はスキーマ5のFULL CHAIN PLATINUM選択にRAINBOWを補完する', async () => {
+  // Given: RAINBOWの選択肢がなかったスキーマ5の全選択条件。
+  const { toSavedWorldsendFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: 'schema-5-worldsend',
+    name: 'スキーマ5',
+    filter_type: 'worldsend',
+    schema_version: 5,
+    filter: {
+      ...DEFAULT_WORLDSEND_FILTER,
+      chain_lamp: ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null],
+    },
+    created_at: '2026-11-12T00:00:00Z',
+    updated_at: '2026-11-12T00:00:00Z',
+  }
+
+  // When: 保存値を画面用に変換する。
+  const result = toSavedWorldsendFilter(dto)
+
+  // Then: RAINBOWも選択済みになる。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.chain_lamp, [
+    'FULL CHAIN PLATINUM',
+    'FULL CHAIN GOLD',
+    null,
+    'FULL CHAIN RAINBOW',
+  ])
+})
+
+test('スキーマ6以降のFULL CHAIN PLATINUM単独選択にはRAINBOWを補完しない', async () => {
+  // Given: RAINBOW選択肢の追加後に、意図してPLATINUMだけを選んだスキーマ6の保存値。
+  // 保存形式が今後上がっても、スキーマ6は補完対象（5以前）に含めない。
+  const { toSavedWorldsendFilter } = await loadStorageModule()
+  const dto: RecordFilterDTO = {
+    id: 'schema-6-worldsend',
+    name: 'スキーマ6',
+    filter_type: 'worldsend',
+    schema_version: 6,
+    filter: { ...DEFAULT_WORLDSEND_FILTER, chain_lamp: ['FULL CHAIN PLATINUM'] },
+    created_at: '2026-12-07T00:00:00Z',
+    updated_at: '2026-12-07T00:00:00Z',
+  }
+
+  // When: 保存値を画面用に変換する。
+  const result = toSavedWorldsendFilter(dto)
+
+  // Then: PLATINUMだけの選択がそのまま残る。
+  assert.equal(result.isValid, true)
+  assert.deepEqual(result.filter?.chain_lamp, ['FULL CHAIN PLATINUM'])
+})
+
 test('toSavedWorldsendFilter は旧スキーマのDTOを古くて無効な保存フィルターとして残す', async () => {
   // Given
   const { toSavedWorldsendFilter } = await loadStorageModule()
@@ -182,6 +234,10 @@ test('toSavedWorldsendFilter は無効なスキーマでは有効なフィルタ
   assert.equal(result.isValid, false)
   assert.equal(result.filter, null)
   assert.equal(result.invalidReason, '古い形式のため無効です。')
+
+  const fractional = toSavedWorldsendFilter({ ...dto, schema_version: 4.5 })
+  assert.equal(fractional.isValid, false)
+  assert.equal(fractional.filter, null)
 })
 
 test('toSavedWorldsendFilter は有効なスキーマでも壊れた保存値は無効にすること', async () => {
@@ -204,4 +260,28 @@ test('toSavedWorldsendFilter は有効なスキーマでも壊れた保存値は
   assert.equal(result.isValid, false)
   assert.equal(result.filter, null)
   assert.equal(result.invalidReason, '保存値が壊れているため無効です。')
+})
+
+test('toSavedWorldsendFilter は対応する最古のスキーマ2を有効にし、現行より新しいスキーマを無効にすること', async () => {
+  // Given: 対応範囲の下端と、現行より新しいスキーマの保存値。
+  const { SAVED_WORLDSEND_FILTER_SCHEMA_VERSION, toSavedWorldsendFilter } =
+    await loadStorageModule()
+  const createDto = (schemaVersion: number): RecordFilterDTO => ({
+    id: '22222222-2222-2222-2222-222222222222',
+    name: '範囲確認',
+    filter_type: 'worldsend',
+    schema_version: schemaVersion,
+    filter: { ...DEFAULT_WORLDSEND_FILTER },
+    created_at: '2026-06-15T12:00:00Z',
+    updated_at: '2026-06-15T12:00:00Z',
+  })
+
+  // When: 各スキーマの保存値を読み込む。
+  const oldest = toSavedWorldsendFilter(createDto(2))
+  const newer = toSavedWorldsendFilter(createDto(SAVED_WORLDSEND_FILTER_SCHEMA_VERSION + 1))
+
+  // Then: 下端は有効になり、現行より新しいものは無効になる。
+  assert.equal(oldest.isValid, true)
+  assert.equal(newer.isValid, false)
+  assert.equal(newer.filter, null)
 })

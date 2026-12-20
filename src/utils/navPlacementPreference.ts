@@ -1,3 +1,5 @@
+import { readLocalStorage, writeLocalStorage } from './localStorage'
+
 /** 幅の広い画面で縦レールとして表示するナビゲーションの配置側 */
 export type NavRailSide = 'left' | 'right'
 
@@ -34,12 +36,8 @@ const readSide = <TSide extends string>(
   storageKey: string,
   sides: readonly [TSide, ...TSide[]]
 ): TSide => {
-  try {
-    const value = window.localStorage.getItem(storageKey)
-    return sides.find((side) => side === value) ?? sides[0]
-  } catch {
-    return sides[0]
-  }
+  const value = readLocalStorage(storageKey)
+  return sides.find((side) => side === value) ?? sides[0]
 }
 
 /**
@@ -48,13 +46,7 @@ const readSide = <TSide extends string>(
  * @param side 保存する配置側
  * @returns なし
  */
-const saveSide = (storageKey: string, side: string): void => {
-  try {
-    window.localStorage.setItem(storageKey, side)
-  } catch {
-    // 保存できない環境でも、現在の表示だけは切り替えられるようにする。
-  }
-}
+const saveSide = (storageKey: string, side: string): void => writeLocalStorage(storageKey, side)
 
 /**
  * 縦レールの配置側を読み取る。

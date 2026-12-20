@@ -1,25 +1,17 @@
 import { useSearchParams } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import type { Component } from 'solid-js'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  ErrorBoundary,
-  onMount,
-  Show,
-  Suspense,
-} from 'solid-js'
-import {
-  addMyFavoriteSong,
-  deleteMyFavoriteSong,
-  fetchUserFavoriteSongs,
-  fetchUserLockedSongs,
-} from '../../../api/users'
+import { createEffect, createMemo, createSignal, ErrorBoundary, onMount, Show } from 'solid-js'
+import { addMyFavoriteSong, deleteMyFavoriteSong } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { createRecordViewState } from '../../../hooks/createRecordViewState'
-import { fetchMasterData, fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { masterDataQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
+import {
+  invalidateOwnFavoriteSongsQuery,
+  userFavoriteSongsQueryOptions,
+  userLockedSongsQueryOptions,
+} from '../../../queries/users'
 import {
   readStandardRecordColumnsSetting,
   readStandardRecordFilterSetting,
@@ -113,6 +105,17 @@ const restoreInitialStandardRecordFilter = async (
 }
 
 /**
+ * 一括更新の全リクエストが完了するまで待つ。
+ * @param requests - 同時に送信した追加または削除のリクエスト。
+ * @returns 全件成功で解決し、失敗があれば最初のエラーで拒否するPromise。
+ */
+const saveFavoriteSongChanges = async (requests: readonly Promise<unknown>[]): Promise<void> => {
+  const results = await Promise.allSettled(requests)
+  const failure = results.find((result) => result.status === 'rejected')
+  if (failure) throw failure.reason
+}
+
+/**
  * 通常レコード一覧とフィルター操作 UI を表示する。
  *
  * @param props - 表示対象ユーザー名と通常レコードを含むレスポンス。
@@ -120,45 +123,33 @@ const restoreInitialStandardRecordFilter = async (
  */
 const UserRecord: Component<Props> = (props) => {
   const { songsResponse: allSongs, ensureSongsLoaded, isSongsLoading } = useSongsData()
-  const [masterData] = createResource(fetchMasterData)
-  const [versionData] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const masterDataQuery = createQuery(masterDataQueryOptions)
+  /** @returns 取得済みのマスターデータ。未取得の場合は undefined。 */
+  const masterData = () => masterDataQuery.data
+  const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versionData = () => versionDataQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
 
   // フィルターダイアログの開閉状態
   const [filterOpen, setFilterOpen] = createSignal(false)
   const [sortSettingsOpen, setSortSettingsOpen] = createSignal(false)
   const [columnSettingsOpen, setColumnSettingsOpen] = createSignal(false)
   const [favoriteSongsOpen, setFavoriteSongsOpen] = createSignal(false)
-  const [favoriteSongsUnavailable, setFavoriteSongsUnavailable] = createSignal(false)
-  const [lockedSongsUnavailable, setLockedSongsUnavailable] = createSignal(false)
   const canManageFavoriteSongs = createMemo(
     () => authSession.status === 'authenticated' && authSession.user?.username === props.username
   )
-  const [favoriteSongs, { refetch: refetchFavoriteSongs }] = createResource(
-    () => props.username,
-    async (username) => {
-      try {
-        const response = await fetchUserFavoriteSongs(username)
-        setFavoriteSongsUnavailable(false)
-        return response
-      } catch {
-        setFavoriteSongsUnavailable(true)
-        return { items: [] }
-      }
-    }
+  const favoriteSongs = createQuery(() =>
+    userFavoriteSongsQueryOptions(
+      authSession.status === 'unknown' ? null : props.username,
+      authSession.user?.username ?? null
+    )
   )
-  const [lockedSongs] = createResource(
-    () => props.username,
-    async (username) => {
-      try {
-        const response = await fetchUserLockedSongs(username)
-        setLockedSongsUnavailable(false)
-        return response
-      } catch {
-        setLockedSongsUnavailable(true)
-        return { items: [] }
-      }
-    }
+  const favoriteSongItems = () => (favoriteSongs.isError ? undefined : favoriteSongs.data?.items)
+  const lockedSongs = createQuery(() =>
+    userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -208,12 +199,12 @@ const UserRecord: Component<Props> = (props) => {
 
   const visibleColumns = createMemo(() => getVisibleColumns(visibleColumnIds()))
   const favoriteSongIds = createMemo<ReadonlySet<string>>(
-    () => new Set(favoriteSongs()?.items.map((item) => item.id) ?? [])
+    () => new Set(favoriteSongItems()?.map((item) => item.id) ?? [])
   )
   const lockedSongKeys = createMemo<ReadonlySet<string>>(
     () =>
       new Set(
-        lockedSongs()?.items.map((item) => createLockedSongKey(item.id, item.is_ultima)) ?? []
+        lockedSongs.data?.items.map((item) => createLockedSongKey(item.id, item.is_ultima)) ?? []
       )
   )
 
@@ -239,12 +230,12 @@ const UserRecord: Component<Props> = (props) => {
   })
 
   createEffect(() => {
-    if (!favoriteSongsUnavailable() || !filters().favoriteSongsOnly) return
+    if (!favoriteSongs.isError || !filters().favoriteSongsOnly) return
     setFilters((current) => ({ ...current, favoriteSongsOnly: false }))
   })
 
   createEffect(() => {
-    if (!lockedSongsUnavailable() || !filters().excludeLockedSongs) return
+    if (!lockedSongs.isError || !filters().excludeLockedSongs) return
     setFilters((current) => ({ ...current, excludeLockedSongs: false }))
   })
 
@@ -270,7 +261,8 @@ const UserRecord: Component<Props> = (props) => {
    * @returns 保存と再取得の完了時に解決されるPromise。
    */
   const handleSaveFavoriteSongs = async (nextDisplayIds: string[]): Promise<void> => {
-    const currentItems = favoriteSongs()?.items
+    const username = props.username
+    const currentItems = favoriteSongItems()
     if (!currentItems) {
       throw new Error('お気に入り楽曲の読み込みが完了していません。')
     }
@@ -281,121 +273,121 @@ const UserRecord: Component<Props> = (props) => {
     const addedIds = [...nextIds].filter((id) => !currentIds.has(id))
 
     try {
-      await Promise.all(deletedIds.map(deleteMyFavoriteSong))
-      await Promise.all(addedIds.map((id) => addMyFavoriteSong({ id })))
+      await saveFavoriteSongChanges(deletedIds.map(deleteMyFavoriteSong))
+      await saveFavoriteSongChanges(addedIds.map((id) => addMyFavoriteSong({ id })))
     } finally {
-      await Promise.resolve(refetchFavoriteSongs()).catch(() => undefined)
+      await invalidateOwnFavoriteSongsQuery(username)
     }
   }
 
   return (
-    <Suspense fallback={<Loading />}>
-      <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
+    <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
+      <Show
+        when={!allSongs.error && !masterDataQuery.error && !versionDataQuery.error}
+        fallback={
+          <LoadError error={allSongs.error ?? masterDataQuery.error ?? versionDataQuery.error} />
+        }
+      >
         <Show
-          when={!allSongs.error && !masterData.error && !versionData.error}
-          fallback={<LoadError error={allSongs.error ?? masterData.error ?? versionData.error} />}
+          when={
+            !isSongsLoading() &&
+            masterData() &&
+            versionData() &&
+            ready() &&
+            (!filters().favoriteSongsOnly || Boolean(favoriteSongItems())) &&
+            (!filters().excludeLockedSongs || Boolean(lockedSongs.data))
+          }
+          fallback={<Loading />}
         >
-          <Show
-            when={
-              !isSongsLoading() &&
-              masterData() &&
-              versionData() &&
-              ready() &&
-              (!filters().favoriteSongsOnly || (!favoriteSongs.loading && favoriteSongs())) &&
-              (!filters().excludeLockedSongs || (!lockedSongs.loading && lockedSongs()))
-            }
-            fallback={<Loading />}
-          >
-            <div class="mx-2 text-sm">
-              {/* フィルター関連UI */}
-              <FilterToolbar
-                title={filters().title}
-                onTitleChange={(value) => applyFilters({ ...filters(), title: value })}
-                onOpenFilter={() => setFilterOpen(true)}
-                onResetFilter={resetFiltersAndSort}
-                onOpenSortSettings={() => setSortSettingsOpen(true)}
-                onOpenColumnSettings={() => setColumnSettingsOpen(true)}
-                titleActive={hasTitleFilterChanges()}
-                filterActive={hasFilterOptionChanges()}
-                filterButtonTone={filterButtonTone()}
+          <div class="mx-2 text-sm">
+            {/* フィルター関連UI */}
+            <FilterToolbar
+              title={filters().title}
+              onTitleChange={(value) => applyFilters({ ...filters(), title: value })}
+              onOpenFilter={() => setFilterOpen(true)}
+              onResetFilter={resetFiltersAndSort}
+              onOpenSortSettings={() => setSortSettingsOpen(true)}
+              onOpenColumnSettings={() => setColumnSettingsOpen(true)}
+              titleActive={hasTitleFilterChanges()}
+              filterActive={hasFilterOptionChanges()}
+              filterButtonTone={filterButtonTone()}
+            />
+
+            {/* フィルター統計 */}
+            {filteredCount() > 0 && (
+              <FilterStats
+                stats={stats()}
+                open={filterStatsOpen()}
+                onOpenChange={setFilterStatsOpen}
               />
+            )}
 
-              {/* フィルター統計 */}
-              {filteredCount() > 0 && (
-                <FilterStats
-                  stats={stats()}
-                  open={filterStatsOpen()}
-                  onOpenChange={setFilterStatsOpen}
-                />
-              )}
+            <p class="mb-2 text-sm text-text-muted">
+              全 {totalCount()} 件中 {filteredCount()} 件を表示
+            </p>
 
-              <p class="mb-2 text-sm text-text-muted">
-                全 {totalCount()} 件中 {filteredCount()} 件を表示
-              </p>
+            {/* レコード一覧 */}
+            <RecordDataTable
+              records={sortedRecords()}
+              active={props.active}
+              onReadyChange={props.onReadyChange}
+              columns={visibleColumns()}
+              sortKey={primarySort()?.key ?? null}
+              sortDirection={primarySort()?.direction ?? null}
+              emptyMessage="データがありません"
+              resetDeps={filterStatsOpen()}
+              getColumnRenderer={getRecordColumnRenderer}
+              onSortChange={handleSortChange}
+            />
 
-              {/* レコード一覧 */}
-              <RecordDataTable
-                records={sortedRecords()}
-                active={props.active}
-                onReadyChange={props.onReadyChange}
-                columns={visibleColumns()}
-                sortKey={primarySort()?.key ?? null}
-                sortDirection={primarySort()?.direction ?? null}
-                emptyMessage="データがありません"
-                resetDeps={filterStatsOpen()}
-                getColumnRenderer={getRecordColumnRenderer}
-                onSortChange={handleSortChange}
+            {/* フィルターダイアログ */}
+            <FilterDialog
+              rangePlaceholders={rangePlaceholders()}
+              open={filterOpen()}
+              onOpenChange={setFilterOpen}
+              filters={filters()}
+              onChange={applyFilters}
+              masterData={masterData()}
+              versions={versionData()?.versions}
+              nameFolders={nameFolders()}
+              defaultFilter={defaultFilter()}
+              onOpenFavoriteSongs={() => setFavoriteSongsOpen(true)}
+              favoriteSongsDisabled={
+                !canManageFavoriteSongs() || favoriteSongs.isPending || favoriteSongs.isError
+              }
+              lockedSongsDisabled={lockedSongs.isPending || lockedSongs.isError}
+            />
+
+            <SortDialog
+              open={sortSettingsOpen()}
+              onOpenChange={setSortSettingsOpen}
+              sortConditions={sortConditions()}
+              onApply={setSortConditions}
+            />
+
+            <ColumnSettingsDialog
+              open={columnSettingsOpen()}
+              onOpenChange={setColumnSettingsOpen}
+              visibleColumnIds={visibleColumnIds()}
+              onApply={applyVisibleColumns}
+            />
+
+            <Show when={canManageFavoriteSongs() && allSongs() && favoriteSongItems()}>
+              <FavoriteSongsDialog
+                open={favoriteSongsOpen()}
+                songs={allSongs()?.songs ?? []}
+                genres={masterData()?.genres ?? []}
+                versions={versionData()?.versions ?? []}
+                nameFolders={nameFolders() ?? []}
+                favoriteSongs={favoriteSongItems() ?? []}
+                onOpenChange={setFavoriteSongsOpen}
+                onSave={handleSaveFavoriteSongs}
               />
-
-              {/* フィルターダイアログ */}
-              <FilterDialog
-                rangePlaceholders={rangePlaceholders()}
-                open={filterOpen()}
-                onOpenChange={setFilterOpen}
-                filters={filters()}
-                onChange={applyFilters}
-                masterData={masterData()}
-                versions={versionData()?.versions}
-                nameFolders={nameFolders()}
-                defaultFilter={defaultFilter()}
-                onOpenFavoriteSongs={() => setFavoriteSongsOpen(true)}
-                favoriteSongsDisabled={
-                  !canManageFavoriteSongs() || favoriteSongs.loading || favoriteSongsUnavailable()
-                }
-                lockedSongsDisabled={lockedSongs.loading || lockedSongsUnavailable()}
-              />
-
-              <SortDialog
-                open={sortSettingsOpen()}
-                onOpenChange={setSortSettingsOpen}
-                sortConditions={sortConditions()}
-                onApply={setSortConditions}
-              />
-
-              <ColumnSettingsDialog
-                open={columnSettingsOpen()}
-                onOpenChange={setColumnSettingsOpen}
-                visibleColumnIds={visibleColumnIds()}
-                onApply={applyVisibleColumns}
-              />
-
-              <Show when={canManageFavoriteSongs() && allSongs() && favoriteSongs()}>
-                <FavoriteSongsDialog
-                  open={favoriteSongsOpen()}
-                  songs={allSongs()?.songs ?? []}
-                  genres={masterData()?.genres ?? []}
-                  versions={versionData()?.versions ?? []}
-                  nameFolders={nameFolders() ?? []}
-                  favoriteSongs={favoriteSongs()?.items ?? []}
-                  onOpenChange={setFavoriteSongsOpen}
-                  onSave={handleSaveFavoriteSongs}
-                />
-              </Show>
-            </div>
-          </Show>
+            </Show>
+          </div>
         </Show>
-      </ErrorBoundary>
-    </Suspense>
+      </Show>
+    </ErrorBoundary>
   )
 }
 

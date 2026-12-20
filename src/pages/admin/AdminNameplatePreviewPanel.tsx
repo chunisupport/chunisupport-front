@@ -3,12 +3,12 @@ import { createMemo, createSignal, For } from 'solid-js'
 import { AppButton } from '../../components/common/AppButton'
 import { AppSelect } from '../../components/common/AppSelect'
 import { UserNameplate } from '../../components/common/profile/UserNameplate'
+import { PLAYER_NAME_MAX_LENGTH } from '../../constants/player'
 import { POSSESSION_NAMES } from '../../constants/possession'
 import type { PossessionName } from '../../types/api'
 import {
   ADMIN_NAMEPLATE_PREVIEW_COPY,
   NAMEPLATE_PREVIEW_EMBLEM_OPTIONS,
-  NAMEPLATE_PREVIEW_NAME_MAX_LENGTH,
   NAMEPLATE_PREVIEW_NAME_PRESETS,
   NAMEPLATE_PREVIEW_WIDTH_OPTIONS,
 } from './AdminNameplatePreviewPanel.constants'
@@ -54,7 +54,7 @@ const AdminNameplatePreviewPanel = () => {
             {ADMIN_NAMEPLATE_PREVIEW_COPY.nameLabel}
           </TextField.Label>
           <TextField.Input
-            maxLength={NAMEPLATE_PREVIEW_NAME_MAX_LENGTH}
+            maxLength={PLAYER_NAME_MAX_LENGTH}
             class="h-10 w-full rounded border border-border-strong bg-surface px-3 font-sans text-sm hover:border-input-border-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring"
           />
         </TextField>

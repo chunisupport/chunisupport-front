@@ -24,6 +24,10 @@ type AppTabsBaseProps<TValue extends string> = {
   defaultValue?: TValue
   /** タブ変更時の通知先 */
   onChange?: (value: TValue) => void
+  /** キーボードでフォーカスしたタブを選択するタイミング */
+  activationMode?: 'automatic' | 'manual'
+  /** タブリストの用途を示す見出しのID */
+  listLabelledBy?: string
   /** タブの内容 */
   children?: JSX.Element
   /** Tabs.Root に追加で適用する Tailwind クラス */
@@ -53,7 +57,13 @@ type AppTabContentProps<TValue extends string> = {
 
 type AppTabsListProps<TValue extends string> = Pick<
   AppTabsBaseProps<TValue>,
-  'options' | 'listClass' | 'listWrapperClass' | 'listAside' | 'triggerClass' | 'listAfter'
+  | 'options'
+  | 'listClass'
+  | 'listWrapperClass'
+  | 'listAside'
+  | 'triggerClass'
+  | 'listAfter'
+  | 'listLabelledBy'
 > & {
   /** Tabs.List の既定クラス */
   defaultListClass: string
@@ -98,7 +108,10 @@ const UNDERLINE_TABS_TRIGGER_CLASS =
  */
 const AppTabsList = <TValue extends string>(props: AppTabsListProps<TValue>): JSX.Element => {
   const list = (
-    <Tabs.List class={`${props.defaultListClass} ${props.listClass ?? ''}`}>
+    <Tabs.List
+      aria-labelledby={props.listLabelledBy}
+      class={`${props.defaultListClass} ${props.listClass ?? ''}`}
+    >
       <For each={props.options}>
         {(option) => (
           <Tabs.Trigger
@@ -137,12 +150,14 @@ export const SegmentedTabs = <TValue extends string>(
   <Tabs.Root
     value={props.value}
     defaultValue={props.defaultValue}
+    activationMode={props.activationMode}
     onChange={(value) => props.onChange?.(value as TValue)}
     class={props.class}
   >
     <AppTabsList
       options={props.options}
       listClass={props.listClass}
+      listLabelledBy={props.listLabelledBy}
       listWrapperClass={props.listWrapperClass}
       listAside={props.listAside}
       triggerClass={props.triggerClass}
@@ -198,12 +213,14 @@ export const UnderlineTabs = <TValue extends string>(
   <Tabs.Root
     value={props.value}
     defaultValue={props.defaultValue}
+    activationMode={props.activationMode}
     onChange={(value) => props.onChange?.(value as TValue)}
     class={props.class}
   >
     <AppTabsList
       options={props.options}
       listClass={props.listClass}
+      listLabelledBy={props.listLabelledBy}
       listWrapperClass={props.listWrapperClass}
       listAside={props.listAside}
       triggerClass={props.triggerClass}

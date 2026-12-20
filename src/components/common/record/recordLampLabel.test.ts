@@ -3,7 +3,6 @@ import test from 'node:test'
 
 import { MAX_SCORE } from '../../../utils/scoreRank.ts'
 import {
-  getDefaultRecordFullChainBadgeLamp,
   getDefaultRecordFullChainLabel,
   getDefaultRecordHardLampLabel,
   getDefaultRecordLampAccessibleLabel,
@@ -102,28 +101,18 @@ test('ハードランプバッジはFAILEDと未設定を表示しない', () =>
   assert.equal(unset, '')
 })
 
-test('FULL CHAINバッジはGOLDとPLATINUMをFCHとして表示する', () => {
-  // Given: GOLDとPLATINUMのFULL CHAIN
+test('FULL CHAINバッジはGOLD・PLATINUM・RAINBOWをFCHとして表示する', () => {
+  // Given: GOLD・PLATINUM・RAINBOWと未設定のFULL CHAIN
 
   // When: 表示ラベルを取得する
   const gold = getDefaultRecordFullChainLabel('FULL CHAIN GOLD')
   const platinum = getDefaultRecordFullChainLabel('FULL CHAIN PLATINUM')
+  const rainbow = getDefaultRecordFullChainLabel('FULL CHAIN RAINBOW')
+  const unset = getDefaultRecordFullChainLabel(null)
 
-  // Then: どちらもFCHの短縮ラベルを返す
+  // Then: 達成済みはFCHの短縮ラベル、未設定は空文字を返す
   assert.equal(gold, 'FCH')
   assert.equal(platinum, 'FCH')
-})
-
-test('FULL CHAINバッジの色はGOLDがFC、PLATINUMがAJになる', () => {
-  // Given: GOLDとPLATINUMと未設定のFULL CHAIN
-
-  // When: 色分け用のコンボランプ種別を取得する
-  const gold = getDefaultRecordFullChainBadgeLamp('FULL CHAIN GOLD')
-  const platinum = getDefaultRecordFullChainBadgeLamp('FULL CHAIN PLATINUM')
-  const unset = getDefaultRecordFullChainBadgeLamp(null)
-
-  // Then: GOLDはFULL COMBO、PLATINUMはALL JUSTICE、未設定はnull
-  assert.equal(gold, 'FULL COMBO')
-  assert.equal(platinum, 'ALL JUSTICE')
-  assert.equal(unset, null)
+  assert.equal(rainbow, 'FCH')
+  assert.equal(unset, '')
 })

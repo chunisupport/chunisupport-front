@@ -1,10 +1,11 @@
 import { Collapsible } from '@kobalte/core/collapsible'
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import Gauge from 'lucide-solid/icons/gauge'
 import TrendingUp from 'lucide-solid/icons/trending-up'
-import TriangleAlert from 'lucide-solid/icons/triangle-alert'
+import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import type { Component, JSX } from 'solid-js'
-import { createMemo, createResource, For, Show } from 'solid-js'
+import { createMemo, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { AppDisclosureTrigger } from '../../components/common/AppDisclosureTrigger'
 import { AppTabContent, SegmentedTabs } from '../../components/common/AppTabs'
@@ -15,12 +16,12 @@ import { buildSongDetailPath, RATING_THEORETICAL_CHECKER_PATH } from '../../cons
 import { getToolLink } from '../../constants/tools'
 import { createHistoryViewState } from '../../hooks/createHistoryViewState'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { useRatingTheoretical } from '../../hooks/useNewSongTheoreticalRating'
+import { userRatingQueryOptions } from '../../queries/users'
 import type { PlayerRecordDTO } from '../../types/api'
-import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { formatChartConst } from '../../utils/chartConstFormat'
 import type {
   RatingTheoretical,
@@ -473,12 +474,12 @@ const RatingTheoreticalCharts: Component<RatingTheoreticalChartsProps> = (props)
  */
 const RatingTheoreticalCheckerPage: Component = () => {
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
-  const [rating] = createResource(ownUsername, fetchUserRatingWithCache)
-  const [record] = createResource(ownUsername, fetchUserRecordWithCache)
+  const rating = createQuery(() => userRatingQueryOptions(ownUsername() ?? null))
+  const record = createUserRecordQuery(() => ownUsername() ?? null)
   /** 自分のレーティング・スコアを表示するか */
   const showOwnData = (): boolean => ownUsername() !== undefined
   /** 自分のデータの判定・取得中か */
-  const isOwnDataLoading = (): boolean => playerDataStatus.loading || rating.loading
+  const isOwnDataLoading = (): boolean => playerDataStatus.isPending || rating.isLoading
   const theoreticalRatings = useRatingTheoretical()
   const [selectedFrame, setSelectedFrame] = useSelectedFrameState(
     () => RATING_THEORETICAL_CHECKER_PATH,
@@ -487,14 +488,17 @@ const RatingTheoreticalCheckerPage: Component = () => {
   useAppMainScrollRestoration(
     () =>
       !isOwnDataLoading() &&
-      !record.loading &&
+      !record.isLoading &&
       (selectedFrame() === 'best'
         ? !theoreticalRatings.isBestLoading()
         : !theoreticalRatings.isNewLoading())
   )
   /** 未プレイ補完を除いた全通常譜面レコード */
   const playedRecords = createMemo(
-    () => record()?.standard.filter((playerRecord) => playerRecord.score > 0) ?? []
+    () =>
+      (record.error ? undefined : record.data)?.standard.filter(
+        (playerRecord) => playerRecord.score > 0
+      ) ?? []
   )
 
   const tool = getToolLink(RATING_THEORETICAL_CHECKER_PATH)
@@ -524,7 +528,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
             label={NEW_SONG_SSS_PLUS_COPY.targetRating}
             icon={<Gauge class="h-4 w-4" aria-hidden="true" />}
             primary
-            currentRating={rating()?.rating ?? null}
+            currentRating={rating.data?.rating ?? null}
             showOwnData={showOwnData()}
             error={rating.error ?? theoreticalRatings.bestError()}
             loading={isOwnDataLoading() || theoreticalRatings.isBestLoading()}
@@ -533,7 +537,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
           <RatingTheoreticalFigure
             class="border-r border-border sm:border-r-0 sm:border-b"
             label={NEW_SONG_SSS_PLUS_COPY.bestLabel}
-            currentRating={rating()?.best_average ?? null}
+            currentRating={rating.data?.best_average ?? null}
             showOwnData={showOwnData()}
             error={rating.error ?? theoreticalRatings.bestError()}
             loading={isOwnDataLoading() || theoreticalRatings.isBestLoading()}
@@ -541,7 +545,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
           />
           <RatingTheoreticalFigure
             label={NEW_SONG_SSS_PLUS_COPY.newLabel}
-            currentRating={rating()?.new_average ?? null}
+            currentRating={rating.data?.new_average ?? null}
             showOwnData={showOwnData()}
             error={rating.error ?? theoreticalRatings.newError()}
             loading={isOwnDataLoading() || theoreticalRatings.isNewLoading()}
@@ -550,7 +554,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
         </div>
         <Show
           when={
-            !rating.error &&
+            !rating.isError &&
             !isOwnDataLoading() &&
             theoreticalRatings.overallTheoreticalRating()?.hasUnknownChartConstants
           }
@@ -575,7 +579,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
             detailsLabel={NEW_SONG_SSS_PLUS_COPY.bestDetailsLabel}
             error={record.error ?? theoreticalRatings.bestError()}
             loading={
-              playerDataStatus.loading || record.loading || theoreticalRatings.isBestLoading()
+              playerDataStatus.isPending || record.isLoading || theoreticalRatings.isBestLoading()
             }
             records={playedRecords()}
             showOwnData={showOwnData()}
@@ -587,7 +591,7 @@ const RatingTheoreticalCheckerPage: Component = () => {
             detailsLabel={NEW_SONG_SSS_PLUS_COPY.newDetailsLabel}
             error={record.error ?? theoreticalRatings.newError()}
             loading={
-              playerDataStatus.loading || record.loading || theoreticalRatings.isNewLoading()
+              playerDataStatus.isPending || record.isLoading || theoreticalRatings.isNewLoading()
             }
             records={playedRecords()}
             showOwnData={showOwnData()}

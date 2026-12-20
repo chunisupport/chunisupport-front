@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import type { PlayerRecordDTO, SongDTO, VersionSummaryDTO } from '../../types/api'
-import { buildOverPowerChartEntries, selectOverPowerChartEntries } from './aggregation'
+import { buildOverPowerChartEntries, selectOverPowerSongEntries } from './aggregation'
 import { OVER_POWER_MASTER_ULTIMA_TARGET, OVER_POWER_THEORETICAL_TARGET } from './constants'
 import {
   buildLevelSummaries,
@@ -113,6 +113,47 @@ test('ALLのOP数値は理論値最大譜面が未プレイでも現在OP対象r
   assert.equal(summary.all.current, 70)
   assert.equal(summary.all.max, 90)
   assert.equal(summary.all.count, 1)
+})
+
+test('レベル別は理論値達成済みの現在OP対象譜面自身の理論値を使う', () => {
+  // Given: レベル11の31譜面を理論値でプレイ済み。1曲だけ未プレイの13+ ULTIMAがある。
+  const constants = [...Array<number>(25).fill(11.3), ...Array<number>(5).fill(11.2), 11]
+  const songs = constants.map((chartConst, index) =>
+    createSong({
+      id: String(index),
+      maxop: index === 0 ? 83 : (chartConst + 3) * 5,
+      op_target_difficulty: index === 0 ? 'ULTIMA' : 'MASTER',
+      charts: {
+        MASTER: { const: chartConst, is_const_unknown: false, notes: null },
+        ...(index === 0 ? { ULTIMA: { const: 13.6, is_const_unknown: false, notes: null } } : {}),
+      },
+    })
+  )
+  const records = constants.map((chartConst, index) =>
+    createRecord({
+      id: String(index),
+      const: chartConst,
+      overpower: (chartConst + 3) * 5,
+    })
+  )
+
+  // When
+  const summary = buildOverPowerSummary(songs, records, versions)
+
+  // Then: 楽曲全体のOPとレベル別のOPはそれぞれの理論値で計算する。
+  assert.equal(summary.all.current, 2212.5)
+  assert.equal(summary.all.max, 2224)
+  assert.equal(summary.levels.length, 1)
+  assert.deepEqual(summary.levels[0], {
+    id: '11',
+    label: '11',
+    level: '11',
+    isLowLevel: false,
+    current: 2212.5,
+    max: 2212.5,
+    percent: 100,
+    count: 31,
+  })
 })
 
 test('現在OP対象フラグが全てfalseでも曲内最大OPへフォールバックする', () => {
@@ -599,7 +640,7 @@ test('全譜面のレベル別集計はOP対象外と未プレイを含み、他
   // When
   const levels = buildLevelSummaries(entries)
   const summary = buildOverPowerSummary(songs, records, versions)
-  const nameFolders = buildNameFolderSummaries(selectOverPowerChartEntries(entries, 'OP_TARGET'), [
+  const nameFolders = buildNameFolderSummaries(selectOverPowerSongEntries(entries), [
     { code: 'NUMBER', name: '数字', sort_order: 1 },
   ])
 
@@ -620,7 +661,7 @@ test('全譜面のレベル別集計はOP対象外と未プレイを含み、他
   }
 })
 
-test('理論値が0のときOP%は0になりジャンルとレベルとバージョンの内訳行を作らない', () => {
+test('楽曲理論値が0でも譜面理論値が正ならレベル別の内訳行を作る', () => {
   // Given: 理論値が0の楽曲だけがある状態。
   const songs = [createSong({ id: 'zero-max', maxop: 0 })]
   const records = [createRecord({ id: 'zero-max', overpower: 0 })]
@@ -628,13 +669,15 @@ test('理論値が0のときOP%は0になりジャンルとレベルとバージ
   // When: 既定のOP対象で集計する。
   const summary = buildOverPowerSummary(songs, records, versions)
 
-  // Then: ALLのOP%は0で、最大値0の内訳行は作らない。
+  // Then: 楽曲単位では理論値0、レベル別では譜面自身の理論値90を使う。
   assert.equal(summary.all.current, 0)
   assert.equal(summary.all.max, 0)
   assert.equal(summary.all.count, 1)
   assert.equal(summary.all.percent, 0)
   assert.deepEqual(summary.genres, [])
-  assert.deepEqual(summary.levels, [])
+  assert.equal(summary.levels.length, 1)
+  assert.equal(summary.levels[0].max, 90)
+  assert.equal(summary.levels[0].percent, 0)
   assert.deepEqual(summary.versions, [])
 })
 
@@ -642,10 +685,7 @@ test('理論値が0のとき楽曲名順フォルダの内訳行を作らない'
   // Given: 理論値が0の楽曲だけがある状態。
   const songs = [createSong({ id: 'zero-max', maxop: 0 })]
   const records = [createRecord({ id: 'zero-max', overpower: 0 })]
-  const entries = selectOverPowerChartEntries(
-    buildOverPowerChartEntries(songs, records, versions),
-    'OP_TARGET'
-  )
+  const entries = selectOverPowerSongEntries(buildOverPowerChartEntries(songs, records, versions))
 
   // When: 楽曲名順フォルダごとに集計する。
   const result = buildNameFolderSummaries(entries, [

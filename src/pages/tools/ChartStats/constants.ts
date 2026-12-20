@@ -27,9 +27,6 @@ export const CHART_STATS_DIFFICULTY_OPTIONS: readonly ChartStatsDifficultyOption
 /** 初期表示する難易度 */
 export const CHART_STATS_DEFAULT_DIFFICULTY: ChartStatsDifficulty = 'MASTER'
 
-/** ヒートマップで最も濃いセルへ混ぜるアクセント色の割合 */
-export const CHART_STATS_HEATMAP_MAX_MIX_PERCENT = 55
-
 /** 表示形式の選択肢 */
 export const CHART_STATS_VIEW_OPTIONS: readonly {
   value: ChartStatsViewMode

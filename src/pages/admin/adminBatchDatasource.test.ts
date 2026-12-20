@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { canSetDatasourceEnabled } from './adminBatchDatasource'
+
+/**
+ * 切り替え判定用のデータソースを作成する。
+ * @param location - 取得先。未設定の場合は null。
+ * @param canDisable - 無効化できるかどうか。
+ * @returns 指定した条件のデータソース。
+ */
+const datasource = (location: string | null, canDisable = true) => ({
+  type: 'mainframe' as const,
+  enabled: true,
+  can_disable: canDisable,
+  location_kind: 'SHEET_ID' as const,
+  location,
+  updated_at: '2026-12-07T00:00:00Z',
+})
+
+test('取得先未設定の停止可能データソースは無効化できる', () => {
+  // Given
+  const target = datasource(null)
+
+  // When / Then
+  assert.equal(canSetDatasourceEnabled(target, false), true)
+  assert.equal(canSetDatasourceEnabled(target, true), false)
+})
+
+test('取得先が設定済みの停止可能データソースは有効・無効を切り替えられる', () => {
+  // Given
+  const target = datasource('sheet-id')
+
+  // When / Then
+  assert.equal(canSetDatasourceEnabled(target, false), true)
+  assert.equal(canSetDatasourceEnabled(target, true), true)
+})
+
+test('必須データソースは取得先に関係なく切り替えられない', () => {
+  // Given
+  const target = datasource('https://example.com/music.json', false)
+
+  // When / Then
+  assert.equal(canSetDatasourceEnabled(target, false), false)
+  assert.equal(canSetDatasourceEnabled(target, true), false)
+})

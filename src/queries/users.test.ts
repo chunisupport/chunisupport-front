@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
-import { onlineManager } from '@tanstack/solid-query'
+import { onlineManager, QueryObserver } from '@tanstack/solid-query'
 import { appQueryClient } from '../lib/queryClient'
 import { clearAuthenticatedUser, resetAuthSession } from '../stores/authSession'
 import { installFetchRecorder, loadTestModule } from '../test/setupTestEnvironment'
@@ -13,6 +13,34 @@ afterEach(() => appQueryClient.clear())
  * @returns ユーザーqueryモジュール。
  */
 const loadUsersApi = () => loadTestModule(() => import('./users.ts'))
+
+test('同じプロフィールの未解禁楽曲を共有し、保存後の無効化で両タブの結果を更新する', async (t) => {
+  // Given: 通常レコードとOVER POWERが同じプロフィールを購読している。
+  let items: { id: string; title: string; is_ultima: boolean }[] = []
+  const calls = installFetchRecorder((input) => {
+    assert.equal(String(input), 'http://localhost:3000/internal/users/alice/locked-songs')
+    return Response.json({ items })
+  })
+  const { userLockedSongsQueryOptions, userQueryKeys } = await loadUsersApi()
+  const options = userLockedSongsQueryOptions('alice', 'alice')
+  const records = new QueryObserver(appQueryClient, options)
+  const overPower = new QueryObserver(appQueryClient, options)
+  t.after(records.subscribe(() => undefined))
+  t.after(overPower.subscribe(() => undefined))
+  await appQueryClient.query(options)
+  assert.equal(calls.length, 1)
+
+  // When: 未解禁設定の保存後と同じキーを無効化する。
+  items = [{ id: 'song-1', title: 'Song', is_ultima: false }]
+  await appQueryClient.invalidateQueries({ queryKey: userQueryKeys.lockedSongs('alice') })
+
+  // Then: 両方が再取得結果を参照し、別の閲覧者とはキャッシュを共有しない。
+  assert.equal(calls.length, 2)
+  assert.deepEqual(records.getCurrentResult().data, { items })
+  assert.deepEqual(overPower.getCurrentResult().data, { items })
+  const otherViewer = userLockedSongsQueryOptions('alice', 'bob')
+  assert.equal(appQueryClient.getQueryData(otherViewer.queryKey), undefined)
+})
 
 test('fetchUserUpdatedAtは同じユーザーへの同時呼び出しを1リクエストにまとめること', async () => {
   // Given
@@ -121,10 +149,10 @@ test('全楽曲レコードは同じユーザーのqueryで再利用し、破棄
   const { removeUserRecordQuery, userRecordQueryOptions } = await loadUsersApi()
 
   // When: 同じユーザーのレコードを再度要求し、スコア登録後と同様に破棄する。
-  const first = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
-  const reused = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
+  const first = await appQueryClient.query(userRecordQueryOptions('alice', 1))
+  const reused = await appQueryClient.query(userRecordQueryOptions('alice', 1))
   removeUserRecordQuery(appQueryClient, 'alice')
-  const refreshed = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
+  const refreshed = await appQueryClient.query(userRecordQueryOptions('alice', 1))
 
   // Then: 破棄前はキャッシュを共有し、破棄後に新しいデータを取得する。
   assert.equal(fetchCount, 2)
@@ -150,17 +178,78 @@ test('取得中に全楽曲レコードを破棄すると、旧応答を使わ�
   )
 
   // When: プロフィールと同じ方法で取得中にqueryを破棄し、その後に旧応答を完了させる。
-  const pending = fetchQueryWithRestartOnRemoval(userRecordQueryOptions('alice'))
+  const pending = fetchQueryWithRestartOnRemoval(userRecordQueryOptions('alice', 1))
   await new Promise((resolve) => setTimeout(resolve, 0))
   removeUserRecordQuery(appQueryClient, 'alice')
   releaseFirst()
   const result = await pending
-  const cached = await appQueryClient.fetchQuery(userRecordQueryOptions('alice'))
+  const cached = await appQueryClient.query(userRecordQueryOptions('alice', 1))
 
   // Then: 待機中の呼び出し元もキャッシュも、破棄後に取り直した応答になる。
   assert.equal(fetchCount, 2)
   assert.equal(result.meta.updated_at, 'updated-2')
   assert.equal(cached, result)
+})
+
+test('全楽曲レコードは楽曲マスタの変更世代が変わると取得し直し、破棄は全世代に及ぶ', async (t) => {
+  // Given: IndexedDBを介さず、呼び出すたびに更新日時が変わるレコードAPI。
+  clearAuthenticatedUser()
+  t.after(resetAuthSession)
+  let fetchCount = 0
+  installFetchRecorder(() => {
+    fetchCount += 1
+    return Response.json({ meta: { updated_at: `updated-${fetchCount}` }, standard: [] })
+  })
+  const { removeUserRecordQuery, userQueryKeys, userRecordQueryOptions } = await loadUsersApi()
+
+  // When: 楽曲マスタの変更世代1と2でレコードを取得してから、ユーザーのレコードを破棄する。
+  const beforeUpdate = await appQueryClient.query(userRecordQueryOptions('alice', 1))
+  const afterUpdate = await appQueryClient.query(userRecordQueryOptions('alice', 2))
+  removeUserRecordQuery(appQueryClient, 'alice')
+
+  // Then: 変更世代ごとに取得し、破棄後はどちらの世代もキャッシュに残らない。
+  assert.equal(fetchCount, 2)
+  assert.equal(beforeUpdate.meta.updated_at, 'updated-1')
+  assert.equal(afterUpdate.meta.updated_at, 'updated-2')
+  assert.equal(
+    appQueryClient.getQueryCache().findAll({ queryKey: userQueryKeys.recordRoot('alice') }).length,
+    0
+  )
+})
+
+test('全楽曲レコードは楽曲マスタの変更世代を確認するまで取得しない', async () => {
+  // Given: 変更世代を確認中、確認失敗、確認済みの各状態。
+  const { userRecordQueryOptions } = await loadUsersApi()
+
+  // When: それぞれの状態でquery optionsを作る。
+  const resolving = userRecordQueryOptions('alice', undefined)
+  const failed = userRecordQueryOptions('alice', null)
+  const resolved = userRecordQueryOptions('alice', 3)
+
+  // Then: 確認中だけ取得せず、確認失敗時もレコードは取得する。
+  assert.equal(resolving.enabled, false)
+  assert.equal(failed.enabled, true)
+  assert.deepEqual(failed.queryKey, ['users', 'alice', 'record', null])
+  assert.deepEqual(resolved.queryKey, ['users', 'alice', 'record', 3])
+})
+
+test('fetchUserRecordQueryは楽曲マスタの変更世代をキーに含めて取得する', async (t) => {
+  // Given: 楽曲マスタの変更世代5を返すAPIと、本人以外として扱うレコードAPI。
+  clearAuthenticatedUser()
+  t.after(resetAuthSession)
+  installFetchRecorder((input) => {
+    if (String(input).endsWith('/internal/songs/updated-at')) {
+      return Response.json({ updated_at: null, revision: 5 })
+    }
+    return Response.json({ meta: { updated_at: 'updated' }, standard: [] })
+  })
+  const { fetchUserRecordQuery, userQueryKeys } = await loadUsersApi()
+
+  // When: 共通QueryClient経由でレコードを取得する。
+  const record = await fetchUserRecordQuery('alice')
+
+  // Then: 取得時の変更世代を含むキーにレコードが保存される。
+  assert.equal(appQueryClient.getQueryData(userQueryKeys.record('alice', 5)), record)
 })
 
 test('プロフィールコメントqueryは enabled が false のとき取得しない設定になること', async () => {
@@ -197,4 +286,31 @@ test('fetchUserUpdatedAtはオフライン時も一時停止せず、通信失�
 
   // When & Then: 再接続を待たずに通信失敗としてrejectされる。
   await assert.rejects(() => fetchUserUpdatedAt('alice'), /network error/)
+})
+
+test('本人のお気に入りを画面間で共有し、閲覧者を分離して変更後に再取得する', async () => {
+  // Given: 楽曲詳細画面で本人のお気に入りを取得済み。
+  let items = [{ id: 'first-song' }]
+  const requests = installFetchRecorder(() => Response.json({ items }))
+  const {
+    fetchOwnFavoriteSongsQuery,
+    invalidateOwnFavoriteSongsQuery,
+    userFavoriteSongsQueryOptions,
+  } = await loadUsersApi()
+  await fetchOwnFavoriteSongsQuery('alice')
+
+  // When: 同じ本人でランダム選曲を開き、別画面でお気に入りを変更する。
+  const selectorOptions = userFavoriteSongsQueryOptions('alice', 'alice')
+  assert.deepEqual(await appQueryClient.query(selectorOptions), { items })
+  assert.equal(requests.length, 1)
+  assert.equal(
+    appQueryClient.getQueryData(userFavoriteSongsQueryOptions('alice', 'bob').queryKey),
+    undefined
+  )
+  items = [{ id: 'second-song' }]
+  await invalidateOwnFavoriteSongsQuery('alice')
+
+  // Then: 共有キャッシュが更新され、新しいお気に入りが選曲画面にも反映される。
+  assert.deepEqual(await appQueryClient.query(selectorOptions), { items })
+  assert.equal(requests.length, 2)
 })

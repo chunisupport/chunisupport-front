@@ -2,9 +2,15 @@ import { API_BASE_URL } from '../config'
 import type { GoalCreateRequest, GoalDTO, GoalUpdateRequest } from '../types/api'
 import { fetchWithAuth } from './fetchWithAuth'
 
-export const fetchGoals = async (): Promise<{ goals: GoalDTO[] }> => {
+/**
+ * ログイン中のユーザーが保存した目標を取得する。
+ * @param signal - 呼び出し元から取得を中断するシグナル。
+ * @returns 保存済みの目標一覧。
+ */
+export const fetchGoals = async (signal?: AbortSignal): Promise<{ goals: GoalDTO[] }> => {
   const response = await fetchWithAuth(`${API_BASE_URL}/internal/me/goals`, {
     method: 'GET',
+    signal,
   })
 
   return response.json()

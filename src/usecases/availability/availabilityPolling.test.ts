@@ -43,6 +43,7 @@ test('初回確認中と通常稼働中は自動ポーリングしない', () =>
   const operational = {
     kind: 'operational',
     updatedAt: '2026-07-26T00:00:00Z',
+    scheduledMaintenance: null,
     checkedAt: 1,
   } as const
 
@@ -91,7 +92,12 @@ test('同時の即時再確認は1回の通信へ集約する', async () => {
     // Then: 同じ通信完了を待ち、実処理は1回だけ呼ばれる
     assert.equal(first, second)
     assert.equal(refreshCount, 1)
-    state = { kind: 'operational', updatedAt: '2026-07-26T00:00:00Z', checkedAt: 2 }
+    state = {
+      kind: 'operational',
+      updatedAt: '2026-07-26T00:00:00Z',
+      scheduledMaintenance: null,
+      checkedAt: 2,
+    }
     resolveRefresh?.()
     await first
   } finally {
@@ -326,7 +332,12 @@ for (const completedKind of ['operational', 'unavailable'] as const) {
     // When: 中止通知後も通信が遅れて完了する
     state =
       completedKind === 'operational'
-        ? { kind: 'operational', updatedAt: '2026-07-26T00:00:00Z', checkedAt: 2 }
+        ? {
+            kind: 'operational',
+            updatedAt: '2026-07-26T00:00:00Z',
+            scheduledMaintenance: null,
+            checkedAt: 2,
+          }
         : { kind: 'unavailable', retryCount: 2, checkedAt: 2 }
     resolveRefresh?.()
     await request
@@ -352,6 +363,7 @@ test('画面専用の確認間隔を使用できる', () => {
   const state: AvailabilityState = {
     kind: 'operational',
     updatedAt: '2026-07-26T00:00:00Z',
+    scheduledMaintenance: null,
     checkedAt: 1,
   }
   const scheduledDelays: number[] = []
@@ -393,6 +405,7 @@ test('確認間隔がないcontrollerは表示・オンライン復帰時も通�
   const state: AvailabilityState = {
     kind: 'operational',
     updatedAt: '2026-07-26T00:00:00Z',
+    scheduledMaintenance: null,
     checkedAt: 1,
   }
   const controller = createAvailabilityPolling({
@@ -458,7 +471,12 @@ test('接続不能から通常稼働へ戻ると現在URLを再読込する', ()
 
   try {
     // When: APIが通常稼働へ復帰した状態を同期する
-    state = { kind: 'operational', updatedAt: '2026-07-26T00:00:00Z', checkedAt: 2 }
+    state = {
+      kind: 'operational',
+      updatedAt: '2026-07-26T00:00:00Z',
+      scheduledMaintenance: null,
+      checkedAt: 2,
+    }
     controller.sync()
 
     // Then: 現在URLの再読込を1回だけ要求する
@@ -473,6 +491,7 @@ test('復旧条件を満たさない同期では再読込しない', () => {
   const state: AvailabilityState = {
     kind: 'operational',
     updatedAt: '2026-07-26T00:00:00Z',
+    scheduledMaintenance: null,
     checkedAt: 1,
   }
   let reloadCount = 0
@@ -535,7 +554,12 @@ test('二度目の復旧では再読込しない', () => {
 
   try {
     // When: 一度復旧して再びメンテナンスから復旧する
-    state = { kind: 'operational', updatedAt: '2026-07-26T00:00:00Z', checkedAt: 2 }
+    state = {
+      kind: 'operational',
+      updatedAt: '2026-07-26T00:00:00Z',
+      scheduledMaintenance: null,
+      checkedAt: 2,
+    }
     controller.sync()
     state = {
       kind: 'maintenance',
@@ -545,7 +569,12 @@ test('二度目の復旧では再読込しない', () => {
       checkedAt: 3,
     }
     controller.sync()
-    state = { kind: 'operational', updatedAt: '2026-07-26T00:00:00Z', checkedAt: 4 }
+    state = {
+      kind: 'operational',
+      updatedAt: '2026-07-26T00:00:00Z',
+      scheduledMaintenance: null,
+      checkedAt: 4,
+    }
     controller.sync()
 
     // Then: 初回復旧時の1回だけ再読込する
@@ -716,7 +745,12 @@ test('メンテナンスまたは接続不能から通常稼働へ戻ると現�
 
   try {
     // When: APIが通常稼働へ復帰した状態を同期する
-    state = { kind: 'operational', updatedAt: '2026-07-26T00:00:00Z', checkedAt: 2 }
+    state = {
+      kind: 'operational',
+      updatedAt: '2026-07-26T00:00:00Z',
+      scheduledMaintenance: null,
+      checkedAt: 2,
+    }
     controller.sync()
     controller.sync()
 

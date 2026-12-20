@@ -1,6 +1,51 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatJstCompactDate, formatJstDateTime, formatJstDateTimeMinute } from './jstDateTime'
+import {
+  formatJstCompactDate,
+  formatJstDate,
+  formatJstDateTime,
+  formatJstDateTimeLocalInput,
+  formatJstDateTimeMinute,
+  formatJstShortDate,
+  parseJstDateTimeLocalInput,
+} from './jstDateTime'
+
+test('UTC日時をJSTの年月日へ整形し、日付をまたぐ場合は翌日になること', () => {
+  // Given
+  const value = '2026-11-08T15:00:00Z'
+
+  // When
+  const result = formatJstDate(value)
+
+  // Then
+  assert.equal(result, '2026/11/09')
+})
+
+test('年月日は不正な日時やnullでnullを返すこと', () => {
+  // Given & When & Then
+  assert.equal(formatJstDate('invalid'), null)
+  assert.equal(formatJstDate(null), null)
+})
+
+test('UTC日時とUNIX時刻をJSTの年2桁の年月日へ整形し、日付をまたぐ場合は翌日になること', () => {
+  // Given
+  const value = '2026-11-08T15:00:00Z'
+
+  // When
+  const fromString = formatJstShortDate(value)
+  const fromTimestamp = formatJstShortDate(new Date(value).getTime())
+
+  // Then
+  assert.equal(fromString, '26/11/09')
+  assert.equal(fromTimestamp, '26/11/09')
+})
+
+test('年2桁の年月日は不正な日時やnullでnullを返すこと', () => {
+  // Given & When & Then
+  assert.equal(formatJstShortDate('invalid'), null)
+  assert.equal(formatJstShortDate(Number.NaN), null)
+  assert.equal(formatJstShortDate(null), null)
+})
 
 test('UTC日時をJSTの区切りなし年月日へ整形し、日付をまたぐ場合は翌日になること', () => {
   // Given
@@ -83,4 +128,23 @@ test('分単位の整形でもnull、空文字、不正な日時はnullを返す
 
   // Then
   assert.deepEqual(results, [null, null, null, null])
+})
+
+test('UTC日時をJSTのdatetime-local入力値へ整形し、RFC3339へ戻せること', () => {
+  // Given
+  const value = '2026-11-30T15:30:00Z'
+
+  // When
+  const input = formatJstDateTimeLocalInput(value)
+
+  // Then
+  assert.equal(input, '2026-12-01T00:30')
+  assert.equal(parseJstDateTimeLocalInput(input), '2026-12-01T00:30:00+09:00')
+})
+
+test('不正なdatetime-local入力値はnull、不正な日時は空文字になること', () => {
+  // Given & When & Then
+  assert.equal(parseJstDateTimeLocalInput(''), null)
+  assert.equal(parseJstDateTimeLocalInput('2026-12-01'), null)
+  assert.equal(formatJstDateTimeLocalInput('invalid'), '')
 })

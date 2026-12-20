@@ -18,6 +18,7 @@ import {
   RECORD_HARD_LAMP_OPTIONS,
 } from '../../../../../constants/recordFilterOptions'
 import type { MasterDataDTO, NameFolderDTO, VersionSummaryDTO } from '../../../../../types/api'
+import type { ChainLamp } from '../../../../../types/record'
 import type { FilterState } from '../../../../../types/recordFilter'
 import {
   type ChartLevelLabel,
@@ -36,7 +37,11 @@ import {
   updateOptionalNumberRange,
 } from '../../../../../utils/rangeInput'
 import { MAX_SCORE } from '../../../../../utils/scoreRank'
-import { filterReleasedVersions, getShortVersionName } from '../../../../../utils/versionConverter'
+import {
+  filterReleasedVersions,
+  getShortVersionName,
+  sortVersionsNewestFirst,
+} from '../../../../../utils/versionConverter'
 import DateRangeSection from '../../../components/filter/DateRangeSection'
 import LampSection from '../../../components/filter/LampSection'
 import MultiSelectFilterSection from '../../../components/filter/MultiSelectFilterSection'
@@ -293,7 +298,9 @@ const FilterSelectionPanel: Component<FilterSelectionPanelProps> = (props) => {
     }) ?? []
   const genres = () => sortMasterItemsBySortOrder(props.masterData?.genres ?? []).map((g) => g.name)
   const versions = () =>
-    filterReleasedVersions(props.versions ?? []).map((version) => getShortVersionName(version.name))
+    sortVersionsNewestFirst(filterReleasedVersions(props.versions ?? [])).map((version) =>
+      getShortVersionName(version.name)
+    )
 
   /**
    * JUSTICE数の入力値をフィルター状態へ反映する。
@@ -610,9 +617,8 @@ const FilterSelectionPanel: Component<FilterSelectionPanelProps> = (props) => {
         onToggle={(lamp) =>
           props.setFilters((prev) => ({
             ...prev,
-            chain_lamp: toggleArray(prev.chain_lamp, lamp).filter(
-              (l): l is 'FULL CHAIN GOLD' | 'FULL CHAIN PLATINUM' | null =>
-                l === 'FULL CHAIN GOLD' || l === 'FULL CHAIN PLATINUM' || l === null
+            chain_lamp: toggleArray(prev.chain_lamp, lamp).filter((l): l is ChainLamp =>
+              RECORD_CHAIN_LAMP_OPTIONS.includes(l as ChainLamp)
             ),
           }))
         }

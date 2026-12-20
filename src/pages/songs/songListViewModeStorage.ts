@@ -1,3 +1,4 @@
+import { readLocalStorage, writeLocalStorage } from '../../utils/localStorage'
 import {
   DEFAULT_SONG_LIST_VIEW_MODE,
   SONG_LIST_VIEW_MODE_STORAGE_KEY,
@@ -10,13 +11,8 @@ import {
  * @returns 保存済みの表示形式。未設定・不正値・読み取り失敗時は既定値。
  */
 export const readSongListViewMode = (): SongListViewMode => {
-  try {
-    const value = window.localStorage.getItem(SONG_LIST_VIEW_MODE_STORAGE_KEY)
-    if (value === 'card' || value === 'table') return value
-  } catch {
-    return DEFAULT_SONG_LIST_VIEW_MODE
-  }
-  return DEFAULT_SONG_LIST_VIEW_MODE
+  const value = readLocalStorage(SONG_LIST_VIEW_MODE_STORAGE_KEY)
+  return value === 'card' || value === 'table' ? value : DEFAULT_SONG_LIST_VIEW_MODE
 }
 
 /**
@@ -25,10 +21,5 @@ export const readSongListViewMode = (): SongListViewMode => {
  * @param mode - 保存する表示形式。
  * @returns なし。
  */
-export const saveSongListViewMode = (mode: SongListViewMode): void => {
-  try {
-    window.localStorage.setItem(SONG_LIST_VIEW_MODE_STORAGE_KEY, mode)
-  } catch {
-    // 保存できない環境でも、現在の表示形式は画面上で維持する。
-  }
-}
+export const saveSongListViewMode = (mode: SongListViewMode): void =>
+  writeLocalStorage(SONG_LIST_VIEW_MODE_STORAGE_KEY, mode)

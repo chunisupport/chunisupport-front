@@ -1,6 +1,7 @@
 import { createMemo, For, Show } from 'solid-js'
 import { createWindowVirtualTable } from '../../../../components/common/createWindowVirtualTable'
 import { SortableTableHeaderCell } from '../../../../components/common/SortableTableHeader'
+import { buildWorldsendSongDetailPath } from '../../../../constants/routes'
 import type { WorldsendSongDTO } from '../../../../types/api'
 import type { SortDirection } from '../../../../utils/sortingQuery'
 import {
@@ -158,7 +159,7 @@ const WorldsendSongsTable = (props: Props) => {
                         aria-rowindex={virtualRow.index + 2}
                       >
                         <SongListTitleCell
-                          href={`/songs/worldsend/${encodeURIComponent(currentSong.id)}`}
+                          href={buildWorldsendSongDetailPath(currentSong.id)}
                           title={currentSong.title}
                           class={`${CELL_CLASS} min-w-0`}
                         />

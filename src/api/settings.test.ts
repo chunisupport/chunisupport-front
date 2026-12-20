@@ -138,112 +138,57 @@ test('APIトークンの名称変更と削除はID指定エンドポイントを
   )
 })
 
-test('データエクスポートはPOSTして添付ファイル名とBlobを返す', async () => {
-  // Given: 署名付きJSONとContent-Dispositionヘッダー。
-  const exportedJson = '{"signed":true}'
-  const calls = installFetchRecorder(
-    () =>
-      new Response(exportedJson, {
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Disposition': 'attachment; filename="chunisupport-transfer.json"',
-        },
-      })
-  )
-
-  // When: ユーザーデータをエクスポートする。
-  const { exportUserDataTransfer } = await loadSettingsApi()
-  const result = await exportUserDataTransfer()
-
-  // Then: exportをPOSTし、API指定名とJSON Blobを返す。
-  assert.equal(String(calls[0]?.input), 'http://localhost:3000/internal/me/data-transfer/export')
-  assert.equal(calls[0]?.init?.method, 'POST')
-  assert.equal(result.filename, 'chunisupport-transfer.json')
-  assert.equal(await result.blob.text(), exportedJson)
-})
-
-test('データ移行の検証と確定は同じJSON BlobをPOSTする', async () => {
-  // Given: 移行JSON Blobと検証・確定レスポンス。
-  const file = new Blob(['{"signed":true}'], { type: 'application/json' })
-  const validationResponse = {
-    importable: true,
-    player_name: 'テスト',
-    counts: {
-      records: 1,
-      record_histories: 2,
-      worldsend_records: 3,
-      worldsend_record_histories: 4,
-      metric_histories: 5,
-      course_records: 6,
-      honors: 7,
-      favorite_songs: 8,
-      locked_songs: 9,
-      goal_groups: 10,
-      goals: 11,
-      record_filters: 12,
-    },
-    blockers: [],
-    unresolved_references: [],
-    unresolved_reference_count: 0,
-  }
-  const importResponse = {
-    counts: validationResponse.counts,
+test('chunirec日時補正のプレビューと確定はトークンとプレビューIDを送信する', async () => {
+  // Given: 補正対象と確定結果を返すAPI呼び出し記録。
+  const previewResponse = {
+    initial_sync_at: '2026-01-02T03:04:05Z',
+    preview_id: 'preview-1',
+    changes: [
+      {
+        id: 'song-1',
+        title: 'テスト曲',
+        difficulty: "WORLD'S END",
+        attribute: '分',
+        score: 1_000_000,
+        before: '2026-12-01T00:00:00Z',
+        after: '2026-01-02T03:04:05Z',
+      },
+    ],
+    unknown_date_count: 1,
   }
   const calls = installFetchRecorder((input) =>
-    Response.json(String(input).endsWith('/validate') ? validationResponse : importResponse)
+    String(input).endsWith('/preview')
+      ? Response.json(previewResponse)
+      : Response.json({ updated: 1 })
   )
 
-  // When: 移行ファイルを検証してからインポートする。
-  const { importUserDataTransfer, validateUserDataTransfer } = await loadSettingsApi()
-  await validateUserDataTransfer(file)
-  await importUserDataTransfer(file)
+  // When: プレビューを確認して同じ内容を確定する。
+  const { applyChunirecDateCorrection, previewChunirecDateCorrection } = await loadSettingsApi()
+  const preview = await previewChunirecDateCorrection('chunirec-token')
+  const result = await applyChunirecDateCorrection('chunirec-token', preview.preview_id)
 
-  // Then: 両エンドポイントへ同じBlobをapplication/jsonで送信する。
+  // Then: APIのパスと本文を保ったまま結果を返す。
+  assert.deepEqual(preview, previewResponse)
+  assert.deepEqual(result, { updated: 1 })
   assert.deepEqual(
     calls.map((call) => ({
       url: String(call.input),
       method: call.init?.method,
-      contentType: new Headers(call.init?.headers).get('Content-Type'),
       body: call.init?.body,
     })),
     [
       {
-        url: 'http://localhost:3000/internal/me/data-transfer/validate',
+        url: 'http://localhost:3000/internal/me/chunirec-date-correction/preview',
         method: 'POST',
-        contentType: 'application/json',
-        body: file,
+        body: JSON.stringify({ token: 'chunirec-token' }),
       },
       {
-        url: 'http://localhost:3000/internal/me/data-transfer/import',
+        url: 'http://localhost:3000/internal/me/chunirec-date-correction/apply',
         method: 'POST',
-        contentType: 'application/json',
-        body: file,
+        body: JSON.stringify({ token: 'chunirec-token', preview_id: 'preview-1' }),
       },
     ]
   )
-})
-
-test('データ移行の検証はnullの配列フィールドを空配列へ正規化する', async () => {
-  // Given: 検証上の問題なしをnullで返すレスポンス。
-  const file = new Blob(['{"signed":true}'], { type: 'application/json' })
-  installFetchRecorder(() =>
-    Response.json({
-      importable: true,
-      player_name: 'TEST',
-      counts: {},
-      blockers: null,
-      unresolved_references: null,
-      unresolved_reference_count: 0,
-    })
-  )
-
-  // When: 移行ファイルを検証する。
-  const { validateUserDataTransfer } = await loadSettingsApi()
-  const validation = await validateUserDataTransfer(file)
-
-  // Then: 描画側が常に配列として扱える結果を返す。
-  assert.deepEqual(validation.blockers, [])
-  assert.deepEqual(validation.unresolved_references, [])
 })
 
 test('ユーザー名変更は再認証トークンと新しいユーザー名をPUTする', async () => {
@@ -260,27 +205,4 @@ test('ユーザー名変更は再認証トークンと新しいユーザー名�
   assert.equal(new Headers(calls[0]?.init?.headers).get('X-Reauth-Token'), 'reauth-token')
   assert.equal(new Headers(calls[0]?.init?.headers).get('Content-Type'), 'application/json')
   assert.equal(calls[0]?.init?.body, JSON.stringify({ username: 'newname' }))
-})
-
-test('データエクスポートは不正なファイル名を既定名へ置き換える', async () => {
-  // Given: json以外の添付ファイル名を返すエクスポート応答。
-  installFetchRecorder(
-    () =>
-      new Response('{"signed":true}', {
-        headers: {
-          'Content-Type': 'application/json',
-          'Content-Disposition': 'attachment; filename="evil.txt"',
-        },
-      })
-  )
-
-  // When: ユーザーデータをエクスポートする。
-  const { exportUserDataTransfer } = await loadSettingsApi()
-  const result = await exportUserDataTransfer()
-
-  // Then: 不正な指定名を使わず既定の移行ファイル名で返す。
-  assert.equal(result.filename.includes('evil.txt'), false)
-  assert.equal(result.filename.startsWith('chunisupport-transfer-'), true)
-  assert.equal(result.filename.endsWith('.json'), true)
-  assert.equal(await result.blob.text(), '{"signed":true}')
 })

@@ -86,7 +86,7 @@ export const resolveCyclicGoalGroupId = (
 ): number | null => {
   if (views.length === 0) return null
   const currentIndex = views.findIndex(({ groupId }) => groupId === currentGroupId)
-  const normalizedIndex = currentIndex >= 0 ? currentIndex : 0
+  const normalizedIndex = Math.max(currentIndex, 0)
   const nextIndex = (normalizedIndex + offset + views.length) % views.length
   return views[nextIndex]?.groupId ?? null
 }

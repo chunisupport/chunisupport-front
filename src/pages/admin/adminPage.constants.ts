@@ -1,4 +1,5 @@
 import {
+  ADMIN_APP_ANNOUNCEMENTS_PATH,
   ADMIN_BATCH_PATH,
   ADMIN_COURSES_PATH,
   ADMIN_DATA_COVERAGE_PATH,
@@ -6,6 +7,10 @@ import {
   ADMIN_PREVIEWS_PATH,
   ADMIN_VERSIONS_PATH,
 } from '../../constants/routes'
+
+/** 管理画面のテキスト入力欄に共通で使うスタイル。スクロール領域内でも欠けないよう、フォーカスリングは内側に出す */
+export const ADMIN_TEXT_INPUT_CLASS =
+  'w-full rounded border border-border-strong bg-surface px-3 py-2 font-sans text-base text-text outline-none transition hover:border-input-border-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60'
 
 /** 管理メニュー画面に表示する文言 */
 export const ADMIN_PAGE_COPY = {
@@ -21,6 +26,12 @@ export const ADMIN_PAGE_LINKS = [
     title: 'データ充足状況',
     description: '譜面定数・ノーツ数・NOTES DESIGNERの充足状況を確認します。',
     icon: 'coverage',
+  },
+  {
+    href: ADMIN_APP_ANNOUNCEMENTS_PATH,
+    title: 'お知らせ管理',
+    description: 'プロフィールカード上部に表示するお知らせを追加、修正、削除します。',
+    icon: 'announcements',
   },
   {
     href: ADMIN_MAINTENANCE_PATH,

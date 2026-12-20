@@ -403,28 +403,33 @@ test('不正なコンボランプ目標値では達成件数を0として扱う'
   assert.equal(progress.achieved, false)
 })
 
-test('FULL CHAIN目標は指定種別と完全一致する譜面だけを数える', () => {
-  // Given
-  const records = [
-    createRecord({ id: 'song-1', full_chain: 'FULL CHAIN GOLD' }),
-    createRecord({ id: 'song-2', full_chain: 'FULL CHAIN PLATINUM' }),
-    createRecord({ id: 'song-3', full_chain: 'FULL CHAIN GOLD' }),
-    createRecord({ id: 'song-4', full_chain: null }),
-  ]
-  const goal = createGoal({
-    achievement_type: 'fullchain_count',
-    achievement_params: { lamp: 'GOLD', count: 2 },
+for (const [lamp, expected] of [
+  ['GOLD', 3],
+  ['PLATINUM', 2],
+  ['RAINBOW', 1],
+] as const) {
+  test(`FULL CHAIN ${lamp}目標は指定ランプ以上の譜面を数える`, () => {
+    // Given: GOLD・PLATINUM・RAINBOW・FULL CHAINなしが1件ずつ。
+    const records = [
+      createRecord({ id: 'song-1', full_chain: 'FULL CHAIN GOLD' }),
+      createRecord({ id: 'song-2', full_chain: 'FULL CHAIN PLATINUM' }),
+      createRecord({ id: 'song-3', full_chain: 'FULL CHAIN RAINBOW' }),
+      createRecord({ id: 'song-4', full_chain: null }),
+    ]
+    const goal = createGoal({
+      achievement_type: 'fullchain_count',
+      achievement_params: { lamp, count: 1 },
+    })
+
+    // When
+    const progress = calculateGoalProgress(goal, records, [])
+
+    // Then: 指定ランプより上のランプも達成として数える。
+    assert.equal(progress.current, expected)
+    assert.equal(progress.targetCount, 4)
+    assert.equal(progress.achieved, true)
   })
-
-  // When
-  const progress = calculateGoalProgress(goal, records, [])
-
-  // Then
-  assert.equal(progress.current, 2)
-  assert.equal(progress.target, 2)
-  assert.equal(progress.targetCount, 4)
-  assert.equal(progress.achieved, true)
-})
+}
 
 test('不正なFULL CHAIN目標値では達成件数を0として扱う', () => {
   // Given

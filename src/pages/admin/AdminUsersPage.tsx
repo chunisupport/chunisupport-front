@@ -1,35 +1,50 @@
 import { A } from '@solidjs/router'
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
+import Lock from 'lucide-solid/icons/lock'
+import LockOpen from 'lucide-solid/icons/lock-open'
+import Trash from 'lucide-solid/icons/trash'
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
 import {
   ADMIN_USER_LIST_PAGE_SIZE,
   deleteUserByUsername,
-  fetchAdminUserPermissions,
-  fetchAdminUserStatistics,
-  fetchAdminUsers,
   updateUserPermission,
   updateUserSuspicious,
 } from '../../api/users'
-import { Loading } from '../../components'
+import { LoadError, Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { AppSelect } from '../../components/common/AppSelect'
 import { AppSwitch } from '../../components/common/AppSwitch'
 import { showErrorToast, showSuccessToast } from '../../components/common/AppToast'
+import { AppTooltipIconButton } from '../../components/common/AppTooltipIconButton'
 import { PaginationNav } from '../../components/common/PaginationNav'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import {
+  adminQueryKeys,
+  adminUserPermissionsQueryOptions,
+  adminUserStatisticsQueryOptions,
+  adminUsersQueryOptions,
+} from '../../queries/admin'
 import { authSession } from '../../stores/authSession'
-import type { AccountType } from '../../types/api'
+import type { AccountType, AdminUserListResponse } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { formatInteger } from '../../utils/numberFormat'
+import { formatOverPowerValue } from '../../utils/overPowerFormat'
 import { resolvePagedListTotalPages } from '../../utils/pagination'
+import { formatNullablePlayerRating } from '../../utils/ratingFormat'
 import { buildUserProfilePagePath } from '../../utils/userProfileRoute'
 import {
+  ADMIN_USER_DELETE_WAIT_SECONDS,
+  ADMIN_USER_DELETE_WAIT_TICK_MS,
   ADMIN_USER_LIST_COPY,
   ADMIN_USER_STATISTICS_COPY,
   formatAdminUserDeleteTargetMessage,
+  formatAdminUserDeleteWaitLabel,
   formatAdminUserFlagLabel,
 } from './AdminUsersPage.constants'
+import { AdminUserTotalCard } from './AdminUserTotalCard'
 import {
+  type AdminUserListEditableFields,
   canLinkAdminUserProfile,
   formatAccountType,
   formatAdminUserDateTime,
@@ -53,45 +68,53 @@ const AdminUsersPage = () => {
   const [searchInput, setSearchInput] = createSignal('')
   const [searchName, setSearchName] = createSignal('')
   const [page, setPage] = createSignal(1)
-  const [refreshKey, setRefreshKey] = createSignal(0)
   const [updatingPermissionUsernames, setUpdatingPermissionUsernames] = createSignal<
     ReadonlySet<string>
   >(new Set())
-  const [permissionErrorMessages, setPermissionErrorMessages] = createSignal<
-    Record<string, string>
-  >({})
   const [updatingSuspiciousUsernames, setUpdatingSuspiciousUsernames] = createSignal<
     ReadonlySet<string>
   >(new Set())
-  const [suspiciousErrorMessages, setSuspiciousErrorMessages] = createSignal<
-    Record<string, string>
-  >({})
   const [deleteTargetUsername, setDeleteTargetUsername] = createSignal<string | null>(null)
   const [deleting, setDeleting] = createSignal(false)
+  const [deleteWaitSeconds, setDeleteWaitSeconds] = createSignal(0)
 
-  const [usersResponse, { mutate: mutateUsers }] = createResource(
-    () => ({ name: searchName(), page: page(), refresh: refreshKey() }),
-    ({ name, page: currentPage }) => fetchAdminUsers({ name, page: currentPage })
-  )
-  const [statisticsResponse] = createResource(
-    () => ({ refresh: refreshKey() }),
-    fetchAdminUserStatistics
-  )
-  const [permissionsResponse] = createResource(fetchAdminUserPermissions)
+  const queryClient = useQueryClient()
+  const usersResponse = createQuery(() => adminUsersQueryOptions(searchName(), page()))
+  const statisticsResponse = createQuery(adminUserStatisticsQueryOptions)
+  const permissionsResponse = createQuery(adminUserPermissionsQueryOptions)
 
-  const users = createMemo(() => usersResponse() ?? [])
-  const permissions = createMemo(() => permissionsResponse()?.permissions ?? [])
+  const users = createMemo(() => usersResponse.data ?? [])
+  const permissions = createMemo(() => permissionsResponse.data?.permissions ?? [])
   const hasRows = createMemo(() => users().length > 0)
   const totalPages = createMemo(() =>
     resolvePagedListTotalPages({
       currentPage: page(),
       pageSize: ADMIN_USER_LIST_PAGE_SIZE,
       itemCount: users().length,
-      totalCount: searchName() ? undefined : statisticsResponse()?.total_users,
+      totalCount: searchName() ? undefined : statisticsResponse.data?.total_users,
     })
   )
 
-  const refresh = () => setRefreshKey((prev) => prev + 1)
+  /** ユーザー一覧と集計を再取得する。 */
+  const refresh = () => {
+    void usersResponse.refetch()
+    void statisticsResponse.refetch()
+  }
+
+  /**
+   * 取得済みのすべての検索語・ページのユーザー一覧で、指定ユーザーの行だけを更新する。
+   * 検索を切り替えた時に、別の一覧から変更前の値が表示されないようにするため。
+   *
+   * @param username - 更新するユーザー名。
+   * @param patch - 行へ反映する値。
+   * @returns なし。
+   */
+  const patchUserRow = (username: string, patch: Partial<AdminUserListEditableFields>): void => {
+    queryClient.setQueriesData<AdminUserListResponse[]>(
+      { queryKey: adminQueryKeys.userLists() },
+      (current) => (current ? updateAdminUserListRow(current, username, patch) : current)
+    )
+  }
 
   /**
    * 入力中の検索語で1ページ目から再検索する。
@@ -108,10 +131,23 @@ const AdminUsersPage = () => {
    * 最終ページが空になった場合は前のページへ戻す。
    */
   createEffect(() => {
-    if (usersResponse.loading || usersResponse.error) return
+    if (usersResponse.isFetching || usersResponse.isError) return
     if (users().length === 0 && page() > 1) {
       setPage(page() - 1)
     }
+  })
+
+  /**
+   * 削除確認ダイアログを開くたびに、削除できるようになるまでの残り秒数を数え直す。
+   * ダイアログを閉じるとタイマーを止める。
+   */
+  createEffect(() => {
+    if (deleteTargetUsername() === null) return
+    setDeleteWaitSeconds(ADMIN_USER_DELETE_WAIT_SECONDS)
+    const timerId = window.setInterval(() => {
+      setDeleteWaitSeconds((seconds) => Math.max(0, seconds - 1))
+    }, ADMIN_USER_DELETE_WAIT_TICK_MS)
+    onCleanup(() => window.clearInterval(timerId))
   })
 
   /**
@@ -160,19 +196,13 @@ const AdminUsersPage = () => {
   ): Promise<void> => {
     if (permission === null) return
 
-    setPermissionErrorMessages((current) => ({ ...current, [username]: '' }))
     setUpdatingPermissionUsernames((current) => new Set(current).add(username))
     try {
       await updateUserPermission(username, permission)
-      mutateUsers((current) =>
-        current ? updateAdminUserListRow(current, username, { account_type: permission }) : current
-      )
+      patchUserRow(username, { account_type: permission })
       showSuccessToast(ADMIN_USER_LIST_COPY.permissionUpdateSuccess)
     } catch (error) {
-      setPermissionErrorMessages((current) => ({
-        ...current,
-        [username]: toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.permissionUpdateError),
-      }))
+      showErrorToast(toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.permissionUpdateError))
     } finally {
       setUpdatingPermissionUsernames((current) => {
         const next = new Set(current)
@@ -190,21 +220,13 @@ const AdminUsersPage = () => {
    * @returns 保存完了時に解決されるPromise。
    */
   const handleSuspiciousChange = async (username: string, isSuspicious: boolean): Promise<void> => {
-    setSuspiciousErrorMessages((current) => ({ ...current, [username]: '' }))
     setUpdatingSuspiciousUsernames((current) => new Set(current).add(username))
     try {
       await updateUserSuspicious(username, isSuspicious)
-      mutateUsers((current) =>
-        current
-          ? updateAdminUserListRow(current, username, { is_suspicious: isSuspicious })
-          : current
-      )
+      patchUserRow(username, { is_suspicious: isSuspicious })
       showSuccessToast(ADMIN_USER_LIST_COPY.suspiciousUpdateSuccess)
     } catch (error) {
-      setSuspiciousErrorMessages((current) => ({
-        ...current,
-        [username]: toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.suspiciousUpdateError),
-      }))
+      showErrorToast(toUserFriendlyErrorMessage(error, ADMIN_USER_LIST_COPY.suspiciousUpdateError))
     } finally {
       setUpdatingSuspiciousUsernames((current) => {
         const next = new Set(current)
@@ -226,7 +248,7 @@ const AdminUsersPage = () => {
           {ADMIN_USER_STATISTICS_COPY.heading}
         </h2>
         <Show
-          when={!statisticsResponse.loading}
+          when={!statisticsResponse.isPending}
           fallback={
             <div class="h-28 rounded-lg border border-border bg-surface p-4">
               <Loading ariaLabel={ADMIN_USER_STATISTICS_COPY.loadingLabel} />
@@ -234,7 +256,7 @@ const AdminUsersPage = () => {
           }
         >
           <Show
-            when={!statisticsResponse.error}
+            when={!statisticsResponse.isError}
             fallback={
               <p
                 class="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger"
@@ -244,32 +266,30 @@ const AdminUsersPage = () => {
               </p>
             }
           >
-            <Show when={statisticsResponse()} keyed>
+            <Show when={statisticsResponse.data} keyed>
               {(statistics) => (
-                <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <AdminUserTotalCard
+                    totalUsers={statistics.total_users}
+                    dailyRegistrations={statistics.daily_registrations}
+                  />
                   <div class="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                    <dt class="text-sm text-text-muted">{ADMIN_USER_STATISTICS_COPY.totalUsers}</dt>
-                    <dd class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
-                      {formatInteger(statistics.total_users)}
-                    </dd>
-                  </div>
-                  <div class="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                    <dt class="text-sm text-text-muted">
+                    <p class="text-sm text-text-muted">
                       {ADMIN_USER_STATISTICS_COPY.usersWithPlayerData}
-                    </dt>
-                    <dd class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
+                    </p>
+                    <p class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
                       {formatInteger(statistics.users_with_player_data)}
-                    </dd>
+                    </p>
                   </div>
                   <div class="rounded-lg border border-border bg-surface p-4 shadow-sm">
-                    <dt class="text-sm text-text-muted">
+                    <p class="text-sm text-text-muted">
                       {ADMIN_USER_STATISTICS_COPY.activePlayerDataLast30Days}
-                    </dt>
-                    <dd class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
+                    </p>
+                    <p class="mt-1 font-jost text-3xl font-semibold text-text tabular-nums">
                       {formatInteger(statistics.active_player_data_last_30_days)}
-                    </dd>
+                    </p>
                   </div>
-                </dl>
+                </div>
               )}
             </Show>
           </Show>
@@ -277,20 +297,20 @@ const AdminUsersPage = () => {
       </section>
 
       <div class="rounded-lg border border-border bg-surface p-4">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <search class="min-w-0">
-            <form class="flex flex-wrap items-end gap-2" onSubmit={handleSearch}>
-              <label class="text-sm">
+            <form class="flex items-end gap-2" onSubmit={handleSearch}>
+              <label class="min-w-0 flex-1 text-sm sm:w-72 sm:flex-none">
                 <span class="mb-1 block text-text-muted">{ADMIN_USER_LIST_COPY.searchLabel}</span>
                 <input
                   type="search"
                   value={searchInput()}
                   onInput={(event) => setSearchInput(event.currentTarget.value)}
-                  class="w-full max-w-72 rounded border border-border-strong px-3 py-2 font-sans"
+                  class="w-full rounded border border-border-strong px-3 py-2 font-sans"
                   placeholder={ADMIN_USER_LIST_COPY.searchPlaceholder}
                 />
               </label>
-              <AppButton type="submit" variant="primary">
+              <AppButton type="submit" variant="primary" class="shrink-0">
                 {ADMIN_USER_LIST_COPY.searchButton}
               </AppButton>
             </form>
@@ -298,14 +318,18 @@ const AdminUsersPage = () => {
           <PaginationNav
             currentPage={page()}
             totalPages={totalPages()}
-            disabled={usersResponse.loading}
+            disabled={usersResponse.isFetching}
             onPageChange={setPage}
           />
         </div>
       </div>
 
+      <Show when={usersResponse.isError}>
+        <LoadError error={usersResponse.error} />
+      </Show>
+
       <Show
-        when={!usersResponse.loading || hasRows()}
+        when={!usersResponse.isPending || hasRows()}
         fallback={
           <div class="h-40 rounded-lg border border-border bg-surface p-4">
             <Loading ariaLabel={ADMIN_USER_LIST_COPY.loadingLabel} />
@@ -313,7 +337,7 @@ const AdminUsersPage = () => {
         }
       >
         <div class="relative overflow-x-auto rounded-lg border border-border bg-surface">
-          <table class="min-w-full text-sm">
+          <table class="min-w-full text-sm tabular-nums">
             <thead class="bg-surface-muted">
               <tr>
                 <th class="whitespace-nowrap px-3 py-2 text-left">
@@ -337,10 +361,10 @@ const AdminUsersPage = () => {
                 <th class="whitespace-nowrap px-3 py-2 text-left">
                   {ADMIN_USER_LIST_COPY.tableHeaders.overpowerValue}
                 </th>
-                <th class="whitespace-nowrap px-3 py-2 text-left">
+                <th class="whitespace-nowrap px-3 py-2 text-center">
                   {ADMIN_USER_LIST_COPY.tableHeaders.suspicious}
                 </th>
-                <th class="whitespace-nowrap px-3 py-2 text-left">
+                <th class="whitespace-nowrap px-3 py-2 text-center">
                   {ADMIN_USER_LIST_COPY.tableHeaders.private}
                 </th>
                 <th class="whitespace-nowrap px-3 py-2 text-left">
@@ -364,7 +388,7 @@ const AdminUsersPage = () => {
                     </td>
                     <td class="whitespace-nowrap px-3 py-2">
                       <Show
-                        when={!permissionsResponse.loading}
+                        when={!permissionsResponse.isPending}
                         fallback={
                           <div class="h-8 w-28">
                             <Loading
@@ -375,22 +399,24 @@ const AdminUsersPage = () => {
                         }
                       >
                         <Show
-                          when={!permissionsResponse.error}
+                          when={!permissionsResponse.isError}
                           fallback={
                             <p class="text-xs text-danger" role="alert">
                               {ADMIN_USER_LIST_COPY.permissionLoadError}
                             </p>
                           }
                         >
-                          <div class="w-32 space-y-1">
+                          <div class="w-32">
                             <AppSelect<AccountType>
                               options={permissions()}
                               optionValue={(permission) => permission}
                               optionTextValue={formatAccountType}
                               value={user.account_type}
-                              onChange={(permission) =>
+                              onChange={(permission) => {
+                                // 表示中と同じ権限では保存APIを呼ばない
+                                if (permission === user.account_type) return
                                 void handlePermissionChange(user.username, permission)
-                              }
+                              }}
                               label={`${user.username}の${ADMIN_USER_LIST_COPY.permissionLabel}`}
                               labelVariant="srOnly"
                               formatLabel={formatAccountType}
@@ -400,13 +426,6 @@ const AdminUsersPage = () => {
                               }
                               triggerClass="min-w-28 py-1"
                             />
-                            <Show when={permissionErrorMessages()[user.username]}>
-                              {(errorMessage) => (
-                                <p class="text-xs text-danger" role="alert">
-                                  {errorMessage()}
-                                </p>
-                              )}
-                            </Show>
                           </div>
                         </Show>
                       </Show>
@@ -420,48 +439,53 @@ const AdminUsersPage = () => {
                     <td class="whitespace-nowrap px-3 py-2">
                       {formatNullableText(user.player_name)}
                     </td>
-                    <td class="whitespace-nowrap px-3 py-2">{user.rating ?? '-'}</td>
-                    <td class="whitespace-nowrap px-3 py-2">{user.overpower_value ?? '-'}</td>
                     <td class="whitespace-nowrap px-3 py-2">
-                      <div class="space-y-1">
-                        <AppSwitch
-                          checked={user.is_suspicious}
-                          onChange={(isSuspicious) =>
-                            void handleSuspiciousChange(user.username, isSuspicious)
-                          }
-                          disabled={updatingSuspiciousUsernames().has(user.username)}
-                          label={formatAdminUserFlagLabel(
-                            user.username,
-                            ADMIN_USER_LIST_COPY.suspiciousLabel
-                          )}
-                        />
-                        <Show when={suspiciousErrorMessages()[user.username]}>
-                          {(errorMessage) => (
-                            <p class="text-xs text-danger" role="alert">
-                              {errorMessage()}
-                            </p>
-                          )}
-                        </Show>
-                      </div>
+                      {formatNullablePlayerRating(user.rating)}
                     </td>
                     <td class="whitespace-nowrap px-3 py-2">
+                      {user.overpower_value === null
+                        ? '-'
+                        : formatOverPowerValue(user.overpower_value)}
+                    </td>
+                    <td class="whitespace-nowrap px-3 py-2 text-center">
                       <AppSwitch
-                        checked={user.is_private}
-                        disabled
+                        checked={user.is_suspicious}
+                        onChange={(isSuspicious) =>
+                          void handleSuspiciousChange(user.username, isSuspicious)
+                        }
+                        disabled={updatingSuspiciousUsernames().has(user.username)}
                         label={formatAdminUserFlagLabel(
                           user.username,
-                          ADMIN_USER_LIST_COPY.privateLabel
+                          ADMIN_USER_LIST_COPY.suspiciousLabel
                         )}
                       />
                     </td>
+                    <td class="whitespace-nowrap px-3 py-2 text-center">
+                      <Show
+                        when={user.is_private}
+                        fallback={
+                          <LockOpen
+                            class="mx-auto h-5 w-5 text-text-muted"
+                            role="img"
+                            aria-label={ADMIN_USER_LIST_COPY.publicStatus}
+                          />
+                        }
+                      >
+                        <Lock
+                          class="mx-auto h-5 w-5 text-action-primary"
+                          role="img"
+                          aria-label={ADMIN_USER_LIST_COPY.privateStatus}
+                        />
+                      </Show>
+                    </td>
                     <td class="whitespace-nowrap px-3 py-2">
-                      <AppButton
-                        variant="danger"
-                        size="xs"
+                      <AppTooltipIconButton
+                        tone="danger"
+                        label={ADMIN_USER_LIST_COPY.deleteButton}
                         onClick={() => setDeleteTargetUsername(user.username)}
                       >
-                        {ADMIN_USER_LIST_COPY.deleteButton}
-                      </AppButton>
+                        <Trash class="h-4 w-4" aria-hidden="true" />
+                      </AppTooltipIconButton>
                     </td>
                   </tr>
                 )}
@@ -471,7 +495,9 @@ const AdminUsersPage = () => {
         </div>
       </Show>
 
-      <Show when={!usersResponse.loading && !hasRows() && page() === 1}>
+      <Show
+        when={!usersResponse.isFetching && !usersResponse.isError && !hasRows() && page() === 1}
+      >
         <p class="text-sm text-text-subtle">{ADMIN_USER_LIST_COPY.empty}</p>
       </Show>
 
@@ -482,10 +508,16 @@ const AdminUsersPage = () => {
         description={formatAdminUserDeleteTargetMessage(deleteTargetUsername() ?? '')}
         cancelLabel={ADMIN_USER_LIST_COPY.deleteDialogCancel}
         confirmLabel={
-          deleting() ? ADMIN_USER_LIST_COPY.deleting : ADMIN_USER_LIST_COPY.deleteDialogSubmit
+          deleting()
+            ? ADMIN_USER_LIST_COPY.deleting
+            : deleteWaitSeconds() > 0
+              ? formatAdminUserDeleteWaitLabel(deleteWaitSeconds())
+              : ADMIN_USER_LIST_COPY.deleteDialogSubmit
         }
         confirmVariant="danger"
         pending={deleting()}
+        confirmDisabled={deleteWaitSeconds() > 0}
+        class="font-sans"
         onConfirm={() => void handleDelete()}
       />
     </div>

@@ -314,9 +314,8 @@ const WorldsendFilterSelectionPanel: Component<WorldsendFilterSelectionPanelProp
         onToggle={(lamp) =>
           props.setFilters((prev) => ({
             ...prev,
-            chain_lamp: toggleArray(prev.chain_lamp, lamp).filter(
-              (value): value is ChainLamp =>
-                value === 'FULL CHAIN GOLD' || value === 'FULL CHAIN PLATINUM' || value === null
+            chain_lamp: toggleArray(prev.chain_lamp, lamp).filter((value): value is ChainLamp =>
+              RECORD_CHAIN_LAMP_OPTIONS.includes(value as ChainLamp)
             ),
           }))
         }

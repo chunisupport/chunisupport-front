@@ -1,23 +1,16 @@
 import { Collapsible } from '@kobalte/core/collapsible'
 import { NumberField } from '@kobalte/core/number-field'
 import { A } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import { Chart, LinearScale, PointElement, ScatterController, Tooltip } from 'chart.js'
 import ChartNoAxesCombined from 'lucide-solid/icons/chart-no-axes-combined'
 import CircleCheckBig from 'lucide-solid/icons/circle-check-big'
 import RotateCcw from 'lucide-solid/icons/rotate-ccw'
 import Settings from 'lucide-solid/icons/settings'
-import TriangleAlert from 'lucide-solid/icons/triangle-alert'
+import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import type { JSX } from 'solid-js'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  onCleanup,
-  Show,
-} from 'solid-js'
-import { fetchMe } from '../../api/users'
+import { createEffect, createMemo, createSignal, For, onCleanup, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppDialog } from '../../components/common/AppDialog'
@@ -29,15 +22,15 @@ import { CheckboxField } from '../../components/common/CheckboxField'
 import { DifficultyBadge } from '../../components/common/DifficultyBadge'
 import { getSortAriaValue, SortableHeaderButton } from '../../components/common/SortableTableHeader'
 import { SCORE_MIN, SCORE_THEORETICAL_MAX } from '../../constants/chart'
+import { buildSongDetailPath } from '../../constants/routes'
 import {
   type ChartConstRangeSelection,
   createChartConstRangeDraft,
 } from '../../hooks/createChartConstRangeDraft'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
+import { legacyWeakChartInspectorQueryOptions } from '../../queries/playerStats'
 import { accentPreference, themePreference } from '../../stores/themePreferences'
-import type { PlayerDataDifficulty, PlayerRecordDTO } from '../../types/api'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
-import { fetchTheoreticalTargetDifficultyBySongId } from '../../usecases/overpower/fetchTheoreticalTargetDifficulties'
+import type { PlayerRecordDTO } from '../../types/api'
 import { formatChartConst, truncateChartConst } from '../../utils/chartConstFormat'
 import { normalizeChartConstRange } from '../../utils/chartLevel'
 import {
@@ -47,13 +40,13 @@ import {
 import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger, formatScoreKilo } from '../../utils/numberFormat'
 import { clampNumericInput } from '../../utils/numberInput'
+import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
 import {
   filterWeakChartAggregationRecords,
   inspectWeakCharts,
   isWeakChartInspectionTarget,
   sortWeakChartOutliers,
-  toggleWeakChartAggregationDifficulty,
   WEAK_CHART_OP_TARGET_FILTER,
   type WeakChartAggregationDifficulty,
   type WeakChartAggregationRange,
@@ -379,7 +372,7 @@ const OutlierTable = (props: OutlierTableProps): JSX.Element => {
                   <tr class="border-t border-border [&>*:first-child]:pl-2 [&>*:last-child]:pr-2">
                     <td class="overflow-hidden py-1.5 font-sans font-medium">
                       <A
-                        href={`/songs/${encodeURIComponent(record.id)}`}
+                        href={buildSongDetailPath(record.id)}
                         class="block truncate text-link text-wrap-nowrap hover:text-link-hover hover:underline"
                         title={record.title}
                       >
@@ -402,40 +395,16 @@ const OutlierTable = (props: OutlierTableProps): JSX.Element => {
   )
 }
 
-/** 苦手譜面インスペクターの表示と集計に必要な取得データ */
-type WeakChartInspectorData = {
-  /** ログインユーザーの通常譜面レコード */
-  records: PlayerRecordDTO[]
-  /** 曲IDごとの理論値OVER POWER対象難易度 */
-  targetDifficultyBySongId: Map<string, PlayerDataDifficulty>
-}
-
 /**
- * ログインユーザーのレコードと楽曲マスタを取得する。
- *
- * @returns 苦手譜面インスペクターで使用するレコードと楽曲マスタ。
- */
-const fetchWeakChartInspectorData = async (): Promise<WeakChartInspectorData> => {
-  const me = await fetchMe()
-  const [records, targetDifficultyBySongId] = await Promise.all([
-    fetchUserRecordWithCache(me.username),
-    fetchTheoreticalTargetDifficultyBySongId(),
-  ])
-
-  return {
-    records: records.standard,
-    targetDifficultyBySongId,
-  }
-}
-
-/**
- * 苦手譜面インスペクター旧版。自分のスコア分布での外れ値から得意・苦手譜面を推測する。
+ * 苦手譜面インスペクター（旧バージョン）。自分のスコア分布での外れ値から得意・苦手譜面を推測する。
  *
  * @returns 散布図と外れ値表。
  */
 const LegacyWeakChartInspector = (): JSX.Element => {
-  const [data] = createResource(fetchWeakChartInspectorData)
-  useAppMainScrollRestoration(() => !data.loading)
+  const dataQuery = createQuery(legacyWeakChartInspectorQueryOptions)
+  // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
+  const data = () => unwrap(dataQuery.data)
+  useAppMainScrollRestoration(() => !dataQuery.isPending)
   const analysisRecords = createMemo(() =>
     (data()?.records ?? []).filter(isWeakChartInspectionTarget)
   )
@@ -624,7 +593,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
 
   return (
     <>
-      <Show when={!data.loading && analysisRecords().length > 0}>
+      <Show when={!dataQuery.isPending && analysisRecords().length > 0}>
         <div class="flex justify-end">
           <AppIconButton
             tone="ghost"
@@ -636,7 +605,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
           </AppIconButton>
         </div>
       </Show>
-      <Show when={!data.loading} fallback={<Loading />}>
+      <Show when={!dataQuery.isPending} fallback={<Loading />}>
         <Show
           when={analysisRecords().length > 0}
           fallback={
@@ -709,7 +678,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
                             }
                             onChange={() => {
                               setEditAggDifficulties((prev) =>
-                                toggleWeakChartAggregationDifficulty(prev, option.value)
+                                toggleOverPowerTargetDifficulty(prev, option.value)
                               )
                             }}
                             class="relative flex items-center gap-2"

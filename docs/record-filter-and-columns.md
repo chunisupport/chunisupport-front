@@ -1,7 +1,7 @@
 # レコードフィルター・列表示設定
 
 このドキュメントは、ユーザーレコード画面で利用するフィルター状態、列表示設定、各種永続化方式をまとめたものです。
-基準実装は `src/pages/users/UserRecord`、`src/pages/users/WorldsendRecord`、`src/pages/users/components/SavedRecordFiltersDialog.tsx`、`src/pages/users/components/ColumnSettingsDialogBase.tsx`、`src/api/recordFilters.ts`、`src/repositories/viewSettingsRepository.ts` です。
+主な実装は `src/pages/users/UserRecord`、`src/pages/users/WorldsendRecord`、`src/pages/users/components/SavedRecordFiltersDialog.tsx`、`src/pages/users/components/ColumnSettingsDialogBase.tsx`、`src/api/recordFilters.ts`、`src/repositories/viewSettingsRepository.ts` です。
 
 IndexedDB の DB 設計全体については [IndexedDB キャッシュ](./indexeddb-cache.md) を参照してください。
 
@@ -14,11 +14,11 @@ IndexedDB の DB 設計全体については [IndexedDB キャッシュ](./index
 
 これらの状態は、用途に応じて 3 つの永続化方式を使い分けます。
 
-| 永続化方式 | 保存先 | 用途 |
-| --- | --- | --- |
-| 現在適用中の設定 | IndexedDB `viewSettings` store | 画面リロード後も直前のフィルター・列表示を復元する |
-| 保存済みフィルター | サーバー API `/internal/me/record-filters` | 名前付きプリセットの作成・呼出・編集・削除 |
-| URL クエリ | ブラウザ URL | 通常レコードの範囲条件のみを共有可能な形で表現する |
+| 永続化方式         | 保存先                                     | 用途                                               |
+| ------------------ | ------------------------------------------ | -------------------------------------------------- |
+| 現在適用中の設定   | IndexedDB `viewSettings` store             | 画面リロード後も直前のフィルター・列表示を復元する |
+| 保存済みフィルター | サーバー API `/internal/me/record-filters` | 名前付きプリセットの作成・呼出・編集・削除         |
+| URL クエリ         | ブラウザ URL                               | 通常レコードの範囲条件のみを共有可能な形で表現する |
 
 保存済みフィルターは、認証済みユーザーのサーバーデータとして `/internal/me/record-filters` API に保存します。
 API 上は `filter_type` で通常レコードと WORLD'S END を区別し、`filter` に各画面のフィルター状態 JSON を内包します。
@@ -42,7 +42,7 @@ URL クエリでは内部 JSON をそのまま入れず、通常レコードの�
 
 ## コース詳細のスコア履歴とランキング
 
-ADMIN・EDITOR 限定のコース詳細では、ログイン中のユーザー本人がプレイ済みのコースについて、ベスト記録の推移を表示します。見出し横の「履歴一覧」から更新日・スコア・ランプの表を開けます。`GET /internal/users/:username/record/courses/:id/history` を利用し、表では先頭行の現行ベストを背景色で強調し、過去のベストを新しい順で表示します。プレイごとの履歴ではなく、スコア・クリア状態・コンボランプのいずれかが変わったときの記録です。
+コース一覧・コース詳細は誰でも閲覧でき、レコード画面の COURSE タブのコース名からも開けます。コース詳細では、ログイン中のユーザー本人がプレイ済みのコースについて、ベスト記録の推移を表示します。見出し横の「履歴一覧」から更新日・スコア・ランプの表を開けます。`GET /internal/users/:username/record/courses/:id/history` を利用し、表では先頭行の現行ベストを背景色で強調し、過去のベストを新しい順で表示します。プレイごとの履歴ではなく、スコア・クリア状態・コンボランプのいずれかが変わったときの記録です。
 
 構成登録済みのコースでは、詳細に3枠の選曲方式と現在の候補譜面を表示します。データ連携済みのユーザーには、候補譜面ごとの自己ベストも表示します。
 
@@ -69,11 +69,11 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 
 ### 保存対象とキー
 
-| 保存対象 | IndexedDB キー | データ型 |
-| --- | --- | --- |
-| 現在適用中の通常レコードフィルター | `standardRecordFilter` | `FilterState` |
-| 現在適用中の通常レコード列表示設定 | `standardRecordColumns` | `RecordColumnId[]` |
-| 現在適用中の WORLD'S END フィルター | `worldsendRecordFilter` | `WorldsendFilterState` |
+| 保存対象                            | IndexedDB キー           | データ型                    |
+| ----------------------------------- | ------------------------ | --------------------------- |
+| 現在適用中の通常レコードフィルター  | `standardRecordFilter`   | `FilterState`               |
+| 現在適用中の通常レコード列表示設定  | `standardRecordColumns`  | `RecordColumnId[]`          |
+| 現在適用中の WORLD'S END フィルター | `worldsendRecordFilter`  | `WorldsendFilterState`      |
 | 現在適用中の WORLD'S END 列表示設定 | `worldsendRecordColumns` | `WorldsendRecordColumnId[]` |
 
 ### 保存・復元のルール
@@ -82,6 +82,8 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - 列表示設定は列設定ダイアログの「適用」時に保存します。
 - 初期表示時、IndexedDB に保存があればそれを復元します。
 - 保存がない、または `CLIENT_CACHE_SCHEMA_VERSION` と `schemaVersion` が不一致の場合はデフォルト値を使用します。
+- フィルターの保存時は、フィルター形式のバージョン `filterFormatVersion`（現行 `1`）も記録します。
+- `filterFormatVersion` が未記録のフィルターは、CHUNITHM Mate PLUS で FULL CHAIN RAINBOW が追加される前の保存値とみなし、読み込み時に `FULL CHAIN PLATINUM` 条件へ `FULL CHAIN RAINBOW` を補完します（移行用パッチ。次に保存し直した時点でバージョンが記録され、以降は補完しません）。記録済みの保存値は補完しないため、PLATINUM のみの選択も維持されます。
 - 壊れた保存値は安全に破棄し、デフォルト値にフォールバックします。
 - フィルター復元時は `isValidSavedStandardFilter` / `isValidSavedWorldsendFilter` で型と許可値を検証します。
 - 列表示復元時は `sanitizeVisibleColumnIds` / `sanitizeVisibleWorldsendColumnIds` で未知の列 ID を除外し、空配列の場合はデフォルト列に戻します。
@@ -100,7 +102,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 }
 ```
 
-`opTargetOnly` が `true` の場合だけOP対象条件を適用します。`opTargetType` は `current` で現在の集計対象、`theoretical` で楽曲ごとの理論値対象難易度を表します。理論値対象条件は `difficulties` など他の条件とANDで適用します。
+`opTargetOnly` が `true` の場合だけOP対象条件を適用します。`opTargetType` は `current` でAPIの現在OP対象フラグ、`theoretical` で楽曲ごとの理論値対象難易度、`aggregated` でOVER POWER画面の楽曲単位集計に採用した譜面を表します。OVER POWER対象の集計カードから遷移した場合は「OP集計対象」を選択し、未プレイや未解禁除外後に選ばれる譜面も含めます。OP対象条件は `difficulties` など他の条件とANDで適用します。
 
 読み書きは `src/repositories/viewSettingsRepository.ts` に集約しています。
 
@@ -112,20 +114,20 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 
 定義は `src/pages/users/UserRecord/utils/columns.ts` の `RECORD_COLUMN_DEFINITIONS` です。
 
-| 列 ID | デフォルト表示 | 説明 |
-| --- | --- | --- |
-| `title` | はい | 曲名 |
-| `difficulty` | はい | 難易度 |
-| `const` | はい | 譜面定数 |
-| `score` | はい | スコア |
-| `rating` | はい | レーティング値 |
-| `lamp` | はい | コンボランプ |
-| `hardLamp` | はい | クリアランプ |
-| `fullChain` | いいえ | FULL CHAIN ランプ |
-| `justiceCount` | はい | JUSTICE 数 |
-| `overpower` | いいえ | OVER POWER 値 |
-| `overpowerPercent` | いいえ | OVER POWER 達成率 |
-| `updatedAt` | はい | 更新日時 |
+| 列 ID              | デフォルト表示 | 説明              |
+| ------------------ | -------------- | ----------------- |
+| `title`            | はい           | 曲名              |
+| `difficulty`       | はい           | 難易度            |
+| `const`            | はい           | 譜面定数          |
+| `score`            | はい           | スコア            |
+| `rating`           | はい           | レーティング値    |
+| `lamp`             | はい           | コンボランプ      |
+| `hardLamp`         | はい           | クリアランプ      |
+| `fullChain`        | いいえ         | FULL CHAIN ランプ |
+| `justiceCount`     | はい           | JUSTICE 数        |
+| `overpower`        | いいえ         | OVER POWER 値     |
+| `overpowerPercent` | いいえ         | OVER POWER 達成率 |
+| `updatedAt`        | はい           | 更新日時          |
 
 デフォルト表示列は `getDefaultVisibleColumnIds()` が返す ID 配列です。保存値の検証・正規化は `sanitizeVisibleColumnIds()` が担います。
 
@@ -133,17 +135,17 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 
 定義は `src/pages/users/WorldsendRecord/utils/columns.ts` の `WORLDSEND_RECORD_COLUMN_DEFINITIONS` です。
 
-| 列 ID | デフォルト表示 | 説明 |
-| --- | --- | --- |
-| `title` | はい | 曲名 |
-| `attribute` | はい | WORLD'S END 属性 |
-| `level` | はい | ★レベル |
-| `score` | はい | スコア |
-| `lamp` | はい | コンボランプ |
-| `hardLamp` | はい | クリアランプ |
-| `fullChain` | いいえ | FULL CHAIN ランプ |
-| `justiceCount` | はい | JUSTICE 数 |
-| `updatedAt` | はい | 更新日時 |
+| 列 ID          | デフォルト表示 | 説明              |
+| -------------- | -------------- | ----------------- |
+| `title`        | はい           | 曲名              |
+| `attribute`    | はい           | WORLD'S END 属性  |
+| `level`        | はい           | ★レベル           |
+| `score`        | はい           | スコア            |
+| `lamp`         | はい           | コンボランプ      |
+| `hardLamp`     | はい           | クリアランプ      |
+| `fullChain`    | いいえ         | FULL CHAIN ランプ |
+| `justiceCount` | はい           | JUSTICE 数        |
+| `updatedAt`    | はい           | 更新日時          |
 
 デフォルト表示列は `getDefaultVisibleWorldsendColumnIds()` が返す ID 配列です。保存値の検証・正規化は `sanitizeVisibleWorldsendColumnIds()` が担います。
 
@@ -158,7 +160,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 
 通常レコードの上位%、単曲レート、JUSTICE数、OVER POWER、および WORLD'S END の上位%とJUSTICE数では、空欄の左右に絞り込み前のプレイ済みレコードから求めた実測の最小値・最大値を表示します。実測値がある項目に表示し、上位%と単曲レートは小数第2位、OVER POWER は小数第3位、JUSTICE数は整数で表します。
 
-上位%は集計済みの値、単曲レートは譜面定数が判明している譜面の値、JUSTICE数は AJ 時に記録された値を使います。プレースホルダーが表示されている範囲端は未指定として扱います。
+上位%は集計済みの値、単曲レートは譜面定数が判明している譜面の値、JUSTICE数は AJ 時に記録された値を使います。プレースホルダーが表示されている側（下限・上限）は未指定として扱います。
 
 ## 上位%フィルター
 
@@ -202,7 +204,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
     "max": null
   },
   "combo_lamp": ["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null],
-  "chain_lamp": ["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
+  "chain_lamp": ["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
   "hard_lamp": ["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null],
   "excludeNoPlay": false,
   "unplayedOnly": false,
@@ -215,30 +217,30 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 
 ### 通常レコードのフィールド
 
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `title` | `string` | はい | 曲名、アーティスト名、読みの部分一致検索。正規化して比較します。空文字なら条件なしです。 |
-| `difficulties` | `string[]` | はい | 対象難易度の配列です。難易度値は `BASIC`, `ADVANCED`, `EXPERT`, `MASTER`, `ULTIMA` のように大文字で扱います。空配列にすると全件不一致になります。 |
-| `opTargetOnly` | `boolean` | はい | `true` の場合、OVER POWER対象譜面だけを表示します。 |
-| `opTargetType` | `"current"` \| `"theoretical"` | はい | `current` は現在の集計対象、`theoretical` は楽曲ごとの理論値対象難易度で判定します。 |
-| `favoriteSongsOnly` | `boolean` | はい | `true` の場合、お気に入り登録済みの楽曲だけを表示します。 |
-| `excludeLockedSongs` | `boolean` | はい | `true` の場合、未解禁設定に登録された楽曲とULTIMA譜面を除外します。 |
-| `genres` | `string[]` | はい | 対象ジャンル名の配列です。空配列なら全ジャンル対象です。 |
-| `versions` | `string[] \| null` | はい | 対象バージョンの短縮名です。値はバージョン API (`/internal/master/versions`) の `versions[].name` を `getShortVersionName` で短縮した名前を使います。`null` は全選択（未指定）で、公開済みバージョンとバージョン不明の楽曲を含み、未公開バージョンの楽曲は除外します。公開済みは稼働日のJST 07:00以降です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。空配列もバージョン条件なしです。一部選択時は選んだバージョンだけが対象で、バージョン不明は含みません。 |
-| `nameFolders` | `string[] \| null` | はい | 対象楽曲名順フォルダのコード (`name_folders[].code`) の配列です。`null` なら全フォルダ対象、空配列なら全件不一致です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。 |
-| `const` | `{ min: number, max: number }` | はい | 譜面定数の範囲です。 |
-| `constFilterMode` | `"level"` \| `"number"` | はい | UI の入力モードです。絞り込み判定は `const.min` / `const.max` を参照します。 |
-| `score` | `{ min: number, max: number }` | はい | スコア範囲です。未プレイ譜面はスコア `0` として判定します。 |
-| `scoreFilterMode` | `"rank"` \| `"number"` | はい | UI の入力モードです。絞り込み判定は `score.min` / `score.max` を参照します。 |
-| `topPercent` | `{ min: number \| null, max: number \| null }` | いいえ | 上位%の範囲です。`null` の端は条件なしです。フィールドを省略した保存値は両端とも未指定として復元します。 |
-| `justiceCount` | `{ min: number \| null, max: number \| null }` | はい | AJ 時の JUSTICE 数の範囲です。`null` なら該当する範囲端は条件なしです。 |
-| `overPower` | `{ min: number \| null, max: number \| null }` | はい | OVER POWER 値の範囲です。`null` なら該当する範囲端は条件なしです。 |
-| `combo_lamp` | `Array<string \| null>` | はい | 許可するコンボランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。 |
-| `chain_lamp` | `Array<string \| null>` | はい | 許可する FULL CHAIN ランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。 |
-| `hard_lamp` | `Array<string \| null>` | はい | 許可するクリアランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。 |
-| `excludeNoPlay` | `boolean` | はい | `true` の場合、未プレイ譜面を除外します。 |
-| `unplayedOnly` | `boolean` | いいえ | `true` の場合、未プレイ譜面だけを表示します。保存値に無い場合は `false` です。URL クエリには載せません。 |
-| `updatedAt` | `{ min: string, max: string }` | はい | 最終更新日の範囲です。空文字列は該当する範囲端を指定しないことを表します。日付は日本時間基準で比較し、カレンダー上に存在しない日付は一致しません。 |
+| フィールド           | 型                                               | 必須   | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------ | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`              | `string`                                         | はい   | 曲名、アーティスト名、読みの部分一致検索。正規化して比較します。空文字なら条件なしです。                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `difficulties`       | `string[]`                                       | はい   | 対象難易度の配列です。難易度値は `BASIC`, `ADVANCED`, `EXPERT`, `MASTER`, `ULTIMA` のように大文字で扱います。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                           |
+| `opTargetOnly`       | `boolean`                                        | はい   | `true` の場合、OVER POWER対象譜面だけを表示します。                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `opTargetType`       | `"current"` \| `"theoretical"` \| `"aggregated"` | はい   | `current` はAPIの現在OP対象フラグ、`theoretical` は楽曲ごとの理論値対象難易度、`aggregated` はOVER POWER画面の楽曲単位集計で採用した譜面で判定します。`aggregated` は未プレイ譜面を含め、未解禁曲除外が有効な場合は除外後の集計対象を再計算します。                                                                                                                                                                                                                                         |
+| `favoriteSongsOnly`  | `boolean`                                        | はい   | `true` の場合、お気に入り登録済みの楽曲だけを表示します。                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `excludeLockedSongs` | `boolean`                                        | はい   | `true` の場合、未解禁設定に登録された楽曲とULTIMA譜面を除外します。                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `genres`             | `string[]`                                       | はい   | 対象ジャンル名の配列です。空配列なら全ジャンル対象です。                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `versions`           | `string[] \| null`                               | はい   | 対象バージョンの短縮名です。値はバージョン API (`/internal/master/versions`) の `versions[].name` を `getShortVersionName` で短縮した名前を使います。`null` は全選択（未指定）で、公開済みバージョンとバージョン不明の楽曲を含み、未公開バージョンの楽曲は除外します。公開済みは稼働日のJST 07:00以降です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。空配列もバージョン条件なしです。一部選択時は選んだバージョンだけが対象で、バージョン不明は含みません。 |
+| `nameFolders`        | `string[] \| null`                               | はい   | 対象楽曲名順フォルダのコード (`name_folders[].code`) の配列です。`null` なら全フォルダ対象、空配列なら全件不一致です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。                                                                                                                                                                                                                                                                                            |
+| `const`              | `{ min: number, max: number }`                   | はい   | 譜面定数の範囲です。                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `constFilterMode`    | `"level"` \| `"number"`                          | はい   | UI の入力モードです。絞り込み判定は `const.min` / `const.max` を参照します。                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `score`              | `{ min: number, max: number }`                   | はい   | スコア範囲です。未プレイ譜面はスコア `0` として判定します。                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `scoreFilterMode`    | `"rank"` \| `"number"`                           | はい   | UI の入力モードです。絞り込み判定は `score.min` / `score.max` を参照します。                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `topPercent`         | `{ min: number \| null, max: number \| null }`   | いいえ | 上位%の範囲です。`null` の側（下限・上限）は条件なしです。フィールドを省略した保存値は両端とも未指定として復元します。                                                                                                                                                                                                                                                                                                                                                                      |
+| `justiceCount`       | `{ min: number \| null, max: number \| null }`   | はい   | AJ 時の JUSTICE 数の範囲です。`null` なら該当する側（下限・上限）は条件なしです。                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `overPower`          | `{ min: number \| null, max: number \| null }`   | はい   | OVER POWER 値の範囲です。`null` なら該当する側（下限・上限）は条件なしです。                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `combo_lamp`         | `Array<string \| null>`                          | はい   | 許可するコンボランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                         |
+| `chain_lamp`         | `Array<string \| null>`                          | はい   | 許可する FULL CHAIN ランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                   |
+| `hard_lamp`          | `Array<string \| null>`                          | はい   | 許可するクリアランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                         |
+| `excludeNoPlay`      | `boolean`                                        | はい   | `true` の場合、未プレイ譜面を除外します。                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `unplayedOnly`       | `boolean`                                        | いいえ | `true` の場合、未プレイ譜面だけを表示します。保存値に無い場合は `false` です。URL クエリには載せません。                                                                                                                                                                                                                                                                                                                                                                                    |
+| `updatedAt`          | `{ min: string, max: string }`                   | はい   | 最終更新日の範囲です。空文字列は該当する側（開始日・終了日）を指定しないことを表します。日付は日本時間基準で比較し、カレンダー上に存在しない日付は一致しません。                                                                                                                                                                                                                                                                                                                            |
 
 ### 通常レコードの判定ルール
 
@@ -248,7 +250,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 2. `unplayedOnly` が `true` のとき、プレイ済みではないこと。プレイ済み0点は対象外です。
 3. `title` が空でないとき、曲名、アーティスト名、読みのいずれかに一致すること。
 4. `difficulty` が `difficulties` に含まれること。
-5. `opTargetOnly` が `true` のとき、`opTargetType` に応じたOVER POWER対象譜面であること。
+5. `opTargetOnly` が `true` のとき、`opTargetType` に応じたOVER POWER対象譜面であること。`aggregated` はOVER POWER画面の楽曲単位集計で採用した譜面を、楽曲マスタ・レコード・未解禁設定から再計算します。
 6. `favoriteSongsOnly` が `true` のとき、お気に入り登録済みの楽曲であること。
 7. `excludeLockedSongs` が `true` のとき、未解禁設定の通常楽曲ではなく、ULTIMAの場合は未解禁設定のULTIMA譜面でもないこと。
 8. `genres` が空でないとき、レコードのジャンルが `genres` に含まれること。
@@ -286,7 +288,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - `overPower.min`: `null`
 - `overPower.max`: `null`
 - `combo_lamp`: `["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null]`
-- `chain_lamp`: `["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
+- `chain_lamp`: `["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
 - `hard_lamp`: `["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null]`
 - `excludeNoPlay`: `false`
 - `unplayedOnly`: `false`
@@ -320,7 +322,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
     "max": null
   },
   "combo_lamp": ["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null],
-  "chain_lamp": ["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
+  "chain_lamp": ["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
   "hard_lamp": ["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null],
   "excludeNoPlay": false
 }
@@ -328,22 +330,22 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 
 ### WORLD'S END のフィールド
 
-| フィールド | 型 | 必須 | 説明 |
-| --- | --- | --- | --- |
-| `title` | `string` | はい | 曲名、アーティスト名、読みの部分一致検索。正規化して比較します。空文字なら条件なしです。 |
-| `attributes` | `Array<string \| null>` | はい | WORLD'S END 属性の配列です。`null` は属性不明を表します。空配列にすると全件不一致になります。 |
-| `levelStarRange` | `{ min: number, max: number }` | はい | ★レベルの範囲です。`level_star` が `null` のレコードは、全範囲（★1〜★5）のときだけ一致します。下限または上限を絞った場合は一致しません。 |
-| `genres` | `string[]` | はい | 対象ジャンル名の配列です。空配列なら全ジャンル対象です。 |
-| `versions` | `string[] \| null` | はい | 対象バージョンの短縮名です。値はバージョン API (`/internal/master/versions`) の `versions[].name` を `getShortVersionName` で短縮した名前を使います。`null` は全選択（未指定）で、公開済みバージョンとバージョン不明の楽曲を含み、未公開バージョンの楽曲は除外します。公開済みは稼働日のJST 07:00以降です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。空配列もバージョン条件なしです。一部選択時は選んだバージョンだけが対象で、バージョン不明は含みません。 |
-| `nameFolders` | `string[] \| null` | はい | 対象楽曲名順フォルダのコード (`name_folders[].code`) の配列です。`null` なら全フォルダ対象、空配列なら全件不一致です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。 |
-| `score` | `{ min: number, max: number }` | はい | スコア範囲です。未プレイ譜面はスコア `0` として判定します。 |
-| `scoreFilterMode` | `"rank"` \| `"number"` | はい | UI の入力モードです。絞り込み判定は `score.min` / `score.max` を参照します。 |
-| `topPercent` | `{ min: number \| null, max: number \| null }` | いいえ | 上位%の範囲です。`null` の端は条件なしです。フィールドを省略した保存値は両端とも未指定として復元します。 |
-| `justiceCount` | `{ min: number \| null, max: number \| null }` | はい | AJ 時の JUSTICE 数の範囲です。`null` なら該当する範囲端は条件なしです。 |
-| `combo_lamp` | `Array<string \| null>` | はい | 許可するコンボランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。 |
-| `chain_lamp` | `Array<string \| null>` | はい | 許可する FULL CHAIN ランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。 |
-| `hard_lamp` | `Array<string \| null>` | はい | 許可するクリアランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。 |
-| `excludeNoPlay` | `boolean` | はい | `true` の場合、未プレイ譜面を除外します。 |
+| フィールド        | 型                                             | 必須   | 説明                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------- | ---------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`           | `string`                                       | はい   | 曲名、アーティスト名、読みの部分一致検索。正規化して比較します。空文字なら条件なしです。                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `attributes`      | `Array<string \| null>`                        | はい   | WORLD'S END 属性の配列です。`null` は属性不明を表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                               |
+| `levelStarRange`  | `{ min: number, max: number }`                 | はい   | ★レベルの範囲です。`level_star` が `null` のレコードは、全範囲（★1〜★5）のときだけ一致します。下限または上限を絞った場合は一致しません。                                                                                                                                                                                                                                                                                                                                                    |
+| `genres`          | `string[]`                                     | はい   | 対象ジャンル名の配列です。空配列なら全ジャンル対象です。                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `versions`        | `string[] \| null`                             | はい   | 対象バージョンの短縮名です。値はバージョン API (`/internal/master/versions`) の `versions[].name` を `getShortVersionName` で短縮した名前を使います。`null` は全選択（未指定）で、公開済みバージョンとバージョン不明の楽曲を含み、未公開バージョンの楽曲は除外します。公開済みは稼働日のJST 07:00以降です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。空配列もバージョン条件なしです。一部選択時は選んだバージョンだけが対象で、バージョン不明は含みません。 |
+| `nameFolders`     | `string[] \| null`                             | はい   | 対象楽曲名順フォルダのコード (`name_folders[].code`) の配列です。`null` なら全フォルダ対象、空配列なら全件不一致です。画面上では `null` を全選択として表示し、全選択は `null` として保存します。                                                                                                                                                                                                                                                                                            |
+| `score`           | `{ min: number, max: number }`                 | はい   | スコア範囲です。未プレイ譜面はスコア `0` として判定します。                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `scoreFilterMode` | `"rank"` \| `"number"`                         | はい   | UI の入力モードです。絞り込み判定は `score.min` / `score.max` を参照します。                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `topPercent`      | `{ min: number \| null, max: number \| null }` | いいえ | 上位%の範囲です。`null` の側（下限・上限）は条件なしです。フィールドを省略した保存値は両端とも未指定として復元します。                                                                                                                                                                                                                                                                                                                                                                      |
+| `justiceCount`    | `{ min: number \| null, max: number \| null }` | はい   | AJ 時の JUSTICE 数の範囲です。`null` なら該当する側（下限・上限）は条件なしです。                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `combo_lamp`      | `Array<string \| null>`                        | はい   | 許可するコンボランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                         |
+| `chain_lamp`      | `Array<string \| null>`                        | はい   | 許可する FULL CHAIN ランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                   |
+| `hard_lamp`       | `Array<string \| null>`                        | はい   | 許可するクリアランプの配列です。`null` はランプなしを表します。空配列にすると全件不一致になります。                                                                                                                                                                                                                                                                                                                                                                                         |
+| `excludeNoPlay`   | `boolean`                                      | はい   | `true` の場合、未プレイ譜面を除外します。                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ### WORLD'S END の判定ルール
 
@@ -378,7 +380,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 - `justiceCount.min`: `null`
 - `justiceCount.max`: `null`
 - `combo_lamp`: `["ALL JUSTICE CRITICAL", "ALL JUSTICE", "FULL COMBO", null]`
-- `chain_lamp`: `["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
+- `chain_lamp`: `["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]`
 - `hard_lamp`: `["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD", "CLEAR", "FAILED", null]`
 - `excludeNoPlay`: `false`
 
@@ -396,7 +398,7 @@ STANDARD、WORLD'S END、COURSE は、ブラウザの「戻る・進む」で戻
 ### `chain_lamp`
 
 ```json
-["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]
+["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null]
 ```
 
 `null` は JSON 上で文字列ではなく null 値です。
@@ -428,12 +430,12 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 保存済みフィルターは `/internal/me/record-filters` グループの API で管理します。
 すべて Firebase Bearer 認証が必要です。
 
-| エンドポイント | メソッド | 説明 |
-| --- | --- | --- |
-| `/internal/me/record-filters` | `GET` | 保存済みレコードフィルター一覧を取得します。 |
-| `/internal/me/record-filters` | `POST` | 保存済みレコードフィルターを新規作成します。 |
-| `/internal/me/record-filters/:id` | `PUT` | 保存済みレコードフィルターを完全上書き更新します。 |
-| `/internal/me/record-filters/:id` | `DELETE` | 保存済みレコードフィルターを削除します。 |
+| エンドポイント                    | メソッド | 説明                                               |
+| --------------------------------- | -------- | -------------------------------------------------- |
+| `/internal/me/record-filters`     | `GET`    | 保存済みレコードフィルター一覧を取得します。       |
+| `/internal/me/record-filters`     | `POST`   | 保存済みレコードフィルターを新規作成します。       |
+| `/internal/me/record-filters/:id` | `PUT`    | 保存済みレコードフィルターを完全上書き更新します。 |
+| `/internal/me/record-filters/:id` | `DELETE` | 保存済みレコードフィルターを削除します。           |
 
 ### 保存リクエスト
 
@@ -441,7 +443,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 {
   "name": "高難度FC狙い",
   "filter_type": "standard",
-  "schema_version": 11,
+  "schema_version": 12,
   "filter": {
     "title": "",
     "difficulties": ["MASTER", "ULTIMA"],
@@ -471,7 +473,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
       "max": 95
     },
     "combo_lamp": ["FULL COMBO"],
-    "chain_lamp": ["FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
+    "chain_lamp": ["FULL CHAIN RAINBOW", "FULL CHAIN PLATINUM", "FULL CHAIN GOLD", null],
     "hard_lamp": ["CATASTROPHY", "ABSOLUTE", "BRAVE", "HARD"],
     "excludeNoPlay": true,
     "unplayedOnly": false,
@@ -483,12 +485,12 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 }
 ```
 
-| フィールド | 型 | 説明 |
-| --- | --- | --- |
-| `name` | `string` | 保存済みフィルター名です。前後空白を除いて1〜30文字、制御文字不可です。 |
-| `filter_type` | `"standard"` \| `"worldsend"` | 通常レコードは `"standard"`、WORLD'S END は `"worldsend"` を使います。 |
-| `schema_version` | `number` | フロント側フィルタースキーマのバージョンです。現行値は通常レコードが `11`、WORLD'S END が `5` です。 |
-| `filter` | `object` | `filter_type` に対応するフィルター状態 JSON です。 |
+| フィールド       | 型                            | 説明                                                                                                 |
+| ---------------- | ----------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `name`           | `string`                      | 保存済みフィルター名です。前後空白を除いて1〜30文字、制御文字不可です。                              |
+| `filter_type`    | `"standard"` \| `"worldsend"` | 通常レコードは `"standard"`、WORLD'S END は `"worldsend"` を使います。                               |
+| `schema_version` | `number`                      | フロント側フィルタースキーマのバージョンです。現行値は通常レコードが `12`、WORLD'S END が `6` です。 |
+| `filter`         | `object`                      | `filter_type` に対応するフィルター状態 JSON です。                                                   |
 
 サーバーは `filter` の内部フィールドを解釈しません。
 `filter` が JSON オブジェクトであること、`schema_version` が正の整数であること、圧縮前の保存ペイロードが 8KB 以下であることを検証し、gzip 圧縮して保存します。
@@ -503,7 +505,7 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
       "id": "11111111-1111-1111-1111-111111111111",
       "name": "高難度FC狙い",
       "filter_type": "standard",
-      "schema_version": 11,
+      "schema_version": 12,
       "filter": {
         "title": "",
         "difficulties": ["MASTER", "ULTIMA"]
@@ -523,9 +525,10 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 
 ### フロント側の復元ルール
 
-- 通常レコードは現行の `schema_version: 11` に加え、互換対象の `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。`unplayedOnly` を持たない保存値は未プレイのみを無効 (`false`) として補完します。
-- WORLD'S END は現行の `schema_version: 5` に加え、互換対象の `2`, `3`, `4` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。
-- 互換対象の `schema_version: 3`, `4`, `5` では、保存済みの `ALL JUSTICE` 条件へ `ALL JUSTICE CRITICAL` を補完し、AJC 選択肢追加前と同じ対象範囲を維持します。
+- 通常レコードは現行の `schema_version: 12` に加え、互換対象の `3`, `4`, `5`, `6`, `7`, `8`, `9`, `10`, `11` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。`unplayedOnly` を持たない保存値は未プレイのみを無効 (`false`) として補完します。
+- WORLD'S END は現行の `schema_version: 6` に加え、互換対象の `2`, `3`, `4`, `5` を有効として扱います。`nameFolders` を持たない保存値は全フォルダ対象 (`null`) として補完します。
+- AJC 選択肢追加前のスキーマ（通常レコードの `5` 以前、WORLD'S END の `3` 以前）では、保存済みの `ALL JUSTICE` 条件へ `ALL JUSTICE CRITICAL` を補完し、AJC 選択肢追加前と同じ対象範囲を維持します。
+- 現行より前のスキーマ（通常レコードの `11` 以前、WORLD'S END の `5` 以前）では、保存済みの `FULL CHAIN PLATINUM` 条件へ `FULL CHAIN RAINBOW` を補完し、RAINBOW 選択肢追加前と同じ対象範囲を維持します。
 - `filter` が `null` ではないオブジェクトの場合だけ、各画面の `normalizeFilterState` / `normalizeWorldsendFilterState` で補完します。
 - 未対応のスキーマバージョンは一覧には残しますが、`filter: null`、`isValid: false` として扱い、呼び出しや名前変更はできません。
 - 未対応または不正なスキーマの保存値は、削除操作だけ可能です。
@@ -544,15 +547,16 @@ OVER POWER 達成率 (`overpower_percent`) は検索対象にしません。
 - 作成、更新、削除後は一覧を再取得します。
 - スキーマバージョン違い、型不一致、許可値外、許可範囲外の保存済みフィルターは壊れたフィルターとして表示し、呼出と編集を無効化して削除だけ可能にします。
 - 保存前に API と同じ 8KB ペイロード制限を確認し、制限を超える条件は送信しません。
+  `schema_version` と `filter` を含む JSON を UTF-8 で数え、API の保存時にエスケープされる `&`、`<`、`>`、U+2028、U+2029 は各6バイトとして扱います。
 
 ### API エラー
 
-| エラーコード | 代表ステータス | 説明 |
-| --- | --- | --- |
-| `record_filter_not_found` | `404` | 指定したフィルターが存在しません。他ユーザーのフィルター指定も含みます。 |
-| `record_filter_limit_exceeded` | `400` | 保存件数の上限を超えています。 |
-| `invalid_record_filter_input` | `400` | `name` / `filter_type` / `schema_version` / `filter` / サイズ制限のいずれかが不正です。 |
-| `invalid_record_filter_id` | `400` | `:id` が UUID 形式ではありません。 |
+| エラーコード                   | 代表ステータス | 説明                                                                                    |
+| ------------------------------ | -------------- | --------------------------------------------------------------------------------------- |
+| `record_filter_not_found`      | `404`          | 指定したフィルターが存在しません。他ユーザーのフィルター指定も含みます。                |
+| `record_filter_limit_exceeded` | `400`          | 保存件数の上限を超えています。                                                          |
+| `invalid_record_filter_input`  | `400`          | `name` / `filter_type` / `schema_version` / `filter` / サイズ制限のいずれかが不正です。 |
+| `invalid_record_filter_id`     | `400`          | `:id` が UUID 形式ではありません。                                                      |
 
 ## URL クエリによるフィルター
 
@@ -566,16 +570,16 @@ URL クエリによるフィルター同期は、現行コードでは通常レ�
 
 ### 範囲フィルタークエリ
 
-| クエリキー | 型 | 省略時 | 説明 |
-| --- | --- | --- | --- |
-| `constMin` | `number` に変換できる文字列 | 現在の内部フィルターの `const.min` | 譜面定数の下限です。`1` の場合はシリアライズ時に省略します。 |
-| `constMax` | `number` に変換できる文字列 | 現在の内部フィルターの `const.max` | 譜面定数の上限です。`16` の場合はシリアライズ時に省略します。 |
-| `scoreMin` | `number` に変換できる文字列 | 現在の内部フィルターの `score.min` | スコア下限です。`0` の場合はシリアライズ時に省略します。 |
-| `scoreMax` | `number` に変換できる文字列 | 現在の内部フィルターの `score.max` | スコア上限です。`1010000` の場合はシリアライズ時に省略します。 |
-| `justiceCountMin` | `number` に変換できる文字列 | 現在の内部フィルターの `justiceCount.min` | JUSTICE 数の下限です。`null` の場合はシリアライズ時に省略します。 |
-| `justiceCountMax` | `number` に変換できる文字列 | 現在の内部フィルターの `justiceCount.max` | JUSTICE 数の上限です。`null` の場合はシリアライズ時に省略します。 |
-| `overPowerMin` | `number` に変換できる文字列 | 現在の内部フィルターの `overPower.min` | OVER POWER 値の下限です。`null` の場合はシリアライズ時に省略します。 |
-| `overPowerMax` | `number` に変換できる文字列 | 現在の内部フィルターの `overPower.max` | OVER POWER 値の上限です。`null` の場合はシリアライズ時に省略します。 |
+| クエリキー        | 型                          | 省略時                                    | 説明                                                                 |
+| ----------------- | --------------------------- | ----------------------------------------- | -------------------------------------------------------------------- |
+| `constMin`        | `number` に変換できる文字列 | 現在の内部フィルターの `const.min`        | 譜面定数の下限です。`1` の場合はシリアライズ時に省略します。         |
+| `constMax`        | `number` に変換できる文字列 | 現在の内部フィルターの `const.max`        | 譜面定数の上限です。`16` の場合はシリアライズ時に省略します。        |
+| `scoreMin`        | `number` に変換できる文字列 | 現在の内部フィルターの `score.min`        | スコア下限です。`0` の場合はシリアライズ時に省略します。             |
+| `scoreMax`        | `number` に変換できる文字列 | 現在の内部フィルターの `score.max`        | スコア上限です。`1010000` の場合はシリアライズ時に省略します。       |
+| `justiceCountMin` | `number` に変換できる文字列 | 現在の内部フィルターの `justiceCount.min` | JUSTICE 数の下限です。`null` の場合はシリアライズ時に省略します。    |
+| `justiceCountMax` | `number` に変換できる文字列 | 現在の内部フィルターの `justiceCount.max` | JUSTICE 数の上限です。`null` の場合はシリアライズ時に省略します。    |
+| `overPowerMin`    | `number` に変換できる文字列 | 現在の内部フィルターの `overPower.min`    | OVER POWER 値の下限です。`null` の場合はシリアライズ時に省略します。 |
+| `overPowerMax`    | `number` に変換できる文字列 | 現在の内部フィルターの `overPower.max`    | OVER POWER 値の上限です。`null` の場合はシリアライズ時に省略します。 |
 
 パース時のルールは次の通りです。
 
@@ -643,12 +647,12 @@ URL クエリによるフィルター同期は、現行コードでは通常レ�
 
 「プレイ済み」の未達成は `unplayedOnly` を有効にし、未プレイ譜面だけを表示します。スコア0のプレイ済み譜面は達成済みのため遷移先に含めません。スコアやランプの埋め条件は、これまでどおりスコア上限またはランプ条件で未達成譜面を表示し、`unplayedOnly` はオフのままです。
 
-| 選択位置 | 絞り込み範囲 |
-| --- | --- |
+| 選択位置                 | 絞り込み範囲                                                                          |
+| ------------------------ | ------------------------------------------------------------------------------------- |
 | 縦軸と横軸が交差するセル | 縦軸と横軸の両方（ジャンル・バージョン・楽曲名順・レベル・譜面定数のうち選択中の2つ） |
-| 右端の合計列 | 縦軸の条件のみ |
-| 最下段の合計行 | 横軸の条件のみ |
-| 右下の総合計 | 全ジャンル・全バージョン・全楽曲名順・全レベル・全譜面定数 |
+| 右端の合計列             | 縦軸の条件のみ                                                                        |
+| 最下段の合計行           | 横軸の条件のみ                                                                        |
+| 右下の総合計             | 全ジャンル・全バージョン・全楽曲名順・全レベル・全譜面定数                            |
 
 対象がないセルは、少し大きめの白い「-」と全件達成済みのセルと同じ背景色で表示します。どちらのセルも選択できません。残数表示・%表示の切り替えは、絞り込み条件に影響しません。
 

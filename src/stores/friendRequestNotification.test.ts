@@ -2,41 +2,22 @@ import 'fake-indexeddb/auto'
 import assert from 'node:assert/strict'
 import test, { afterEach } from 'node:test'
 import { db } from '../lib/db/cacheDB.ts'
+import { createAppQueryClient } from '../lib/queryClient.ts'
+import { installFetchRecorder, loadTestModule } from '../test/setupTestEnvironment.ts'
 
 afterEach(async () => {
   await db.friendRequestNotificationStates.clear()
 })
 
 /**
- * store モジュールの読み込みに必要なフロントエンド環境変数を設定する。
- *
- * @returns なし。
- */
-const setupStoreTestEnv = (): void => {
-  process.env.PUBLIC_BACKEND_URL = 'http://localhost:3000'
-  process.env.PUBLIC_FRONTEND_URL = 'http://localhost:3000'
-  process.env.PUBLIC_DOCUMENTATION_URL = 'https://docs.chunisupport.net'
-  process.env.PUBLIC_BOOKMARKLET_URL = 'https://dist.chunisupport.net'
-  process.env.PUBLIC_BOOKMARKLET_ENTRYPOINT = 'main.js'
-  process.env.PUBLIC_FB_API_KEY = 'test-api-key'
-  process.env.PUBLIC_FB_AUTH_DOMAIN = 'test.firebaseapp.com'
-  process.env.PUBLIC_FB_PROJECT_ID = 'test-project'
-  process.env.PUBLIC_FB_STORAGE_BUCKET = 'test.appspot.com'
-  process.env.PUBLIC_FB_MESSAGING_SENDER_ID = '123456789'
-  process.env.PUBLIC_FB_APP_ID = 'test-app-id'
-  process.env.PUBLIC_CF_TURNSTILE_SITE_KEY = '1x00000000000000000000AA'
-}
-
-/**
- * フレンド申請通知 store をテスト用に読み込む。
+ * フレンド申請通知 store を、認証済みの API 呼び出しができるテスト環境で読み込む。
  *
  * @returns store モジュール。
  */
-const loadFriendRequestNotificationStore = async () => {
-  setupStoreTestEnv()
-  const cacheKey = `${Date.now()}-${Math.random()}`
-  return import(`./friendRequestNotification.ts?cache=${cacheKey}`)
-}
+const loadFriendRequestNotificationStore = () =>
+  loadTestModule((cacheKey) => import(`./friendRequestNotification.ts?cache=${cacheKey}`), {
+    authenticate: true,
+  })
 
 test('isFriendRequestNotificationStale: 前回取得から10分未満なら再取得不要になること', async () => {
   // Given: 現在時刻の9分59秒前に取得済み。
@@ -151,35 +132,79 @@ test('refreshFriendRequestNotificationIfStale: 別ユーザーの状態が残っ
   assert.equal(friendRequestNotification.fetchedAt, '2099-01-01T00:00:00.000Z')
 })
 
-test('refreshFriendRequestNotificationIfStale: 前回取得が古い場合は受信申請を再取得して反映すること', async () => {
-  // Given: alice の前回取得が古い状態でメモリに残っている。
+test('refreshFriendRequestNotificationIfStale: 前回取得が古い場合は受信申請queryが新しくても再取得し、キャッシュと通知を更新すること', async (t) => {
+  // Given: alice の通知は前回取得が古く、受信申請queryには取得直後の0件がキャッシュされている。
   const {
     friendRequestNotification,
     refreshFriendRequestNotificationIfStale,
     setActiveFriendRequestNotificationUser,
     syncFriendRequestNotificationFromReceivedCount,
   } = await loadFriendRequestNotificationStore()
+  const { receivedFriendRequestsQueryOptions } = await import('../queries/friends.ts')
+  const receivedRequests = [{ username: 'bob' }]
+  const calls = installFetchRecorder(() => Response.json({ items: receivedRequests }))
+  const queryClient = createAppQueryClient()
+  t.after(() => queryClient.clear())
+  const { queryKey } = receivedFriendRequestsQueryOptions('alice')
+  queryClient.setQueryData(queryKey, [])
   setActiveFriendRequestNotificationUser('alice')
   await syncFriendRequestNotificationFromReceivedCount(
     'alice',
     0,
     Date.parse('2026-07-09T09:00:00.000Z')
   )
-  const queryClient = {
-    fetchQuery: async () => [{ id: 'request-1' }],
-    getQueryState: () => ({ dataUpdatedAt: Date.parse('2026-07-09T10:00:00.000Z') }),
-  } as never
 
   // When: alice で期限切れ確認を行う。
   await refreshFriendRequestNotificationIfStale(queryClient, 'alice')
 
-  // Then: 再取得した受信申請1件が未処理ありとして反映される。
+  // Then: キャッシュの鮮度に関係なく1回取得し、受信申請queryと通知の両方へ反映される。
+  assert.equal(calls.length, 1)
+  assert.equal(String(calls[0]?.input), 'http://localhost:3000/internal/friends/requests/received')
+  assert.deepEqual(queryClient.getQueryData(queryKey), receivedRequests)
+  const dataUpdatedAt = queryClient.getQueryState(queryKey)?.dataUpdatedAt ?? 0
+  const fetchedAt = new Date(dataUpdatedAt).toISOString()
   assert.equal(friendRequestNotification.username, 'alice')
   assert.equal(friendRequestNotification.hasPendingReceivedRequest, true)
-  assert.equal(friendRequestNotification.fetchedAt, '2026-07-09T10:00:00.000Z')
+  assert.equal(friendRequestNotification.fetchedAt, fetchedAt)
   const cached = await db.friendRequestNotificationStates.get('friendRequestNotification:alice')
   assert.equal(cached?.hasPendingReceivedRequest, true)
-  assert.equal(cached?.fetchedAt, '2026-07-09T10:00:00.000Z')
+  assert.equal(cached?.fetchedAt, fetchedAt)
+})
+
+test('refreshFriendRequestNotificationIfStale: 受信申請の再取得に失敗した場合は通知とキャッシュを変えずにエラーを返すこと', async (t) => {
+  // Given: alice の通知は前回取得が古く、受信申請APIは失敗する。
+  const {
+    friendRequestNotification,
+    refreshFriendRequestNotificationIfStale,
+    setActiveFriendRequestNotificationUser,
+    syncFriendRequestNotificationFromReceivedCount,
+  } = await loadFriendRequestNotificationStore()
+  const { receivedFriendRequestsQueryOptions } = await import('../queries/friends.ts')
+  installFetchRecorder(() =>
+    Response.json({ error: { status: 404, code: 'not_found' } }, { status: 404 })
+  )
+  const queryClient = createAppQueryClient()
+  t.after(() => queryClient.clear())
+  const { queryKey } = receivedFriendRequestsQueryOptions('alice')
+  queryClient.setQueryData(queryKey, [])
+  setActiveFriendRequestNotificationUser('alice')
+  await syncFriendRequestNotificationFromReceivedCount(
+    'alice',
+    0,
+    Date.parse('2026-07-09T09:00:00.000Z')
+  )
+
+  // When: alice で期限切れ確認を行う。
+  const refreshing = refreshFriendRequestNotificationIfStale(queryClient, 'alice')
+
+  // Then: 呼び出し元へ失敗が返り、直前のキャッシュと通知状態は変わらない。
+  await assert.rejects(refreshing, { status: 404 })
+  assert.deepEqual(queryClient.getQueryData(queryKey), [])
+  assert.equal(friendRequestNotification.hasPendingReceivedRequest, false)
+  assert.equal(friendRequestNotification.fetchedAt, '2026-07-09T09:00:00.000Z')
+  const cached = await db.friendRequestNotificationStates.get('friendRequestNotification:alice')
+  assert.equal(cached?.hasPendingReceivedRequest, false)
+  assert.equal(cached?.fetchedAt, '2026-07-09T09:00:00.000Z')
 })
 
 test('syncFriendRequestNotificationFromReceivedCount: 受信申請が0件なら未処理なしとして同期すること', async () => {

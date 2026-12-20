@@ -676,7 +676,8 @@ export const RatingImageSheetV2: Component<RatingImageSheetV2Props> = (props) =>
       >
         <div class="min-w-0 flex-1">
           <div class="flex min-w-0 items-center gap-[12px]">
-            <h1 class="min-w-0 flex-1 truncate font-sans text-[48px] font-bold leading-none">
+            {/* truncate の overflow:hidden で g などの下端が切れないよう、余白を足して同量のマイナスマージンで相殺する */}
+            <h1 class="-my-[0.15em] min-w-0 flex-1 truncate py-[0.15em] font-sans text-[48px] font-bold leading-none">
               {props.playerInfo.name}
             </h1>
             <p

@@ -9,12 +9,15 @@ export const USERS_PATH = '/users'
 export const USER_PLAY_HISTORY_PATH = `${USERS_PATH}/:username/play-history`
 export const REGISTER_PATH = '/register'
 export const REGISTER_SCORE_PATH = '/register-score'
-export const REGISTER_SCORE_TEMP_PATH = '/register-score-temp'
 /** 保存済みの最新スコア更新結果画面のパス */
 export const LATEST_SCORE_UPDATE_PATH = '/latest-score-update'
 /** 新しいホーム画面レイアウトの試作プレビューパス */
 export const TEST_HOME_PATH = '/test-home'
+/** 配信中のお知らせ一覧画面のパス */
+export const APP_ANNOUNCEMENTS_PATH = '/announcements'
 export const TOOLS_PATH = '/tools'
+/** ログイン本人の近傍順位を表示するパス。 */
+export const PLAYER_RANK_PATH = `${TOOLS_PATH}/player-rank`
 /** 全譜面レコード統計画面のパス */
 export const CHART_STATS_PATH = `${TOOLS_PATH}/chart-stats`
 /** フレンド画面のパス */
@@ -29,6 +32,8 @@ export const WORLDSEND_SONGS_PATH = `${SONGS_PATH}/worldsend`
 export const COURSES_PATH = `${SONGS_PATH}/courses`
 /** OVER POWER計算機の公開パス。 */
 export const OVER_POWER_CALCULATOR_PATH = `${TOOLS_PATH}/overpower-calc`
+/** レーティング計算機の公開パス。 */
+export const RATING_CALCULATOR_PATH = `${TOOLS_PATH}/rating-calculator`
 export const CHART_CONSTANT_CALCULATOR_PATH = `${TOOLS_PATH}/chart-constant-calculator`
 export const BORDER_CALCULATOR_PATH = `${TOOLS_PATH}/border-calculator`
 export const WEAK_CHART_INSPECTOR_PATH = `${TOOLS_PATH}/weak-chart-inspector`
@@ -47,6 +52,8 @@ export const ALL_SONG_BEST_FRAME_PATH = `${TOOLS_PATH}/all-song-best-frame`
 export const DASHBOARD_PATH = `${TOOLS_PATH}/dashboard`
 /** ウニ埋めマトリクス画面のパス */
 export const UNI_FILL_MATRIX_PATH = `${TOOLS_PATH}/fill-matrix`
+/** バージョン制覇画面のパス */
+export const VERSION_CONQUEST_PATH = `${TOOLS_PATH}/version-conquest`
 /** EDITOR向け編集メニューのパス */
 export const EDITOR_PATH = '/editor'
 /** EDITOR向け楽曲編集画面のパス */
@@ -63,6 +70,8 @@ export const ADMIN_CHART_RANKING_PATH = `${ADMIN_PATH}/chart-rankings/songs/:dis
 export const ADMIN_WORLDSEND_CHART_RANKING_PATH = `${ADMIN_PATH}/chart-rankings/worldsend-songs/:displayid`
 /** ADMIN向けメンテナンス管理画面のパス */
 export const ADMIN_MAINTENANCE_PATH = `${ADMIN_PATH}/maintenance`
+/** ADMIN向けお知らせ管理画面のパス */
+export const ADMIN_APP_ANNOUNCEMENTS_PATH = `${ADMIN_PATH}/app-announcements`
 /** ADMIN向けバージョン管理画面のパス */
 export const ADMIN_VERSIONS_PATH = `${ADMIN_PATH}/versions`
 /** ADMIN向けバッチ管理画面のパス */

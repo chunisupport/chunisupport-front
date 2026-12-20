@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { SongDTO } from '../../../../types/api.ts'
-import { nextSortState, sortSongs } from './sorting.ts'
+import { sortSongs } from './sorting.ts'
 
 const createSong = (overrides: Partial<SongDTO>): SongDTO => ({
   id: overrides.id ?? 'song',
@@ -20,16 +20,6 @@ const createSong = (overrides: Partial<SongDTO>): SongDTO => ({
   is_new: overrides.is_new ?? false,
   unlock_required: overrides.unlock_required ?? false,
   charts: overrides.charts ?? {},
-})
-
-test('楽曲一覧のソート状態はascからdesc、最後に解除へ遷移する', () => {
-  const first = nextSortState(null, null, 'title')
-  const second = nextSortState(first.sortKey, first.sortDirection, 'title')
-  const third = nextSortState(second.sortKey, second.sortDirection, 'title')
-
-  assert.deepEqual(first, { sortKey: 'title', sortDirection: 'asc' })
-  assert.deepEqual(second, { sortKey: 'title', sortDirection: 'desc' })
-  assert.deepEqual(third, { sortKey: null, sortDirection: null })
 })
 
 test('タイトル列は reading の日本語順にソートする', () => {

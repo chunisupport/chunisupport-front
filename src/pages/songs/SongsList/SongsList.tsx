@@ -4,21 +4,22 @@ import { LoadError, Loading } from '../../../components'
 import { AppIconButton } from '../../../components/common/AppButton'
 import { useAppMainScrollRestoration } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
-import type { SortDirection } from '../../../utils/sortingQuery'
+import { nextSortState, type SortDirection } from '../../../utils/sortingQuery'
+import SongCardGrid from '../components/SongCardGrid'
 import SongFilterPanel from '../components/SongFilterPanel'
 import SongListViewModeToggle from '../components/SongListViewModeToggle'
 import SongSearchInput from '../components/SongSearchInput'
 import SongsViewToggle from '../components/SongsViewToggle'
 import { createSongCardLayout } from '../createSongCardLayout'
+import SongCard from '../SongsCardList/components/SongCard'
 import SongCardSortControls from '../SongsCardList/components/SongCardSortControls'
-import SongsCardGrid from '../SongsCardList/components/SongsCardGrid'
 import { SONG_CARD_DEFAULT_SORT_OPTION_ID } from '../SongsCardList/constants'
 import { findSongCardSortOption } from '../SongsCardList/utils/songCardSort'
 import { songListViewMode } from '../songListViewMode'
 import { useSongsListQuery } from '../useSongsListQuery'
 import SongsTable from './components/SongsTable'
 import { SONG_CHART_DISPLAY_LABELS, type SongChartDisplayMode } from './constants'
-import { nextSortState, type SongSortKey, sortSongs } from './utils/sorting'
+import { type SongSortKey, sortSongs } from './utils/sorting'
 
 /**
  * 通常楽曲の一覧画面を表示する。
@@ -27,7 +28,7 @@ import { nextSortState, type SongSortKey, sortSongs } from './utils/sorting'
  */
 const SongsList = () => {
   const {
-    isSongsLoading,
+    isLoading,
     loadError,
     genres,
     versionOptions,
@@ -46,7 +47,7 @@ const SongsList = () => {
   const [cardSortDirection, setCardSortDirection] = createSignal<SortDirection>('asc')
   const cardLayout = createSongCardLayout()
 
-  const restoredScrollOffset = useAppMainScrollRestoration(() => !isSongsLoading())
+  const restoredScrollOffset = useAppMainScrollRestoration(() => !isLoading())
   const isCardView = () => songListViewMode() === 'card'
 
   const tableSongs = createMemo(() =>
@@ -74,7 +75,7 @@ const SongsList = () => {
   return (
     <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
       <Show when={!loadError()} fallback={<LoadError error={loadError()} />}>
-        <Show when={!isSongsLoading()} fallback={<Loading />}>
+        <Show when={!isLoading()} fallback={<Loading />}>
           <div ref={cardLayout.setFrameElement} class="w-full overflow-x-hidden p-4">
             <div
               class="mx-auto space-y-4"
@@ -151,11 +152,11 @@ const SongsList = () => {
                   />
                 }
               >
-                <SongsCardGrid
-                  songs={cardSongs()}
-                  versions={versionOptions()}
+                <SongCardGrid
+                  items={cardSongs()}
                   columnCount={cardLayout.columnCount()}
                   initialScrollOffset={restoredScrollOffset}
+                  renderCard={(song) => <SongCard song={song} versions={versionOptions()} />}
                 />
               </Show>
 

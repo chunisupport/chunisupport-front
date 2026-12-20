@@ -102,10 +102,12 @@ export const hydrateFriendRequestNotification = async (username: string): Promis
 
 /**
  * フレンド申請通知状態を受信申請queryから取得して更新する。
+ * 通知の再取得期限はこのストアで判定するため、受信申請queryのキャッシュが新しくても取り直し、
+ * 取得結果で受信申請queryのキャッシュも更新する。
  *
  * @param queryClient - 受信申請queryを共有するQueryClient。
  * @param username - 認証ユーザー名。
- * @returns 更新完了後に解決される Promise。
+ * @returns 更新完了後に解決される Promise。取得または保存に失敗した場合は未処理の受信申請の有無と取得時刻を更新せずに reject する。
  */
 export const refreshFriendRequestNotification = async (
   queryClient: QueryClient,
@@ -121,7 +123,7 @@ export const refreshFriendRequestNotification = async (
   })
 
   const options = receivedFriendRequestsQueryOptions(username)
-  const receivedRequests = await queryClient.fetchQuery({
+  const receivedRequests = await queryClient.query({
     ...options,
     staleTime: 0,
   })

@@ -1,10 +1,12 @@
 import { A } from '@solidjs/router'
-import { createMemo, createResource, createSignal, For, type JSX, Show } from 'solid-js'
-import { fetchAllSongs, fetchWorldsendSongs } from '../../api/songs'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo, createSignal, For, type JSX, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { Loading } from '../../components'
 import { AppTabContent, SegmentedTabs } from '../../components/common/AppTabs'
 import { createWindowVirtualTable } from '../../components/common/createWindowVirtualTable'
 import { DifficultyBadge } from '../../components/common/DifficultyBadge'
+import { PROGRESS_BAR_CLASS } from '../../components/common/progressBarStyles'
 import {
   RECORD_ROW_HEIGHT,
   RECORD_ROW_MIN_HEIGHT_CLASS,
@@ -14,6 +16,7 @@ import { getSortAriaValue } from '../../components/common/SortableTableHeader'
 import { PLAYER_DATA_DIFFICULTIES } from '../../constants/difficulty'
 import { buildSongDetailPath, buildWorldsendSongDetailPath } from '../../constants/routes'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { adminDataCoverageSongsQueryOptions } from '../../queries/admin'
 import type { PlayerDataDifficulty } from '../../types/api'
 import { formatInteger, formatTruncatedFixed } from '../../utils/numberFormat'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
@@ -156,23 +159,6 @@ const buildMissingChartHref = (chart: MissingChartMetadataEntry): string =>
     ? buildWorldsendSongDetailPath(chart.songId)
     : buildSongDetailPath(chart.songId, chart.difficulty)
 
-/**
- * HTTPキャッシュを利用せず有効な通常楽曲とWORLD'S END楽曲を取得する。
- *
- * @returns APIから取得した最新の通常楽曲一覧とWORLD'S END楽曲一覧。
- */
-const fetchFreshCoverageSongs = async () => {
-  const [standardResponse, worldsendResponse] = await Promise.all([
-    fetchAllSongs({ cache: 'no-store' }),
-    fetchWorldsendSongs({ cache: 'no-store' }),
-  ])
-
-  return {
-    songs: standardResponse.songs,
-    worldsendSongs: worldsendResponse.songs,
-  }
-}
-
 type CoverageValueProps = {
   /** 表示する判明数、総数、充足率 */
   coverage: DataCoverageCount
@@ -263,7 +249,7 @@ const CoverageSummary = (props: CoverageSummaryProps) => (
       <CoverageValue coverage={props.coverage} align="left" />
     </div>
     <progress
-      class="mt-4 h-3 w-full appearance-none overflow-hidden rounded bg-action-secondary [&::-moz-progress-bar]:rounded [&::-moz-progress-bar]:bg-action-primary [&::-webkit-progress-bar]:rounded [&::-webkit-progress-bar]:bg-action-secondary [&::-webkit-progress-value]:rounded [&::-webkit-progress-value]:bg-action-primary"
+      class={`${PROGRESS_BAR_CLASS} mt-4 h-3 w-full`}
       value={props.coverage.percent}
       max="100"
       aria-label={props.heading}
@@ -755,15 +741,37 @@ const MetadataCoverageView = (props: MetadataCoverageViewProps) => {
 const AdminDataCoveragePage = () => {
   useDocumentTitle(ADMIN_DATA_COVERAGE_COPY.pageTitle)
 
-  const [songsResponse] = createResource(fetchFreshCoverageSongs)
+  const songsResponse = createQuery(adminDataCoverageSongsQueryOptions)
+  /**
+   * 集計に使う全曲データを返す。
+   * queryのデータはstoreのプロキシになるため、全曲データは追跡しない素のオブジェクトで読む。
+   *
+   * @returns プロキシを解除した通常楽曲とWORLD'S END楽曲。未取得の場合は undefined。
+   */
+  const songsData = () => unwrap(songsResponse.data)
+  // 再取得で表示中のタブや並び順を初期化しないよう、画面は作り直さず集計結果だけを差し替える。
+  const chartConstantCoverage = createMemo(() => {
+    const data = songsData()
+    return data ? buildChartConstantCoverage(data.songs) : undefined
+  })
+  const notesCoverage = createMemo(() => {
+    const data = songsData()
+    return data ? buildChartMetadataCoverage(data.songs, data.worldsendSongs, 'notes') : undefined
+  })
+  const notesDesignerCoverage = createMemo(() => {
+    const data = songsData()
+    return data
+      ? buildChartMetadataCoverage(data.songs, data.worldsendSongs, 'notesDesigner')
+      : undefined
+  })
 
   return (
     <div class="mx-auto w-full max-w-7xl space-y-6 p-4">
       <h1 class="text-2xl font-semibold text-text">{ADMIN_DATA_COVERAGE_COPY.heading}</h1>
 
-      <Show when={!songsResponse.loading} fallback={<Loading />}>
+      <Show when={!songsResponse.isPending} fallback={<Loading />}>
         <Show
-          when={!songsResponse.error}
+          when={!songsResponse.isError}
           fallback={
             <p
               class="rounded-lg border border-danger-border bg-danger-bg p-4 text-sm text-danger"
@@ -773,39 +781,27 @@ const AdminDataCoveragePage = () => {
             </p>
           }
         >
-          <Show when={songsResponse()} keyed>
-            {(response) => {
-              const chartConstantCoverage = buildChartConstantCoverage(response.songs)
-              const notesCoverage = buildChartMetadataCoverage(
-                response.songs,
-                response.worldsendSongs,
-                'notes'
-              )
-              const notesDesignerCoverage = buildChartMetadataCoverage(
-                response.songs,
-                response.worldsendSongs,
-                'notesDesigner'
-              )
-
-              return (
-                <SegmentedTabs
-                  options={DATA_COVERAGE_TABS}
-                  defaultValue="chartConstant"
-                  listWrapperClass="overflow-x-auto"
-                >
-                  <AppTabContent value="chartConstant" class="mt-6">
-                    <ChartConstantCoverageView coverage={chartConstantCoverage} />
-                  </AppTabContent>
-                  <AppTabContent value="notes" class="mt-6">
-                    <MetadataCoverageView field="notes" coverage={notesCoverage} />
-                  </AppTabContent>
-                  <AppTabContent value="notesDesigner" class="mt-6">
-                    <MetadataCoverageView field="notesDesigner" coverage={notesDesignerCoverage} />
-                  </AppTabContent>
-                </SegmentedTabs>
-              )
-            }}
-          </Show>
+          <SegmentedTabs
+            options={DATA_COVERAGE_TABS}
+            defaultValue="chartConstant"
+            listWrapperClass="overflow-x-auto"
+          >
+            <AppTabContent value="chartConstant" class="mt-6">
+              <Show when={chartConstantCoverage()}>
+                {(coverage) => <ChartConstantCoverageView coverage={coverage()} />}
+              </Show>
+            </AppTabContent>
+            <AppTabContent value="notes" class="mt-6">
+              <Show when={notesCoverage()}>
+                {(coverage) => <MetadataCoverageView field="notes" coverage={coverage()} />}
+              </Show>
+            </AppTabContent>
+            <AppTabContent value="notesDesigner" class="mt-6">
+              <Show when={notesDesignerCoverage()}>
+                {(coverage) => <MetadataCoverageView field="notesDesigner" coverage={coverage()} />}
+              </Show>
+            </AppTabContent>
+          </SegmentedTabs>
         </Show>
       </Show>
     </div>

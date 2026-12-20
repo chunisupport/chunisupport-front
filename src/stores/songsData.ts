@@ -4,11 +4,23 @@ import {
   type QueryObserverOptions,
   type QueryObserverResult,
 } from '@tanstack/solid-query'
-import { createRoot, createSignal } from 'solid-js'
+import { createRoot, createSignal, onCleanup, onMount } from 'solid-js'
+import {
+  SONGS_REVALIDATION_ERROR_MESSAGE,
+  SONGS_REVISION_MIN_CHECK_INTERVAL_MS,
+  SONGS_REVISION_POLL_INTERVAL_MS,
+} from '../constants/songMaster'
 import { appQueryClient } from '../lib/queryClient'
-import { invalidateSongsUpdatedAtCache } from '../queries/masterData'
-import { standardSongsQueryOptions, worldsendSongsQueryOptions } from '../queries/songs'
-import { clearCachedSongData } from '../repositories/songCacheRepository'
+import { fetchQueryWithRestartOnRemoval } from '../queries/fetchQueryWithRestartOnRemoval'
+import { invalidateSongsUpdatedAtCache, songsUpdatedAtQueryOptions } from '../queries/masterData'
+import {
+  type StandardSongsQueryData,
+  songListQueryKeys,
+  standardSongsQueryOptions,
+  type WorldsendSongsQueryData,
+  worldsendSongsQueryOptions,
+} from '../queries/songs'
+import { clearCachedSongData, invalidateSongCacheWrites } from '../repositories/songCacheRepository'
 import { compareSongsByReading } from '../utils/songTitleSorting'
 
 /**
@@ -113,6 +125,132 @@ const createSongsStore = () => {
   /** @returns キャッシュを表示したまま背景の再検証に失敗した場合は true */
   const songsRevalidationFailed = (): boolean => standard.result().data?.revalidationFailed ?? false
 
+  const [isRefreshingCatalog, setIsRefreshingCatalog] = createSignal(false)
+  const [catalogError, setCatalogError] = createSignal<unknown>()
+  const fallbackError = new Error(SONGS_REVALIDATION_ERROR_MESSAGE)
+  const revisionOptions = songsUpdatedAtQueryOptions()
+  const catalogQueries = {
+    predicate: ({ queryKey }: { queryKey: QueryKey }) =>
+      queryKey[0] === songListQueryKeys.all[0] ||
+      (queryKey[0] === 'users' &&
+        (queryKey[2] === 'record' ||
+          queryKey[2] === 'profile-record' ||
+          queryKey[2] === 'rating')) ||
+      (queryKey[0] === 'over-power-calculator' && queryKey[2] === 'imported'),
+  }
+  /**
+   * 関連レコードへ変更を反映済みとみなす変更世代。
+   * 楽曲更新後の再取得などで一覧だけが新しくなった場合も、関連レコードを更新するために使う。
+   * 最初の確認では、一覧の変更世代との比較だけで判定する。
+   */
+  let appliedRevision: number | undefined
+  let checking = false
+  let nextCheckAt = 0
+  let refreshRequired = false
+
+  /**
+   * 確認した変更世代に対して、再取得が必要な楽曲一覧があるか判定する。
+   * 一覧ごとに取得前に確認した変更世代と比べ、対応を確認できない一覧も再取得の対象にする。
+   * 取得中の一覧は取得処理が変更世代を確認し、無効化済みの一覧は次の利用時に再取得されるため除く。
+   *
+   * @param revision - 今回確認した変更世代。
+   * @returns 古い、未確認、または取得に失敗した一覧がある場合は true。
+   */
+  const hasOutdatedSongList = (revision: number): boolean =>
+    appQueryClient
+      .getQueryCache()
+      .findAll({ queryKey: songListQueryKeys.all })
+      .some(({ state }) => {
+        if (state.fetchStatus !== 'idle' || state.isInvalidated) return false
+        if (state.status === 'error') return true
+        const data = state.data as StandardSongsQueryData | WorldsendSongsQueryData | undefined
+        return (
+          data !== undefined &&
+          (('revalidationFailed' in data && data.revalidationFailed) || data.revision !== revision)
+        )
+      })
+
+  /**
+   * 変更を検知した場合だけ、一覧とそれに依存するレコードを更新する。
+   * @returns 確認と必要な再取得が終わると解決する Promise。
+   */
+  const revalidateCatalog = async (): Promise<void> => {
+    if (checking || document.visibilityState === 'hidden' || Date.now() < nextCheckAt) return
+    checking = true
+    nextCheckAt = Date.now() + SONGS_REVISION_MIN_CHECK_INTERVAL_MS
+    try {
+      const { revision } = await fetchQueryWithRestartOnRemoval({
+        ...revisionOptions,
+        staleTime: 0,
+      })
+      refreshRequired ||=
+        hasOutdatedSongList(revision) ||
+        (appliedRevision !== undefined && appliedRevision !== revision)
+      if (refreshRequired) {
+        setIsRefreshingCatalog(true)
+        invalidateSongCacheWrites()
+        await appQueryClient.cancelQueries(catalogQueries)
+        await appQueryClient.invalidateQueries(catalogQueries)
+        refreshRequired =
+          songsRevalidationFailed() ||
+          appQueryClient
+            .getQueryCache()
+            .findAll({ ...catalogQueries, type: 'active' })
+            .some((query) => query.state.status === 'error')
+      }
+      appliedRevision = revision
+      setCatalogError(undefined)
+    } catch (error) {
+      if (typeof error === 'object' && error && 'status' in error && error.status === 429) {
+        nextCheckAt = Date.now() + SONGS_REVISION_POLL_INTERVAL_MS
+      }
+      setCatalogError(error)
+    } finally {
+      setIsRefreshingCatalog(false)
+      checking = false
+    }
+  }
+
+  let watchers = 0
+  let timer: number | undefined
+  /** @returns 見えているタブの楽曲データを確認する。 */
+  const checkVisibleCatalog = (): void => {
+    void revalidateCatalog()
+  }
+
+  /**
+   * 同じタブ内で変更確認を共有し、利用画面がなくなったら定期確認を停止する。
+   * @returns この画面の監視を解除する関数。
+   */
+  const watchCatalog = (): (() => void) => {
+    if (watchers++ === 0) {
+      document.addEventListener('visibilitychange', checkVisibleCatalog)
+      window.addEventListener('focus', checkVisibleCatalog)
+      window.addEventListener('online', checkVisibleCatalog)
+      timer = window.setInterval(checkVisibleCatalog, SONGS_REVISION_POLL_INTERVAL_MS)
+      checkVisibleCatalog()
+    }
+    return () => {
+      if (--watchers === 0) {
+        document.removeEventListener('visibilitychange', checkVisibleCatalog)
+        window.removeEventListener('focus', checkVisibleCatalog)
+        window.removeEventListener('online', checkVisibleCatalog)
+        window.clearInterval(timer)
+      }
+    }
+  }
+
+  /** @returns 鮮度の確認または一覧の取得に失敗した場合のエラー。 */
+  const calculationSongsError = (): unknown =>
+    catalogError() ??
+    standard.resource.error ??
+    (songsRevalidationFailed() ? fallbackError : undefined)
+
+  /** @returns 計算に使える一覧を取得中かどうか。 */
+  const isCalculationSongsLoading = (): boolean =>
+    !calculationSongsError() &&
+    (isSongsLoading() || standard.resource.loading || isRefreshingCatalog())
+
   /** 通常楽曲の初回ロードを開始し、取得または背景再検証が失敗していれば再試行する */
   const ensureSongsLoaded = (): void =>
     standard.request((current) => current.data?.revalidationFailed === true)
@@ -150,12 +288,17 @@ const createSongsStore = () => {
 
   /**
    * 取得済みの有効な通常楽曲数を返す。
-   * @returns 収録曲数。取得前または取得失敗時はundefined。
+   * @returns 収録曲数。計算に使える一覧がなければ undefined。
    */
   const songCount = (): number | undefined =>
-    standard.resource.error ? undefined : standard.result().data?.songs.length
+    calculationSongsError() || isCalculationSongsLoading()
+      ? undefined
+      : standard.result().data?.songs.length
 
   return {
+    watchCatalog,
+    calculationSongsError,
+    isCalculationSongsLoading,
     songCount,
     songsRevalidationFailed,
     songsResponse: standard.resource,
@@ -218,7 +361,17 @@ export const sortSongsByReleaseDescAndIdxDesc = <
 
 let songsStore: ReturnType<typeof createSongsStore> | undefined
 
+/**
+ * 画面間で共有する楽曲データへアクセスし、画面が存在する間は変更を監視する。
+ * @returns 楽曲一覧と取得状態、更新操作。
+ */
 export const useSongsData = () => {
   songsStore ??= createRoot(createSongsStore)
-  return songsStore
+  const store = songsStore
+  if (typeof document !== 'undefined') {
+    onMount(() => {
+      onCleanup(store.watchCatalog())
+    })
+  }
+  return store
 }

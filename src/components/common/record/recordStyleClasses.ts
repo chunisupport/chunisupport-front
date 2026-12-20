@@ -86,16 +86,23 @@ export const getComboLampBadgeClass = (
   return `${COMBO_LAMP_BADGE_BACKGROUND_CLASS[lamp]} ${COMBO_LAMP_BADGE_TEXT_CLASS[lamp]}`
 }
 
+/** FULL CHAINバッジの色クラス。GOLDはFC、PLATINUMはAJ、RAINBOWはAJCと同じ配色にする */
+export const FULL_CHAIN_BADGE_COLOR_CLASS: Record<NonNullable<SharedFullChain>, string> = {
+  'FULL CHAIN GOLD': getComboLampBadgeClass('FULL COMBO', undefined),
+  'FULL CHAIN PLATINUM': getComboLampBadgeClass('ALL JUSTICE', undefined),
+  'FULL CHAIN RAINBOW': ALL_JUSTICE_CRITICAL_BADGE_CLASS,
+}
+
 /** 分布バーのランプ帯に重ねる、横長の帯向けの縦方向光沢グラデーションクラス */
 export const LAMP_BAR_GLOSS_CLASS = '[background-image:var(--cs-gradient-record-lamp-bar-gloss)]'
 
-/** レコードのハードランプバッジで使う背景色クラス */
+/** レコードのハードランプバッジで使う背景色クラス。最上位のCATASTROPHYはAJCと同じ虹色グラデーションにする */
 export const HARD_LAMP_BADGE_BACKGROUND_CLASS: Record<NonNullable<SharedClearLamp>, string> = {
   CLEAR: 'bg-lamp-clear-bg',
   HARD: 'bg-lamp-hard-bg',
   BRAVE: 'bg-lamp-brave-bg',
   ABSOLUTE: 'bg-lamp-absolute-bg',
-  CATASTROPHY: 'bg-lamp-catastrophy-bg',
+  CATASTROPHY: `bg-lamp-catastrophy-bg ${ALL_JUSTICE_CRITICAL_BG_CLASS}`,
   FAILED: 'bg-lamp-failed-bg',
 }
 
@@ -118,9 +125,9 @@ export const COMBO_LAMP_BAR_CLASS: Record<FilterStatsComboLamp, string> = {
   未プレイ: 'bg-surface-hover',
 }
 
-/** レコードのハードランプバッジ色に合わせた統計グラフ用背景色クラス。CATASTROPHY/ABSOLUTE/BRAVEには光沢を重ねる */
+/** レコードのハードランプバッジ色に合わせた統計グラフ用背景色クラス。ABSOLUTE/BRAVEには光沢を重ね、CATASTROPHYは虹色グラデーションにする */
 export const HARD_LAMP_BAR_CLASS: Record<FilterStatsClearLamp, string> = {
-  CATASTROPHY: `${HARD_LAMP_BADGE_BACKGROUND_CLASS.CATASTROPHY} ${LAMP_BAR_GLOSS_CLASS}`,
+  CATASTROPHY: HARD_LAMP_BADGE_BACKGROUND_CLASS.CATASTROPHY,
   ABSOLUTE: `${HARD_LAMP_BADGE_BACKGROUND_CLASS.ABSOLUTE} ${LAMP_BAR_GLOSS_CLASS}`,
   BRAVE: `${HARD_LAMP_BADGE_BACKGROUND_CLASS.BRAVE} ${LAMP_BAR_GLOSS_CLASS}`,
   HARD: HARD_LAMP_BADGE_BACKGROUND_CLASS.HARD,

@@ -3,6 +3,14 @@ import { createStore, reconcile } from 'solid-js/store'
 import { MAINTENANCE_DEFAULT_RETRY_AFTER_SECONDS } from '../constants/maintenance'
 import type { SystemStatusDTO } from '../types/api'
 
+/** 通常稼働中に予約されているメンテナンス */
+export type ScheduledMaintenance = {
+  /** 開始予約日時（RFC3339） */
+  startAt: string
+  /** 開始時に一般利用者へ表示するコメント */
+  comment: string
+}
+
 /** アプリが表示判断に利用するAPI可用性状態 */
 export type AvailabilityState =
   | {
@@ -11,6 +19,8 @@ export type AvailabilityState =
   | {
       kind: 'operational'
       updatedAt: string
+      /** 予約済みのメンテナンス。予約がない場合は null */
+      scheduledMaintenance: ScheduledMaintenance | null
       checkedAt: number
     }
   | {
@@ -69,6 +79,10 @@ export const applySystemStatus = (
       ? {
           kind: 'operational',
           updatedAt: status.updated_at,
+          scheduledMaintenance:
+            status.scheduled_start_at === null
+              ? null
+              : { startAt: status.scheduled_start_at, comment: status.comment },
           checkedAt,
         }
       : {

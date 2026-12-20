@@ -398,29 +398,6 @@ export const isRandomSongOpTargetCandidate = (candidate: RandomSongCandidate): b
   isTheoreticalOverPowerTargetDifficulty(candidate.song.op_target_difficulty, candidate.difficulty)
 
 /**
- * 難易度絞り込みの排他選択を反映した次の選択状態を作る。
- *
- * @param current - 現在選択中の難易度絞り込み値。
- * @param toggled - 切り替える難易度絞り込み値。
- * @returns OP対象と通常難易度が同時に選ばれない選択状態。
- */
-export const toggleRandomSongDifficultyFilter = (
-  current: readonly RandomSongDifficultyFilter[],
-  toggled: RandomSongDifficultyFilter
-): RandomSongDifficultyFilter[] => {
-  if (toggled === RANDOM_SONG_OP_TARGET_FILTER) {
-    return current.includes(RANDOM_SONG_OP_TARGET_FILTER) ? [] : [RANDOM_SONG_OP_TARGET_FILTER]
-  }
-
-  const withoutOpTarget = current.filter(
-    (difficulty) => difficulty !== RANDOM_SONG_OP_TARGET_FILTER
-  )
-  return withoutOpTarget.includes(toggled)
-    ? withoutOpTarget.filter((difficulty) => difficulty !== toggled)
-    : [...withoutOpTarget, toggled]
-}
-
-/**
  * ランダム選曲候補を指定条件で絞り込む。
  *
  * @param candidates - 譜面単位の候補一覧。

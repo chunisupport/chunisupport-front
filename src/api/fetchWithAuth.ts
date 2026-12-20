@@ -4,6 +4,7 @@ import { clearAuthenticatedUser } from '../stores/authSession'
 import { markMaintenanceDetected } from '../stores/availability'
 import { type ErrorCode, type ErrorResponse, getErrorMessage } from '../types/api'
 import { buildLoginRedirectPath } from '../usecases/auth/redirectPath'
+import { isAuthApiError } from '../utils/apiError'
 import { buildCurrentPath } from '../utils/currentPath'
 import { isMaintenanceModeError, parseRetryAfterSeconds } from '../utils/maintenanceError'
 import { fetchApi } from './fetchApi'
@@ -14,18 +15,6 @@ type FetchWithAuthOptions = RequestInit & {
   suppressUnauthorizedRedirectForCodes?: readonly ErrorCode[]
   /** ログイン中のセッションとは別のアカウントで呼び出す場合のIDトークン */
   idToken?: string
-}
-
-const AUTH_ERROR_CODES: ErrorCode[] = [
-  'unauthorized',
-  'invalid_token',
-  'token_expired',
-  'missing_token',
-]
-
-const shouldRedirectToLogin = (status: number, error?: ErrorResponse): boolean => {
-  const code = error?.error?.code as ErrorCode | undefined
-  return status === 401 || (typeof code !== 'undefined' && AUTH_ERROR_CODES.includes(code))
 }
 
 export const shouldClearSessionOnUnauthorized = (
@@ -44,7 +33,7 @@ export const shouldClearSessionOnUnauthorized = (
   return (
     redirectOnUnauthorized &&
     !shouldSuppressUnauthorizedRedirect &&
-    shouldRedirectToLogin(status, error)
+    isAuthApiError({ status, code: errorCode })
   )
 }
 
@@ -150,9 +139,16 @@ export const fetchWithAuth = async (
     ) as Error & {
       status?: number
       code?: string
+      body?: unknown
+      retryAfterSeconds?: number
     }
     apiError.status = response.status
     apiError.code = error?.error?.code
+    // 再試行できる時刻を案内できるよう、Retry-Afterがある場合だけ秒数を渡す。
+    const retryAfter = response.headers.get('Retry-After')
+    if (retryAfter !== null) apiError.retryAfterSeconds = parseRetryAfterSeconds(retryAfter)
+    // エラーコードごとの追加情報を呼び出し元で読めるよう、解釈済みの本文も渡す。
+    apiError.body = error
     throw apiError
   }
 

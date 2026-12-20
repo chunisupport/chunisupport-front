@@ -1,14 +1,23 @@
-import { TextField } from '@kobalte/core/text-field'
 import type { JSX } from 'solid-js'
 import { normalizeScoreRangeInput } from '../../utils/rangeInput'
+import { NormalizedTextField } from './NormalizedTextField'
+
+/** 表示する場合のスコア入力欄ラベルのクラス */
+const SCORE_FIELD_LABEL_CLASS = 'mb-1 block text-sm font-medium text-text-muted'
 
 /** 整数スコア入力の表示と変更通知。 */
 type ScoreFieldProps = {
+  /** 入力欄の ID */
   id: string
+  /** 入力欄のラベル */
   label: string
+  /** ラベルを表示するか、スクリーンリーダー専用にするか */
   labelVariant?: 'visible' | 'srOnly'
+  /** 入力中のスコア文字列 */
   value: string
+  /** 入力欄のクラス */
   inputClass: string
+  /** 正規化済みのスコア文字列を反映する処理 */
   onChange: (value: string) => void
 }
 
@@ -19,28 +28,16 @@ type ScoreFieldProps = {
  * @returns 小数を受け付けず、有効なスコア範囲へ制限する入力欄。
  */
 export const ScoreField = (props: ScoreFieldProps): JSX.Element => (
-  <TextField
+  <NormalizedTextField
     id={props.id}
-    value={props.value}
     class="min-w-0 flex-1"
-    onChange={(value) => {
-      const normalized = normalizeScoreRangeInput(value)
-      if (normalized !== null) props.onChange(normalized)
-    }}
-  >
-    <TextField.Label
-      class={
-        props.labelVariant === 'srOnly'
-          ? 'sr-only'
-          : 'mb-1 block text-sm font-medium text-text-muted'
-      }
-    >
-      {props.label}
-    </TextField.Label>
-    <TextField.Input
-      inputMode="numeric"
-      class={props.inputClass}
-      onFocus={(event) => event.currentTarget.select()}
-    />
-  </TextField>
+    label={props.label}
+    labelClass={props.labelVariant === 'srOnly' ? 'sr-only' : SCORE_FIELD_LABEL_CLASS}
+    value={props.value}
+    inputMode="numeric"
+    inputClass={props.inputClass}
+    normalizeInput={normalizeScoreRangeInput}
+    onChange={props.onChange}
+    selectOnFocus
+  />
 )

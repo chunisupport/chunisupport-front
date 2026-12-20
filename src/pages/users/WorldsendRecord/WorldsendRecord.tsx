@@ -1,17 +1,10 @@
 import { useSearchParams } from '@solidjs/router'
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  ErrorBoundary,
-  onMount,
-  Show,
-  Suspense,
-} from 'solid-js'
+import { createQuery } from '@tanstack/solid-query'
+import { createMemo, createSignal, ErrorBoundary, onMount, Show } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { createRecordViewState } from '../../../hooks/createRecordViewState'
-import { fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
 import {
   readWorldsendRecordColumnsSetting,
   saveWorldsendRecordColumnsSetting,
@@ -24,7 +17,10 @@ import {
   resolveReleasedVersionFilterSelection,
 } from '../../../utils/filterSelection'
 import { createSearchTextCache } from '../../../utils/searchHelpers'
-import { getReleasedVersionShortNames } from '../../../utils/versionConverter'
+import {
+  getReleasedVersionShortNames,
+  sortVersionsNewestFirst,
+} from '../../../utils/versionConverter'
 import FilterStats from '../components/FilterStats'
 import FilterToolbar from '../components/FilterToolbar'
 import { getRecordRangePlaceholders } from '../utils/recordRangePlaceholders'
@@ -82,15 +78,19 @@ const WorldsendRecord = (props: Props) => {
     ensureWorldsendSongsLoaded,
     isWorldsendSongsLoading,
   } = useSongsData()
-  const [versionData] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versionData = () => versionDataQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const [filterOpen, setFilterOpen] = createSignal(false)
   const [sortSettingsOpen, setSortSettingsOpen] = createSignal(false)
   const [columnSettingsOpen, setColumnSettingsOpen] = createSignal(false)
   const [searchParams, setSearchParams] = useSearchParams()
 
   const versionOptions = createMemo(() =>
-    getReleasedVersionShortNames(versionData()?.versions ?? [])
+    getReleasedVersionShortNames(sortVersionsNewestFirst(versionData()?.versions ?? []))
   )
   const defaultFilter = createMemo(() =>
     buildDefaultWorldsendFilter(worldsendSongs()?.songs ?? [], versionData()?.versions ?? [])
@@ -171,78 +171,73 @@ const WorldsendRecord = (props: Props) => {
   const stats = createMemo(() => getRecordStats(filteredRecords()))
 
   return (
-    <Suspense fallback={<Loading />}>
-      <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
-        <Show
-          when={!worldsendSongs.error && !versionData.error}
-          fallback={<LoadError error={worldsendSongs.error ?? versionData.error} />}
-        >
-          <Show
-            when={!isWorldsendSongsLoading() && versionData() && ready()}
-            fallback={<Loading />}
-          >
-            <div class="mx-2 text-sm">
-              <FilterToolbar
-                title={filters().title}
-                onTitleChange={(value) => applyFilters({ ...filters(), title: value })}
-                onOpenFilter={() => setFilterOpen(true)}
-                onResetFilter={resetFiltersAndSort}
-                onOpenSortSettings={() => setSortSettingsOpen(true)}
-                onOpenColumnSettings={() => setColumnSettingsOpen(true)}
-                titleActive={hasTitleFilterChanges()}
-                filterActive={hasFilterOptionChanges()}
+    <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
+      <Show
+        when={!worldsendSongs.error && !versionDataQuery.error}
+        fallback={<LoadError error={worldsendSongs.error ?? versionDataQuery.error} />}
+      >
+        <Show when={!isWorldsendSongsLoading() && versionData() && ready()} fallback={<Loading />}>
+          <div class="mx-2 text-sm">
+            <FilterToolbar
+              title={filters().title}
+              onTitleChange={(value) => applyFilters({ ...filters(), title: value })}
+              onOpenFilter={() => setFilterOpen(true)}
+              onResetFilter={resetFiltersAndSort}
+              onOpenSortSettings={() => setSortSettingsOpen(true)}
+              onOpenColumnSettings={() => setColumnSettingsOpen(true)}
+              titleActive={hasTitleFilterChanges()}
+              filterActive={hasFilterOptionChanges()}
+            />
+            {filteredRecords().length > 0 && (
+              <FilterStats
+                stats={stats()}
+                open={filterStatsOpen()}
+                onOpenChange={setFilterStatsOpen}
               />
-              {filteredRecords().length > 0 && (
-                <FilterStats
-                  stats={stats()}
-                  open={filterStatsOpen()}
-                  onOpenChange={setFilterStatsOpen}
-                />
-              )}
+            )}
 
-              <p class="mb-2 text-sm text-text-muted">
-                全 {recordsWithSongMeta().length} 件中 {filteredRecords().length} 件を表示
-              </p>
+            <p class="mb-2 text-sm text-text-muted">
+              全 {recordsWithSongMeta().length} 件中 {filteredRecords().length} 件を表示
+            </p>
 
-              <WorldsendRecordTable
-                records={filteredRecords()}
-                active={props.active}
-                onReadyChange={props.onReadyChange}
-                resetDeps={filterStatsOpen()}
-                visibleColumnIds={visibleColumnIds()}
-                sortConditions={sortConditions()}
-                onSortChange={handleSortChange}
-              />
+            <WorldsendRecordTable
+              records={filteredRecords()}
+              active={props.active}
+              onReadyChange={props.onReadyChange}
+              resetDeps={filterStatsOpen()}
+              visibleColumnIds={visibleColumnIds()}
+              sortConditions={sortConditions()}
+              onSortChange={handleSortChange}
+            />
 
-              <WorldsendColumnSettingsDialog
-                open={columnSettingsOpen()}
-                onOpenChange={setColumnSettingsOpen}
-                visibleColumnIds={visibleColumnIds()}
-                onApply={applyVisibleColumns}
-              />
+            <WorldsendColumnSettingsDialog
+              open={columnSettingsOpen()}
+              onOpenChange={setColumnSettingsOpen}
+              visibleColumnIds={visibleColumnIds()}
+              onApply={applyVisibleColumns}
+            />
 
-              <WorldsendFilterDialog
-                rangePlaceholders={rangePlaceholders()}
-                open={filterOpen()}
-                onOpenChange={setFilterOpen}
-                filters={filters()}
-                onChange={applyFilters}
-                defaultFilter={defaultFilter()}
-                versionOptions={versionOptions()}
-                nameFolders={nameFolders()}
-              />
+            <WorldsendFilterDialog
+              rangePlaceholders={rangePlaceholders()}
+              open={filterOpen()}
+              onOpenChange={setFilterOpen}
+              filters={filters()}
+              onChange={applyFilters}
+              defaultFilter={defaultFilter()}
+              versionOptions={versionOptions()}
+              nameFolders={nameFolders()}
+            />
 
-              <WorldsendSortDialog
-                open={sortSettingsOpen()}
-                onOpenChange={setSortSettingsOpen}
-                sortConditions={sortConditions()}
-                onApply={setSortConditions}
-              />
-            </div>
-          </Show>
+            <WorldsendSortDialog
+              open={sortSettingsOpen()}
+              onOpenChange={setSortSettingsOpen}
+              sortConditions={sortConditions()}
+              onApply={setSortConditions}
+            />
+          </div>
         </Show>
-      </ErrorBoundary>
-    </Suspense>
+      </Show>
+    </ErrorBoundary>
   )
 }
 

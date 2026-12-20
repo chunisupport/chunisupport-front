@@ -7,7 +7,7 @@ import type {
   SongDTO,
   VersionDTO,
 } from '../../../types/api'
-import type { OverPowerLockedSong } from '../../../usecases/overpower/types'
+import type { OverPowerChartEntry, OverPowerLockedSong } from '../../../usecases/overpower/types'
 import {
   isGoalNameFolderMatched,
   normalizeGoalAttributeIds,
@@ -15,6 +15,7 @@ import {
 } from '../../../utils/goalAttributes'
 import {
   COMBO_LAMP_ORDER,
+  FULL_CHAIN_ORDER,
   HARD_LAMP_ORDER,
   isComboLampGoalValue,
   isFullChainGoalValue,
@@ -59,6 +60,8 @@ export interface GoalOverPowerProgressContext {
   masterData: MasterDataDTO
   /** 未解禁楽曲設定 */
   lockedSongs: OverPowerLockedSong[]
+  /** 作成済みの全譜面エントリ。複数目標で使い回す場合に渡す */
+  entries?: OverPowerChartEntry[]
 }
 
 const EMPTY_MASTER_DATA: MasterDataDTO = {
@@ -351,8 +354,12 @@ export const calculateGoalProgress = (
         target = Math.max(target, 1)
         break
       }
-      const fullChainName = resolveFullChainRecordName(lamp)
-      current = filteredRecords.filter((record) => record.full_chain === fullChainName).length
+      const required = FULL_CHAIN_ORDER[resolveFullChainRecordName(lamp)]
+      current = filteredRecords.filter((record) => {
+        const fullChain = record.full_chain
+        if (!fullChain) return false
+        return FULL_CHAIN_ORDER[fullChain] >= required
+      }).length
       break
     }
     case 'total_score': {
@@ -368,6 +375,7 @@ export const calculateGoalProgress = (
         masterData: overPowerContext?.masterData ?? EMPTY_MASTER_DATA,
         attributes: goal.attributes,
         lockedSongs: overPowerContext?.lockedSongs ?? [],
+        entries: overPowerContext?.entries,
       })
       target = resolveGoalDynamicTarget(
         goal.achievement_params && typeof goal.achievement_params === 'object'
@@ -390,6 +398,7 @@ export const calculateGoalProgress = (
         masterData: overPowerContext?.masterData ?? EMPTY_MASTER_DATA,
         attributes: goal.attributes,
         lockedSongs: overPowerContext?.lockedSongs ?? [],
+        entries: overPowerContext?.entries,
       })
       current = totals.max > 0 ? (totals.current / totals.max) * 100 : 0
       hasUnknownMaxOp = totals.hasUnknownMaxOp

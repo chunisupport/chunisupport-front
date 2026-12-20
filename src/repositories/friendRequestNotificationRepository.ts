@@ -73,13 +73,3 @@ export const clearFriendRequestNotificationState = async (username: string): Pro
   const db = await getCacheDB()
   await db.friendRequestNotificationStates.delete(buildFriendRequestNotificationKey(username))
 }
-
-/**
- * フレンド申請通知状態を全削除する。
- *
- * @returns 削除完了後に解決される Promise。
- */
-export const clearFriendRequestNotificationStates = async (): Promise<void> => {
-  const db = await getCacheDB()
-  await db.friendRequestNotificationStates.clear()
-}

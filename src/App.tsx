@@ -1,8 +1,10 @@
 import { A, Navigate, Route, Router, useLocation, usePreloadRoute } from '@solidjs/router'
+import { createQuery } from '@tanstack/solid-query'
 import Calculator from 'lucide-solid/icons/calculator'
 import ChartColumnStacked from 'lucide-solid/icons/chart-column-stacked'
 import ChartNoAxesCombined from 'lucide-solid/icons/chart-no-axes-combined'
 import Dices from 'lucide-solid/icons/dices'
+import Flag from 'lucide-solid/icons/flag'
 import Gauge from 'lucide-solid/icons/gauge'
 import Globe from 'lucide-solid/icons/globe'
 import Grid3X3 from 'lucide-solid/icons/grid-3x3'
@@ -16,7 +18,6 @@ import Trophy from 'lucide-solid/icons/trophy'
 import type { Component, JSX } from 'solid-js'
 import { createEffect, createMemo, createResource, ErrorBoundary, For, lazy, Show } from 'solid-js'
 
-import { fetchMe } from './api/users'
 import {
   Announcements,
   AppToastRegion,
@@ -41,6 +42,7 @@ import {
 import { LANDING_GUEST_HERO_SECTION_CLASS } from './constants/landingPage'
 import { PLAY_HISTORY_ROLES } from './constants/playHistory'
 import {
+  ADMIN_APP_ANNOUNCEMENTS_PATH,
   ADMIN_BATCH_PATH,
   ADMIN_CHART_RANKING_PATH,
   ADMIN_COURSE_RANKING_PATH,
@@ -52,6 +54,7 @@ import {
   ADMIN_VERSIONS_PATH,
   ADMIN_WORLDSEND_CHART_RANKING_PATH,
   ALL_SONG_BEST_FRAME_PATH,
+  APP_ANNOUNCEMENTS_PATH,
   BEST_SLOT_RANKING_PATH,
   BORDER_CALCULATOR_PATH,
   CHART_CONSTANT_CALCULATOR_PATH,
@@ -68,23 +71,26 @@ import {
   MAINTENANCE_LOGIN_PATH,
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
   OVER_POWER_CALCULATOR_PATH,
+  PLAYER_RANK_PATH,
   RANDOM_SONG_SELECTOR_PATH,
+  RATING_CALCULATOR_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   REGISTER_SCORE_PATH,
-  REGISTER_SCORE_TEMP_PATH,
   SONGS_PATH,
   STAFF_LOGIN_PATH,
   TEST_HOME_PATH,
   TOOLS_PATH,
   UNI_FILL_MATRIX_PATH,
   USER_PLAY_HISTORY_PATH,
+  VERSION_CONQUEST_PATH,
   WEAK_CHART_INSPECTOR_PATH,
   WORLDSEND_SONGS_PATH,
 } from './constants/routes'
+import { STAFF_ROLES } from './constants/staffRoles'
 import {
-  ADMIN_ONLY_TOOL_LOCK_LABEL,
   DISABLED_TOOL_BADGE_TEXT,
   isToolLinkListed,
+  RESTRICTED_TOOL_LOCK_LABEL,
   TOOL_CATEGORIES,
   TOOL_LINKS,
   type ToolLink,
@@ -94,9 +100,11 @@ import { useRememberAppMainScrollNavigationType } from './hooks/useAppMainScroll
 import { useDocumentTitle } from './hooks/useDocumentTitle'
 import { useRobotsMeta } from './hooks/useRobotsMeta'
 import NotFoundPage from './pages/NotFoundPage'
+import { currentAuthResolutionQueryOptions } from './queries/authResolution'
 import { authSession, getAuthenticatedUser } from './stores/authSession'
-import { resolveAuthSession } from './usecases/auth/resolveAuthSession'
+import type { AccountType } from './types/api'
 import { resolveHomeView } from './usecases/auth/resolveHomeView'
+import { loadChunkWithFrontendReload } from './utils/frontendVersion'
 
 const TestHomePage = lazy(() => import('./pages/test-home/TestHomePage'))
 const Login = lazy(() => import('./pages/auth/Login/Login'))
@@ -125,15 +133,14 @@ const WorldsendScoreHistory = lazy(
 
 const Settings = lazy(() => import('./pages/settings/Settings'))
 const FriendsPage = lazy(() => import('./pages/friends/FriendsPage'))
+const AppAnnouncementsPage = lazy(() => import('./pages/announcements/AppAnnouncementsPage'))
 const FriendVsPage = lazy(() => import('./pages/tools/FriendVsPage'))
 
 const RegisterScorePage = lazy(() => import('./pages/register-score/RegisterScorePage'))
 const LatestScoreUpdatePage = lazy(() => import('./pages/register-score/LatestScoreUpdatePage'))
-const RegisterScoreTempPage = lazy(
-  () => import('./pages/register-score-temp/RegisterScoreTempPage')
-)
 
 const OverPowerCalculatorPage = lazy(() => import('./pages/tools/OverPowerCalculatorPage'))
+const RatingCalculatorPage = lazy(() => import('./pages/tools/RatingCalculatorPage'))
 const ChartConstantCalculatorPage = lazy(() => import('./pages/tools/ChartConstantCalculatorPage'))
 const ChartStatsPage = lazy(() => import('./pages/tools/ChartStats'))
 const BorderCalculatorPage = lazy(() => import('./pages/tools/BorderCalculatorPage'))
@@ -142,11 +149,13 @@ const OnlineWeakChartInspectorPage = lazy(
   () => import('./pages/tools/OnlineWeakChartInspectorPage')
 )
 const RandomSongSelectorPage = lazy(() => import('./pages/tools/RandomSongSelectorPage'))
+const PlayerRankPage = lazy(() => import('./pages/tools/RatingRank/RatingRankPage'))
 const BestSlotRankingPage = lazy(() => import('./pages/tools/BestSlotRankingPage'))
 const AllSongBestFramePage = lazy(() => import('./pages/tools/AllSongBestFramePage'))
 const RatingTheoreticalCheckerPage = lazy(() => import('./pages/tools/NewSongSssPlusToolPage'))
 const PlayerStatsDashboardPage = lazy(() => import('./pages/tools/PlayerStatsDashboard'))
 const UniFillMatrixPage = lazy(() => import('./pages/tools/UniFillMatrix'))
+const VersionConquestPage = lazy(() => import('./pages/tools/VersionConquest'))
 const LockedSongDiscoveryPage = lazy(() => import('./pages/tools/LockedSongDiscoveryPage'))
 
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
@@ -159,6 +168,7 @@ const AdminCoursesPage = lazy(() => import('./pages/admin/AdminCoursesPage'))
 const AdminHonorsPage = lazy(() => import('./pages/admin/AdminHonorsPage'))
 const AdminMaintenancePage = lazy(() => import('./pages/admin/AdminMaintenancePage'))
 const AdminVersionsPage = lazy(() => import('./pages/admin/AdminVersionsPage'))
+const AdminAppAnnouncementsPage = lazy(() => import('./pages/admin/AdminAppAnnouncementsPage'))
 const AdminBatchPage = lazy(() => import('./pages/admin/AdminBatchPage'))
 const AdminPreviewsPage = lazy(() => import('./pages/admin/AdminPreviewsPage'))
 const EditorPage = lazy(() => import('./pages/editor/EditorPage'))
@@ -211,6 +221,28 @@ const withAuth = <P extends object>(Component: Component<P> & { preload?: () => 
 }
 
 /**
+ * 指定された画面のコード先読みを維持し、アカウント種別 guard の許可分岐内に表示する。
+ *
+ * @typeParam P - 対象画面の props 型。
+ * @param allowedRoles - 表示を許可するアカウント種別。
+ * @param Component - アカウント種別を要求する画面。
+ * @returns アカウント種別 guard を付与した route component。
+ */
+const withRole = <P extends object>(
+  allowedRoles: AccountType[],
+  Component: Component<P> & { preload?: () => void }
+) => {
+  return Object.assign(
+    (props: P) => (
+      <RequireRole allowedRoles={allowedRoles}>
+        <Component {...props} />
+      </RequireRole>
+    ),
+    { preload: Component.preload }
+  )
+}
+
+/**
  * 指定された画面のコード先読みを維持し、プレイヤーデータ guard の許可分岐内に表示する。
  * 未ログイン・プレイヤーデータ未登録の場合は、ログインまたはデータ登録を案内する。
  *
@@ -244,7 +276,7 @@ const withRouteLoadBoundary = <P extends object>(Component: LazyRouteComponent<P
     const [routeModule] = createResource(
       () =>
         loadedModule ??
-        Component.preload().then((module) => {
+        loadChunkWithFrontendReload(Component.preload).then((module) => {
           loadedModule = module
           return module
         })
@@ -299,13 +331,11 @@ const LandingFooter = () => {
 const LandingPage = () => {
   useDocumentTitle()
 
-  const [authStatus] = createResource(async () =>
-    resolveAuthSession(() => fetchMe({ redirectOnUnauthorized: false }))
-  )
+  const authStatus = createQuery(currentAuthResolutionQueryOptions)
 
   const homeView = createMemo(() => {
     return resolveHomeView({
-      authStatus: authStatus() ?? 'unknown',
+      authStatus: authStatus.data ?? 'unknown',
       username: getAuthenticatedUser()?.username ?? null,
     })
   })
@@ -405,6 +435,8 @@ const ToolCardIcon = (props: { icon: ToolLinkIcon; disabled?: boolean }) => {
       return <Swords class={iconClass} aria-hidden="true" />
     case 'matrix':
       return <Grid3X3 class={iconClass} aria-hidden="true" />
+    case 'flag':
+      return <Flag class={iconClass} aria-hidden="true" />
   }
 }
 
@@ -420,7 +452,7 @@ const ToolCardContent = (props: { tool: ToolLink }) => {
       <SelectableCardLink
         href={props.tool.href}
         disabled={props.tool.disabled}
-        class={`min-h-24 items-center font-sans ${props.tool.adminOnly === true ? 'pr-8' : ''}`}
+        class={`min-h-24 items-center font-sans ${props.tool.allowedRoles ? 'pr-8' : ''}`}
         icon={
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-muted">
             <ToolCardIcon icon={props.tool.icon} disabled={props.tool.disabled} />
@@ -436,12 +468,12 @@ const ToolCardContent = (props: { tool: ToolLink }) => {
           </span>
         </Show>
       </SelectableCardLink>
-      <Show when={props.tool.adminOnly === true}>
+      <Show when={props.tool.allowedRoles}>
         <span
           class="pointer-events-none absolute top-2 right-2 text-text-muted"
           role="img"
-          aria-label={ADMIN_ONLY_TOOL_LOCK_LABEL}
-          title={ADMIN_ONLY_TOOL_LOCK_LABEL}
+          aria-label={RESTRICTED_TOOL_LOCK_LABEL}
+          title={RESTRICTED_TOOL_LOCK_LABEL}
         >
           <Lock class="h-4 w-4" aria-hidden="true" />
         </span>
@@ -452,7 +484,7 @@ const ToolCardContent = (props: { tool: ToolLink }) => {
 
 /**
  * ツールを分類ごとの見出しとカード一覧で表示する。
- * ADMIN 限定ツールは管理者以外の一覧から除外する。
+ * 利用できるアカウント種別を限定したツールは、対象外のユーザーの一覧から除外する。
  * @returns 分類ごとにまとめたツールページ。
  */
 const ToolsPage = () => {
@@ -494,15 +526,13 @@ const LoadableAdminCoursesPage = withRouteLoadBoundary(AdminCoursesPage)
 const LoadableAdminHonorsPage = withRouteLoadBoundary(AdminHonorsPage)
 const LoadableAdminMaintenancePage = withRouteLoadBoundary(AdminMaintenancePage)
 const LoadableAdminVersionsPage = withRouteLoadBoundary(AdminVersionsPage)
+const LoadableAdminAppAnnouncementsPage = withRouteLoadBoundary(AdminAppAnnouncementsPage)
 const LoadableAdminBatchPage = withRouteLoadBoundary(AdminBatchPage)
 const LoadableAdminPreviewsPage = withRouteLoadBoundary(AdminPreviewsPage)
 const LoadableEditorPage = withRouteLoadBoundary(EditorPage)
 const LoadableEditorSongsPage = withRouteLoadBoundary(EditorSongsPage)
 const LoadableEditorCoursesPage = withRouteLoadBoundary(EditorCoursesPage)
-const LoadableRegisterScoreTempPage = withRouteLoadBoundary(RegisterScoreTempPage)
 const LoadableUserPlayHistoryPage = withRouteLoadBoundary(UserPlayHistoryPage)
-const LoadableCoursesListPage = withRouteLoadBoundary(CoursesList)
-const LoadableCourseDetailPage = withRouteLoadBoundary(CourseDetail)
 
 /**
  * 管理者・編集者だけに直近のプレイ履歴ページを表示する。
@@ -659,6 +689,17 @@ const GuardedAdminBatchPage = () => (
 )
 
 /**
+ * ADMIN 権限を要求してお知らせ管理画面を表示する。
+ *
+ * @returns 権限制御済みのお知らせ管理画面。
+ */
+const GuardedAdminAppAnnouncementsPage = () => (
+  <RequireRole allowedRoles={['ADMIN']}>
+    <LoadableAdminAppAnnouncementsPage />
+  </RequireRole>
+)
+
+/**
  * ADMIN 権限を要求してバージョン管理画面を表示する。
  *
  * @returns 権限制御済みのバージョン管理画面。
@@ -677,39 +718,6 @@ const GuardedAdminVersionsPage = () => (
 const GuardedAdminPreviewsPage = () => (
   <RequireRole allowedRoles={['ADMIN']}>
     <LoadableAdminPreviewsPage />
-  </RequireRole>
-)
-
-/**
- * ADMIN 権限を要求してスコア登録の一時検証画面を表示する。
- *
- * @returns 権限制御と route module 読み込み境界を付与した一時検証画面。
- */
-const GuardedRegisterScoreTempPage = () => (
-  <RequireRole allowedRoles={['ADMIN']}>
-    <LoadableRegisterScoreTempPage />
-  </RequireRole>
-)
-
-/**
- * ADMINまたはEDITOR権限を要求してコース一覧画面を表示する。
- *
- * @returns 権限制御と route module 読み込み境界を付与したコース一覧画面。
- */
-const GuardedCoursesListPage = () => (
-  <RequireRole allowedRoles={['ADMIN', 'EDITOR']}>
-    <LoadableCoursesListPage />
-  </RequireRole>
-)
-
-/**
- * ADMINまたはEDITOR権限を要求してコース詳細画面を表示する。
- *
- * @returns 権限制御と route module 読み込み境界を付与したコース詳細画面。
- */
-const GuardedCourseDetailPage = () => (
-  <RequireRole allowedRoles={['ADMIN', 'EDITOR']}>
-    <LoadableCourseDetailPage />
   </RequireRole>
 )
 
@@ -779,8 +787,11 @@ const App = () => {
         path={WORLDSEND_SONGS_PATH}
         component={withNavBar(withRouteLoadBoundary(WorldsendSongsList))}
       />
-      <Route path={COURSES_PATH} component={withNavBar(GuardedCoursesListPage)} />
-      <Route path={`${COURSES_PATH}/:displayid`} component={withNavBar(GuardedCourseDetailPage)} />
+      <Route path={COURSES_PATH} component={withNavBar(withRouteLoadBoundary(CoursesList))} />
+      <Route
+        path={`${COURSES_PATH}/:displayid`}
+        component={withNavBar(withRouteLoadBoundary(CourseDetail))}
+      />
       <Route
         path={`${WORLDSEND_SONGS_PATH}/:displayid/chart-detail`}
         component={withNavBar(withAuth(withRouteLoadBoundary(WorldsendScoreHistory)))}
@@ -806,6 +817,10 @@ const App = () => {
 
       {/* その他 */}
       <Route
+        path={APP_ANNOUNCEMENTS_PATH}
+        component={withNavBar(withAuth(withRouteLoadBoundary(AppAnnouncementsPage)))}
+      />
+      <Route
         path={`${FRIENDS_PATH}/:tab?`}
         component={withNavBar(withAuth(withRouteLoadBoundary(FriendsPage)))}
       />
@@ -817,7 +832,6 @@ const App = () => {
         path={LATEST_SCORE_UPDATE_PATH}
         component={withNavBar(withPlayerData(withRouteLoadBoundary(LatestScoreUpdatePage)))}
       />
-      <Route path={REGISTER_SCORE_TEMP_PATH} component={withNavBar(GuardedRegisterScoreTempPage)} />
       <Route path={TOOLS_PATH} component={withNavBar(ToolsPage)} />
       <Route
         path={FRIEND_VS_PATH}
@@ -826,6 +840,10 @@ const App = () => {
       <Route
         path={OVER_POWER_CALCULATOR_PATH}
         component={withNavBar(withRouteLoadBoundary(OverPowerCalculatorPage))}
+      />
+      <Route
+        path={RATING_CALCULATOR_PATH}
+        component={withNavBar(withRole(STAFF_ROLES, withRouteLoadBoundary(RatingCalculatorPage)))}
       />
       <Route
         path={CHART_CONSTANT_CALCULATOR_PATH}
@@ -852,6 +870,10 @@ const App = () => {
         component={withNavBar(withRouteLoadBoundary(RandomSongSelectorPage))}
       />
       <Route
+        path={PLAYER_RANK_PATH}
+        component={withNavBar(withAuth(withRouteLoadBoundary(PlayerRankPage)))}
+      />
+      <Route
         path={BEST_SLOT_RANKING_PATH}
         component={withNavBar(withRouteLoadBoundary(BestSlotRankingPage))}
       />
@@ -870,6 +892,12 @@ const App = () => {
       <Route
         path={UNI_FILL_MATRIX_PATH}
         component={withNavBar(withPlayerData(withRouteLoadBoundary(UniFillMatrixPage)))}
+      />
+      <Route
+        path={VERSION_CONQUEST_PATH}
+        component={withNavBar(
+          withRole(STAFF_ROLES, withPlayerData(withRouteLoadBoundary(VersionConquestPage)))
+        )}
       />
       <Route
         path={LOCKED_SONG_DISCOVERY_PATH}
@@ -893,6 +921,10 @@ const App = () => {
       <Route path={ADMIN_COURSES_PATH} component={withNavBar(GuardedAdminCoursesPage)} />
       <Route path="/admin/honors" component={withNavBar(GuardedAdminHonorsPage)} />
       <Route path={ADMIN_MAINTENANCE_PATH} component={withNavBar(GuardedAdminMaintenancePage)} />
+      <Route
+        path={ADMIN_APP_ANNOUNCEMENTS_PATH}
+        component={withNavBar(GuardedAdminAppAnnouncementsPage)}
+      />
       <Route path={ADMIN_VERSIONS_PATH} component={withNavBar(GuardedAdminVersionsPage)} />
       <Route path={`${ADMIN_BATCH_PATH}/:tab?`} component={withNavBar(GuardedAdminBatchPage)} />
       {/* 楽曲バッチ単独だった頃の管理画面URL。ブックマークからの遷移をバッチ管理画面へ移す */}

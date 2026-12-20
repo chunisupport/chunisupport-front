@@ -2,6 +2,7 @@ import { I18nProvider } from '@kobalte/core/i18n'
 import { NumberField } from '@kobalte/core/number-field'
 import { RadioGroup } from '@kobalte/core/radio-group'
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowRight from 'lucide-solid/icons/arrow-right'
 import CornerLeftUp from 'lucide-solid/icons/corner-left-up'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
@@ -9,12 +10,9 @@ import Percent from 'lucide-solid/icons/percent'
 import Plus from 'lucide-solid/icons/plus'
 import Slash from 'lucide-solid/icons/slash'
 import type { Component, JSX } from 'solid-js'
-import { createMemo, createResource, createSignal, For, onMount, Show } from 'solid-js'
-import {
-  fetchUserLockedSongs,
-  fetchUserProfileSummary,
-  updateMyLockedSongsBatch,
-} from '../../api/users'
+import { createMemo, createSignal, For, onMount, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
+import { updateMyLockedSongsBatch } from '../../api/users'
 import { LoadError, Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppTabContent, UnderlineTabs } from '../../components/common/AppTabs'
@@ -26,14 +24,13 @@ import { OwnDataNotice } from '../../components/LoginRequiredState'
 import { getPossessionClassName } from '../../constants/possession'
 import { OVER_POWER_CALCULATOR_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
 import { createOverPowerCalculatorInputs } from '../../hooks/createOverPowerCalculatorInputs'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
+import { overPowerCalculatorImportedBaseQueryOptions } from '../../queries/overPowerCalculator'
 import { useSongsData } from '../../stores/songsData'
 import type { PlayerLockedSongRequest } from '../../types/api'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { buildOverPowerCalculatorData } from '../../usecases/overpower/calculator'
 import {
   buildLockedSongsBatchPayload,
@@ -58,6 +55,7 @@ import {
   REQUIRED_CHART_LAMP_COLUMNS,
 } from '../../utils/overPowerCalculatorConstants'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../utils/overPowerFormat'
+import { normalizeNonNegativeDecimalInput } from '../../utils/rangeInput'
 import { calculateRequiredChartCountResult } from '../../utils/requiredChartCount'
 import {
   DEFAULT_MANUAL_FILL_SCORE,
@@ -157,7 +155,7 @@ const OverPowerField: Component<OverPowerFieldProps> = (props) => {
           {props.label}
         </NumberField.Label>
         <NumberField.Input
-          class={`${INPUT_CLASS} ${props.compact ? '!h-9 !text-sm' : ''}`}
+          class={`${INPUT_CLASS} ${props.compact ? 'h-9! text-sm!' : ''}`}
           inputMode={props.inputMode ?? 'decimal'}
           onFocus={(event: FocusEvent & { currentTarget: HTMLInputElement }) =>
             event.currentTarget.select()
@@ -196,8 +194,20 @@ const OverPowerRatio: Component<{ left: JSX.Element; right: JSX.Element; label: 
  * @returns OVER POWERの数値と達成率を相互変換する計算フォーム。
  */
 const OverPowerCalculatorPage = (): JSX.Element => {
-  const { songsResponse, ensureSongsLoaded, songCount } = useSongsData()
+  const {
+    songsResponse,
+    ensureSongsLoaded,
+    songCount,
+    isCalculationSongsLoading,
+    calculationSongsError,
+  } = useSongsData()
   const [addValue, setAddValue] = createSignal('')
+  /** 加算値の入力欄。0 以上の小数だけを受け付け、それ以外の入力は画面に残さない */
+  const addValueInput = createNormalizedInput({
+    value: addValue,
+    normalizeInput: normalizeNonNegativeDecimalInput,
+    onChange: setAddValue,
+  })
   const [excludeLockedSongs, setExcludeLockedSongs] = createSignal(true)
   const [unplayedFillMode, setUnplayedFillMode] = createSignal<UnplayedOverPowerFillMode>('none')
   const [manualFillScore, setManualFillScore] = createSignal(DEFAULT_MANUAL_FILL_SCORE)
@@ -214,35 +224,20 @@ const OverPowerCalculatorPage = (): JSX.Element => {
 
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
 
-  const [importedData, { refetch: refetchImportedBase }] = createResource(
-    ownUsername,
-    async (username) => {
-      const [record, versions, lockedSongs, genres, nameFolders, profile] = await Promise.all([
-        fetchUserRecordWithCache(username),
-        fetchVersions(),
-        fetchUserLockedSongs(username),
-        fetchGenres(),
-        fetchNameFolders(),
-        fetchUserProfileSummary(username),
-      ])
-      return {
-        username,
-        record,
-        versions: versions.versions,
-        lockedSongs: lockedSongs.items,
-        genres,
-        nameFolders,
-        player: profile.player,
-      }
-    }
+  const importedData = createQuery(() =>
+    overPowerCalculatorImportedBaseQueryOptions(ownUsername() ?? null)
   )
-  const currentData = createMemo(() => {
-    const data = importedData.error ? undefined : importedData()
+  /** @returns 本人の取り込みデータ。再取得に失敗した場合も直前に取得できた内容を返す。 */
+  const latestImportedData = createMemo(() => {
+    // queryのデータはstoreのプロキシになるため、大量のレコードは追跡しない素のオブジェクトで読む。
+    const data = unwrap(importedData.data)
     return data?.username === ownUsername() ? data : undefined
   })
+  const currentData = createMemo(() => (importedData.isError ? undefined : latestImportedData()))
   const importedBase = createMemo(() => {
     const data = currentData()
-    const songs = songsResponse.error ? undefined : songsResponse()
+    const songs =
+      calculationSongsError() || isCalculationSongsLoading() ? undefined : songsResponse()
     if (!data || !songs) return undefined
     return buildOverPowerCalculatorData(
       songs.songs,
@@ -251,8 +246,10 @@ const OverPowerCalculatorPage = (): JSX.Element => {
       excludeLockedSongs() ? data.lockedSongs : []
     )
   })
-  const importLoading = createMemo(() => importedData.loading || songsResponse.loading)
-  const importError = createMemo(() => importedData.error ?? songsResponse.error)
+  const importLoading = createMemo(() => importedData.isFetching || isCalculationSongsLoading())
+  const importError = createMemo(() => importedData.error ?? calculationSongsError())
+  const isImportedCalculationBlocked = () =>
+    ownUsername() !== undefined && (isCalculationSongsLoading() || Boolean(importError()))
 
   const lockedSongsSelectionKey = createMemo(() =>
     JSON.stringify(
@@ -346,14 +343,14 @@ const OverPowerCalculatorPage = (): JSX.Element => {
   const handleSaveLockedSongs = async (
     nextLockedSongs: PlayerLockedSongRequest[]
   ): Promise<void> => {
-    const currentLockedSongs = currentData()?.lockedSongs
+    const currentLockedSongs = latestImportedData()?.lockedSongs
     if (!currentLockedSongs) return
 
     const payload = buildLockedSongsBatchPayload(currentLockedSongs, nextLockedSongs)
     if (!payload.add && !payload.delete) return
 
     await updateMyLockedSongsBatch(payload)
-    await refetchImportedBase()
+    await importedData.refetch()
   }
 
   return (
@@ -392,14 +389,15 @@ const OverPowerCalculatorPage = (): JSX.Element => {
           />
         </Show>
       </header>
-      <Show when={playerDataStatus.loading || (importLoading() && ownUsername())}>
+      <Show when={playerDataStatus.isPending || (importLoading() && ownUsername())}>
         <Loading />
       </Show>
       <Show when={importError() && ownUsername()}>
         <LoadError error={importError()} />
       </Show>
 
-      <Show when={currentData() && importedBase() && currentData()}>
+      {/* 楽曲データの再取得中や失敗後も編集中の下書きを保つため、計算可否ではなく取得済みデータの有無で表示する。 */}
+      <Show when={songsResponse() && latestImportedData()}>
         {(data) => (
           <LockedSongsDialog
             open={lockedSongsDialogOpen()}
@@ -418,11 +416,12 @@ const OverPowerCalculatorPage = (): JSX.Element => {
       </Show>
 
       <UnderlineTabs
+        class={isImportedCalculationBlocked() ? 'hidden' : undefined}
         options={OVER_POWER_CALCULATOR_TABS}
         value={selectedTab()}
         onChange={setSelectedTab}
         listClass="gap-0 sm:gap-2"
-        triggerClass="whitespace-nowrap !px-2 !text-sm sm:!px-3 data-selected:!bg-transparent"
+        triggerClass="whitespace-nowrap px-2! text-sm! sm:px-3! data-selected:bg-transparent!"
       >
         <Show when={selectedTab() !== 'unplayed'}>
           <div class="mt-4">
@@ -468,20 +467,22 @@ const OverPowerCalculatorPage = (): JSX.Element => {
           >
             <CornerLeftUp class="h-6 w-6 shrink-0 text-text-subtle" aria-hidden="true" />
             <div class="flex min-w-0 flex-1">
-              <TextField value={addValue()} onChange={setAddValue} class="min-w-0 flex-1">
+              <TextField {...addValueInput.rootProps} class="min-w-0 flex-1">
                 <TextField.Label class="sr-only">
                   {OVER_POWER_CALCULATOR_COPY.addValueLabel}
                 </TextField.Label>
                 <TextField.Input
                   id="over-power-add-value"
                   inputMode="decimal"
-                  class={`${INPUT_CLASS} !rounded-r-none !border-r-0`}
+                  autocomplete="off"
+                  class={`${INPUT_CLASS} rounded-r-none! border-r-0!`}
+                  {...addValueInput.inputProps}
                 />
               </TextField>
               <AppButton
                 type="submit"
                 variant="primary"
-                class="min-h-12 shrink-0 !rounded-l-none"
+                class="min-h-12 shrink-0 rounded-l-none!"
                 leftIcon={<Plus class="h-4 w-4" aria-hidden="true" />}
               >
                 {OVER_POWER_CALCULATOR_COPY.addButtonLabel}
@@ -519,23 +520,21 @@ const OverPowerCalculatorPage = (): JSX.Element => {
               />
             </div>
           </div>
-          <div class="mt-1 flex flex-wrap items-end gap-2">
-            <div class="min-w-40 flex-1">
-              <OverPowerField
-                id="over-power-target-percent"
-                label={OVER_POWER_CALCULATOR_COPY.targetPercentLabel}
-                value={targetPercent()}
-                max={CALCULATOR_PERCENT_MAX}
-                decimalPlaces={CALCULATOR_PERCENT_DECIMALS}
-                onChange={setTargetPercent}
-              />
-            </div>
-            <div class="ml-auto flex shrink-0 justify-end gap-2">
+          <div class="mt-1 flex flex-col gap-2">
+            <OverPowerField
+              id="over-power-target-percent"
+              label={OVER_POWER_CALCULATOR_COPY.targetPercentLabel}
+              value={targetPercent()}
+              max={CALCULATOR_PERCENT_MAX}
+              decimalPlaces={CALCULATOR_PERCENT_DECIMALS}
+              onChange={setTargetPercent}
+            />
+            <div class="grid w-full grid-cols-4 gap-1.5">
               <For each={QUICK_TARGET_PERCENTS}>
                 {(target) => (
                   <AppButton
                     variant="ghost"
-                    class={`h-12 border ${getPossessionClassName(target.possession)} !text-[var(--cs-color-possession-text)] hover:brightness-95`}
+                    class={`h-12 min-w-0 whitespace-nowrap border px-1! ${getPossessionClassName(target.possession)} text-[var(--cs-color-possession-text)]! hover:brightness-95`}
                     size="sm"
                     onClick={() =>
                       setTargetPercent(
@@ -579,8 +578,8 @@ const OverPowerCalculatorPage = (): JSX.Element => {
               when={songCount() !== undefined}
               fallback={
                 <div class="mt-4">
-                  <Show when={songsResponse.error} fallback={<Loading />}>
-                    <LoadError error={songsResponse.error} />
+                  <Show when={calculationSongsError()} fallback={<Loading />}>
+                    <LoadError error={calculationSongsError()} />
                   </Show>
                 </div>
               }
@@ -632,7 +631,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
           <Show
             when={ownUsername()}
             fallback={
-              <Show when={!playerDataStatus.loading} fallback={<Loading />}>
+              <Show when={!playerDataStatus.isPending} fallback={<Loading />}>
                 <OwnDataNotice status={noticeStatus()} />
               </Show>
             }
@@ -671,7 +670,7 @@ const OverPowerCalculatorPage = (): JSX.Element => {
                       }
                       ariaLabel={option.label}
                       density="compact"
-                      titleClass="!font-normal"
+                      titleClass="font-normal!"
                       class="flex-wrap"
                       footer={
                         option.value === 'manual' && unplayedFillMode() === 'manual' ? (

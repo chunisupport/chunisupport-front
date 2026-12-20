@@ -33,10 +33,10 @@ export const getWorldsendDisplayIdSource = (displayIdParam: string): string | fa
  * 不正な表示IDはAPIを呼ばず、取得結果の404と同じ画面へ収束させる。
  *
  * @param displayIdSource - デコード済みの表示ID。無効な場合は false。
- * @param loadType - 楽曲取得状態の種別。未取得の場合は undefined。
+ * @param isSongNotFound - 楽曲取得が404などで存在しない曲と判定された場合は true。
  * @returns Not Found を表示する場合は true。
  */
 export const isWorldsendSongDetailNotFound = (
   displayIdSource: string | false,
-  loadType: string | undefined
-): boolean => displayIdSource === false || loadType === 'notFound'
+  isSongNotFound: boolean
+): boolean => displayIdSource === false || isSongNotFound

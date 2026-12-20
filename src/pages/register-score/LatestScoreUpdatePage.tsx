@@ -5,7 +5,6 @@ import { LoadError, Loading } from '../../components'
 import { AppSelect } from '../../components/common/AppSelect'
 import {
   formatPreviousScoreUpdateLabel,
-  LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE,
   LATEST_SCORE_UPDATE_EMPTY_MESSAGE,
   LATEST_SCORE_UPDATE_HISTORY_LABEL,
   LATEST_SCORE_UPDATE_NEWEST_LABEL,
@@ -79,13 +78,7 @@ const LatestScoreUpdatePage = () => {
                 />
               </Show>
               <Show when={result()} keyed>
-                {(selectedResult) => (
-                  <RegisterScoreResultView
-                    pageTitle={LATEST_SCORE_UPDATE_TITLE}
-                    result={selectedResult}
-                    changedSongsEmptyMessage={LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE}
-                  />
-                )}
+                {(selectedResult) => <RegisterScoreResultView result={selectedResult} />}
               </Show>
             </>
           )}

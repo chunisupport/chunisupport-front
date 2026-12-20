@@ -41,8 +41,14 @@ const formatJstDate = (timestamp: number): string => {
   return `${partValue('year')}-${partValue('month')}-${partValue('day')}`
 }
 
+/** 日時文字列ごとの変換結果。検索入力のたびに全レコードを再変換しないために使う */
+const recordDateStringCache = new Map<string, string | null>()
+/** 変換結果キャッシュの上限件数。全譜面数（約6,000）を十分に上回る値 */
+const RECORD_DATE_STRING_CACHE_LIMIT = 20000
+
 /**
  * ISO 8601 日時文字列から日本時間基準の YYYY-MM-DD 形式の日付を取得する。
+ * 変換結果は日時文字列ごとにキャッシュする。
  *
  * 日付のみの文字列はそのまま扱い、カレンダー上に存在しない日付は無効としてnullを返す。
  *
@@ -52,6 +58,21 @@ const formatJstDate = (timestamp: number): string => {
 export const toRecordDateString = (updatedAt: string | null): string | null => {
   if (!updatedAt) return null
 
+  const cached = recordDateStringCache.get(updatedAt)
+  if (cached !== undefined) return cached
+  if (recordDateStringCache.size >= RECORD_DATE_STRING_CACHE_LIMIT) recordDateStringCache.clear()
+  const result = convertToRecordDateString(updatedAt)
+  recordDateStringCache.set(updatedAt, result)
+  return result
+}
+
+/**
+ * 日時文字列を JST の YYYY-MM-DD 形式へ変換する（キャッシュなし）。
+ *
+ * @param updatedAt - ISO 8601 日時文字列。
+ * @returns YYYY-MM-DD 形式の日付文字列。抽出できない場合は null。
+ */
+const convertToRecordDateString = (updatedAt: string): string | null => {
   const dateOnly = DATE_ONLY_PATTERN.exec(updatedAt)
   if (dateOnly) {
     const year = Number(dateOnly[1])

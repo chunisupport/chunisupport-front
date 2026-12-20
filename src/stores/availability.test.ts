@@ -27,6 +27,7 @@ test('状態確認成功時はメンテナンスコメントと更新日時を�
   const response = {
     status: 'maintenance',
     comment: 'データ更新中です',
+    scheduled_start_at: null,
     updated_at: '2026-07-26T12:34:56+09:00',
   } as const
 
@@ -49,6 +50,7 @@ test('既知のメンテナンス中に状態確認が失敗しても最後の�
     {
       status: 'maintenance',
       comment: '終了時刻を確認中です',
+      scheduled_start_at: null,
       updated_at: '2026-07-26T12:34:56+09:00',
     },
     100,
@@ -88,6 +90,7 @@ test('maintenance_mode検知は空コメントへ即時遷移して購読者へ�
     {
       status: 'operational',
       comment: '',
+      scheduled_start_at: null,
       updated_at: '2026-07-26T12:34:56+09:00',
     },
     100
@@ -129,6 +132,7 @@ test('状態APIの成功反映だけを購読者へ通知する', () => {
       {
         status: 'operational',
         comment: '',
+        scheduled_start_at: null,
         updated_at: '2026-07-26T12:34:56+09:00',
       },
       100
@@ -140,4 +144,31 @@ test('状態APIの成功反映だけを購読者へ通知する', () => {
   } finally {
     unsubscribe()
   }
+})
+
+test('開始予約中の通常稼働は予約したコメントと日時を保持する', () => {
+  // Given: 開始予約中の状態レスポンス
+  resetAvailability()
+
+  // When
+  applySystemStatus(
+    {
+      status: 'operational',
+      comment: 'データ更新を予定しています',
+      scheduled_start_at: '2026-07-27T03:00:00+09:00',
+      updated_at: '2026-07-26T12:34:56+09:00',
+    },
+    100
+  )
+
+  // Then
+  assert.deepEqual(availability.state, {
+    kind: 'operational',
+    updatedAt: '2026-07-26T12:34:56+09:00',
+    scheduledMaintenance: {
+      startAt: '2026-07-27T03:00:00+09:00',
+      comment: 'データ更新を予定しています',
+    },
+    checkedAt: 100,
+  })
 })

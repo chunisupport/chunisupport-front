@@ -1,7 +1,6 @@
 import { useLocation, useNavigate, useParams } from '@solidjs/router'
 import { useQuery } from '@tanstack/solid-query'
-import { createMemo, createResource, Show } from 'solid-js'
-import { fetchOwnWorldsendScoreHistory, fetchWorldsendSongByDisplayId } from '../../../api/songs'
+import { createMemo, Show } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { WORLDSEND_SCORE_LABEL } from '../../../constants/chart'
 import {
@@ -12,6 +11,10 @@ import {
 import { joinDocumentTitleParts } from '../../../constants/site'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { worldsendFriendRankingQueryOptions } from '../../../queries/friendRankings'
+import {
+  ownWorldsendScoreHistoryQueryOptions,
+  worldsendSongDetailQueryOptions,
+} from '../../../queries/songDetail'
 import { authSession } from '../../../stores/authSession'
 import { isNotFoundOrInvalidDisplayIdApiError } from '../../../utils/apiError'
 import NotFoundPage from '../../NotFoundPage'
@@ -28,19 +31,19 @@ const WorldsendScoreHistory = () => {
   const params = useParams<{ displayid: string }>()
   const location = useLocation()
   const navigate = useNavigate()
-  const [song] = createResource(() => params.displayid, fetchWorldsendSongByDisplayId)
-  const [history] = createResource(
-    () => {
-      const username = authSession.user?.username
-      return username ? { displayId: params.displayid, username } : null
-    },
-    (source) => fetchOwnWorldsendScoreHistory(source.displayId, source.username)
+  const song = useQuery(() => worldsendSongDetailQueryOptions(params.displayid))
+  const history = useQuery(() =>
+    ownWorldsendScoreHistoryQueryOptions(authSession.user?.username ?? null, params.displayid)
   )
   const friendRanking = useQuery(() =>
     worldsendFriendRankingQueryOptions(authSession.user?.username ?? null, params.displayid)
   )
+  /** @returns 取得済みの楽曲詳細。未取得の場合は undefined。 */
+  const currentSong = () => song.data
+  /** スコア履歴の取得失敗時は空の履歴へフォールバックし、画面側のエラー表示を使う。 */
+  const currentHistory = () => (history.isError ? undefined : history.data)
   useDocumentTitle(() =>
-    joinDocumentTitleParts(song()?.title ?? WORLDSEND_SCORE_LABEL, CHART_DETAIL_PAGE_TITLE)
+    joinDocumentTitleParts(currentSong()?.title ?? WORLDSEND_SCORE_LABEL, CHART_DETAIL_PAGE_TITLE)
   )
   /** 存在しない・形式不正の表示IDは存在しない曲とみなして404表示にする */
   const isSongNotFound = createMemo(() => isNotFoundOrInvalidDisplayIdApiError(song.error))
@@ -61,21 +64,21 @@ const WorldsendScoreHistory = () => {
 
   return (
     <Show
-      when={!song.error}
+      when={!song.isError}
       fallback={
         <Show when={isSongNotFound()} fallback={<LoadError error={song.error} />}>
           <NotFoundPage />
         </Show>
       }
     >
-      <Show when={!song.loading} fallback={<Loading />}>
+      <Show when={!song.isPending} fallback={<Loading />}>
         <ChartDetailPage
-          title={song()?.title ?? '-'}
-          artist={song()?.artist || '-'}
+          title={currentSong()?.title ?? '-'}
+          artist={currentSong()?.artist || '-'}
           badge={<WorldsendBadge />}
           onBack={handleSongDetailReturn}
-          historyEntries={history()?.entries ?? []}
-          isHistoryLoading={history.loading}
+          historyEntries={currentHistory()?.entries ?? []}
+          isHistoryLoading={history.isLoading}
           historyError={history.error}
           friendRankingEntries={friendRanking.data?.ranking ?? []}
           isFriendRankingLoading={friendRanking.isLoading}

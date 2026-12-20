@@ -1,8 +1,8 @@
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import type { GoalDTO } from '../../../types/api'
+import type { GoalsListData } from '../../../usecases/goals/fetchGoalsListData'
 import { buildUserProfilePagePath } from '../../../utils/userProfileRoute'
 import { buildGoalRecordFilter } from '../utils/goalRecordFilter'
-import type { GoalsListData } from './goalsListResource'
 
 /**
  * 目標の未達成条件を通常レコード画面用フィルターとして保存し、遷移先パスを返す。

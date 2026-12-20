@@ -8,7 +8,6 @@ import {
   compareLockedSongObservation,
   hasCompleteLockedSongDiscoveryRecords,
   type LockedSongDiscoveryMismatches,
-  matchesLockedSongObservation,
   parseDisplayedHundredths,
 } from './lockedSongDiscovery'
 
@@ -33,7 +32,8 @@ const createEntry = (id: string, title: string, genre: string): OverPowerChartEn
   song: { id, title, genre, name_folder_code: 'C', op_target_difficulty: 'MASTER' } as SongDTO,
   difficulty: 'MASTER',
   chartConst: 14.5,
-  maxOverPower: 87.5,
+  maxChartOverPower: 87.5,
+  isMaxChartOverPowerUnknown: false,
   level: '14+',
   versionName: 'VERSE',
   record: null,
@@ -55,15 +55,6 @@ test('小数第3位と100を超えるOP%を拒否する', () => {
   // Then
   assert.equal(tooPrecise.ok, false)
   assert.equal(tooLarge.ok, false)
-})
-
-test('内部値が筐体の小数第2位切り捨て区間に入る場合に一致する', () => {
-  // Given, When
-  const matches = matchesLockedSongObservation(90_009, 100_000, 90_000, 9_000)
-
-  // Then
-  assert.equal(matches, true)
-  assert.equal(matchesLockedSongObservation(90_010, 100_000, 90_000, 9_000), false)
 })
 
 test('OPとOP%が計算値と一致する分類を一致と判定する', () => {
@@ -587,60 +578,39 @@ test('OP%が上限ちょうどでは上限以下として受け付けること',
 })
 
 test('内部OPが筐体表示区間の下端ちょうどでは一致と判定すること', () => {
-  // Given
-  const actualMilli = 90005
-  const theoreticalMilli = 1000000
-  const observedOverPowerMilli = 90005
-  const observedPercentBasisPoints = 900
+  // Given: 内部OP 90.000 と、筐体表示 OP 90.00 の区間 [90.00, 90.01)。
+  const row = { ...SUMMARY_ROW, current: 90 }
+  const observation = { overPower: '90.00', percent: '' }
 
   // When
-  const result = matchesLockedSongObservation(
-    actualMilli,
-    theoreticalMilli,
-    observedOverPowerMilli,
-    observedPercentBasisPoints
-  )
+  const result = compareLockedSongObservation(row, observation)
 
   // Then
-  assert.equal(result, true)
+  assert.equal(result.status, 'match')
 })
 
 test('内部OPが筐体表示区間の上端ちょうどでは不一致と判定すること', () => {
-  // Given
-  const actualMilli = 90010
-  const theoreticalMilli = 1000000
-  const observedOverPowerMilli = 90000
-  const observedPercentBasisPoints = 900
+  // Given: 内部OP 90.010 は筐体表示 OP 90.00 の区間外。
+  const row = { ...SUMMARY_ROW, current: 90.01 }
+  const observation = { overPower: '90.00', percent: '' }
 
   // When
-  const result = matchesLockedSongObservation(
-    actualMilli,
-    theoreticalMilli,
-    observedOverPowerMilli,
-    observedPercentBasisPoints
-  )
+  const result = compareLockedSongObservation(row, observation)
 
   // Then
-  assert.equal(result, false)
+  assert.equal(result.status, 'mismatch')
 })
 
 test('OP%が表示区間の下端ちょうどでは一致と判定すること', () => {
-  // Given
-  const actualMilli = 90000
-  const theoreticalMilli = 100000
-  const observedOverPowerMilli = 89995
-  const observedPercentBasisPoints = 9000
+  // Given: 理論OP 100 に対する内部OP 90.000 は、ちょうど 90.00%。
+  const row = { ...SUMMARY_ROW, current: 90, max: 100 }
+  const observation = { overPower: '', percent: '90.00' }
 
   // When
-  const result = matchesLockedSongObservation(
-    actualMilli,
-    theoreticalMilli,
-    observedOverPowerMilli,
-    observedPercentBasisPoints
-  )
+  const result = compareLockedSongObservation(row, observation)
 
   // Then
-  assert.equal(result, true)
+  assert.equal(result.status, 'match')
 })
 
 test('OPだけ不正な入力はinvalidとしてOP側のエラーを返すこと', () => {

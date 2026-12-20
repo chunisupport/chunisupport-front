@@ -1,8 +1,8 @@
-import { A, useLocation, useNavigate } from '@solidjs/router'
-import History from 'lucide-solid/icons/history'
+import { A, type NavigateOptions, useLocation, useNavigate } from '@solidjs/router'
 import ImageOff from 'lucide-solid/icons/image-off'
-import type { Accessor, Component, Resource } from 'solid-js'
-import { createMemo, createSignal, For, lazy, Show, Suspense } from 'solid-js'
+import History from 'lucide-solid/icons/rotate-ccw-clock'
+import type { Accessor, Component } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, lazy, on, Show, Suspense } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppIconButton, getAppIconButtonClass } from '../../../components/common/AppButton'
 import { AppTabContent, SegmentedTabs, UnderlineTabs } from '../../../components/common/AppTabs'
@@ -25,6 +25,7 @@ import {
   calculateCandidateScoreDifference,
   calculateCandidateTargetRating,
 } from '../../../utils/candidateScoreDifference'
+import { loadChunkWithFrontendReload } from '../../../utils/frontendVersion'
 import {
   buildUserOverPowerPagePath,
   buildUserPlayHistoryPagePath,
@@ -33,7 +34,8 @@ import {
   type OverPowerSubPage,
   type ProfilePageQuery,
 } from '../../../utils/userProfileRoute'
-import { scrollToUserProfileContent } from '../../../utils/userProfileScroll'
+import { scrollToUserProfileTabsStickyStart } from '../../../utils/userProfileScroll'
+import { ProfileAppAnnouncements } from './components/ProfileAppAnnouncements'
 import { ProfileComment } from './components/ProfileComment'
 import { ProfileFriendAction } from './components/ProfileFriendAction'
 import { RatingImagePreviewDialog } from './components/RatingImagePreviewDialog'
@@ -44,15 +46,19 @@ import type {
   UserPageRecordProfile,
 } from './UserPage'
 
-const UserRecord = lazy(() => import('../UserRecord'))
-const UserOverPower = lazy(() => import('../UserOverPower/UserOverPower'))
-const WorldsendRecord = lazy(() => import('../WorldsendRecord'))
-const CourseRecord = lazy(() => import('../CourseRecord'))
+const UserRecord = lazy(() => loadChunkWithFrontendReload(() => import('../UserRecord')))
+const UserOverPower = lazy(() =>
+  loadChunkWithFrontendReload(() => import('../UserOverPower/UserOverPower'))
+)
+const WorldsendRecord = lazy(() => loadChunkWithFrontendReload(() => import('../WorldsendRecord')))
+const CourseRecord = lazy(() => loadChunkWithFrontendReload(() => import('../CourseRecord')))
 
 type Props = {
   profile: UserPageRatingProfile
   recordProfile: Accessor<UserPageRecordProfile | undefined>
-  courseRecordProfile: Resource<UserPageCourseRecordProfile>
+  courseRecordProfile: Accessor<UserPageCourseRecordProfile | undefined>
+  /** コースレコードの取得失敗。失敗していなければ null または undefined */
+  courseRecordError: Accessor<unknown>
   selectedOverPowerSubPage: OverPowerSubPage
   selectedPage: ProfilePageQuery
   username: string
@@ -209,6 +215,8 @@ export const UserProfileView: Component<Props> = (props) => {
   const [worldsendReady, setWorldsendReady] = createSignal(false)
   const [courseReady, setCourseReady] = createSignal(false)
   const [pendingSubTabScrollOffset, setPendingSubTabScrollOffset] = createSignal<number>()
+  /** タブ一覧の本来の上端。固定表示が始まるスクロール位置の算出に使う */
+  let tabsAnchor!: HTMLDivElement
   /**
    * 表示中タブのコンテンツがスクロール復元可能かを返す。
    * レコードは非同期設定の復元と仮想テーブルの描画完了を待つ。
@@ -237,31 +245,82 @@ export const UserProfileView: Component<Props> = (props) => {
     pendingSubTabScrollOffset,
     () => setPendingSubTabScrollOffset(undefined)
   )
+  /**
+   * タブ操作直後の遷移先。
+   * ルーター遷移は transition 内で実行され、遅延読み込みするタブの読み込みが終わるまで
+   * `props.selectedPage` が更新されないため、タブの選択表示だけ先に切り替える。
+   */
+  const [pendingPage, setPendingPage] = createSignal<ProfilePageQuery>()
+  createEffect(
+    on(
+      () => props.selectedPage,
+      () => setPendingPage(undefined),
+      { defer: true }
+    )
+  )
+  /**
+   * タブの選択表示に使うページ。
+   *
+   * @returns 遷移待ちのページ、なければ現在のページ。
+   */
+  const displayedPage = () => pendingPage() ?? props.selectedPage
   const selectedPageTab = createMemo<'rating' | 'records' | 'overpower'>(() => {
-    if (
-      props.selectedPage === 'record_normal' ||
-      props.selectedPage === 'record_we' ||
-      props.selectedPage === 'record_course'
-    ) {
+    const page = displayedPage()
+    if (page === 'record_normal' || page === 'record_we' || page === 'record_course') {
       return 'records'
     }
 
-    if (props.selectedPage === 'overpower') {
+    if (page === 'overpower') {
       return 'overpower'
     }
 
     return 'rating'
   })
   const selectedRatingTab = createMemo<'best' | 'new'>(() =>
-    props.selectedPage === 'rating_new' ? 'new' : 'best'
+    displayedPage() === 'rating_new' ? 'new' : 'best'
   )
   const selectedRecordTab = createMemo<'standard' | 'worldsend' | 'course'>(() => {
-    if (props.selectedPage === 'record_we') return 'worldsend'
-    if (props.selectedPage === 'record_course') return 'course'
+    if (displayedPage() === 'record_we') return 'worldsend'
+    if (displayedPage() === 'record_course') return 'course'
     return 'standard'
   })
 
   const forceMountedTabContentClass = 'hidden data-selected:block'
+  const [visitedPages, setVisitedPages] = createSignal<ReadonlySet<ProfilePageQuery>>(
+    new Set([props.selectedPage])
+  )
+  /** 一度開いたタブだけを描画し、以後は非表示でも状態を保持する */
+  createEffect(() => {
+    const page = props.selectedPage
+    setVisitedPages((prev) => (prev.has(page) ? prev : new Set(prev).add(page)))
+  })
+  /**
+   * 指定タブを一度でも開いたかを返す。
+   *
+   * @param page - 判定するタブ。
+   * @returns 開いたことがあれば true。
+   */
+  const hasVisited = (page: ProfilePageQuery): boolean =>
+    page === props.selectedPage || visitedPages().has(page)
+
+  /**
+   * タブの選択表示を先に切り替えてからプロフィール内のページへ遷移する。
+   * 確定済みの現在地と同じURLへの遷移はルーターに無視され、読み込み中の別タブへの遷移が
+   * 取り消されないため、その場合は state を変えて最後の選択を確実に反映させる。
+   *
+   * @param page - 遷移先のページ。
+   * @param to - 遷移先のパス。
+   * @param options - ルーターへ渡す遷移オプション。
+   * @returns なし。
+   */
+  const navigateToPage = (
+    page: ProfilePageQuery,
+    to: string,
+    options?: Partial<NavigateOptions>
+  ) => {
+    setPendingPage(page)
+    navigate(to, page === props.selectedPage ? { ...options, replace: true, state: {} } : options)
+  }
 
   const buildProfileNavigationTarget = (page: ProfilePageQuery) => {
     const normalizedPath = buildUserProfilePagePath(props.username, page)
@@ -283,16 +342,14 @@ export const UserProfileView: Component<Props> = (props) => {
    * タブ切替前の `#app-main` スクロール位置を現在のパスへ保存する。
    * 同一マウント内のタブ遷移では `useBeforeLeave` が発火しない場合があるため、明示的に保存する。
    *
-   * @returns 保存した縦スクロール位置。
+   * @returns なし。
    */
-  const saveCurrentProfileScrollPosition = (): number => {
-    const offset = getAppMainScrollTop()
-    saveAppMainScrollOffset(location.pathname, offset)
-    return offset
+  const saveCurrentProfileScrollPosition = (): void => {
+    saveAppMainScrollOffset(location.pathname, getAppMainScrollTop())
   }
 
   /**
-   * 上位タブを切り替え、切り替え先のプロフィール内容の先頭へ移動する。
+   * 上位タブを切り替え、タブ一覧が固定表示中なら固定され始める位置まで戻す。
    *
    * @param value - 切り替え先の上位タブ。
    * @returns なし。
@@ -302,39 +359,46 @@ export const UserProfileView: Component<Props> = (props) => {
 
     setPendingSubTabScrollOffset(undefined)
     saveCurrentProfileScrollPosition()
-    if (value === 'rating') {
-      navigate(
-        buildProfileNavigationTarget(selectedRatingTab() === 'new' ? 'rating_new' : 'rating_best')
-      )
-    } else if (value === 'records') {
-      navigate(
-        buildProfileNavigationTarget(
-          selectedRecordTab() === 'worldsend'
-            ? 'record_we'
-            : selectedRecordTab() === 'course'
-              ? 'record_course'
-              : 'record_normal'
-        )
-      )
+    if (value === 'overpower') {
+      navigateToPage('overpower', buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
     } else {
-      navigate(buildOverPowerNavigationTarget(props.selectedOverPowerSubPage))
+      // 遷移先のサブタブは選択表示（遷移待ちを含む）ではなく確定済みのページから決める
+      const current = props.selectedPage
+      const page: ProfilePageQuery =
+        value === 'rating'
+          ? current === 'rating_new'
+            ? 'rating_new'
+            : 'rating_best'
+          : current === 'record_we' || current === 'record_course'
+            ? current
+            : 'record_normal'
+      navigateToPage(page, buildProfileNavigationTarget(page))
     }
 
-    scrollToUserProfileContent('smooth')
+    scrollToUserProfileTabsStickyStart(tabsAnchor)
   }
 
   /**
-   * 現在のスクロール位置を維持したままレーティング枠を切り替える。
+   * サブタブへ遷移し、タブ一覧が固定表示中なら固定され始める位置まで戻す。
+   *
+   * @param page - 遷移先のページ。
+   * @returns なし。
+   */
+  const navigateToSubTab = (page: ProfilePageQuery) => {
+    saveCurrentProfileScrollPosition()
+    navigateToPage(page, buildProfileNavigationTarget(page), { scroll: false })
+    setPendingSubTabScrollOffset(scrollToUserProfileTabsStickyStart(tabsAnchor))
+  }
+
+  /**
+   * レーティング枠を切り替える。
    *
    * @param value - 切り替え先のレーティング枠。
    * @returns なし。
    */
   const handleRatingTabChange = (value: string) => {
     if (value !== 'best' && value !== 'new') return
-    setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
-    navigate(buildProfileNavigationTarget(value === 'new' ? 'rating_new' : 'rating_best'), {
-      scroll: false,
-    })
+    navigateToSubTab(value === 'new' ? 'rating_new' : 'rating_best')
   }
 
   /**
@@ -347,28 +411,29 @@ export const UserProfileView: Component<Props> = (props) => {
   }
 
   /**
-   * 現在のスクロール位置を維持したままレコード種別を切り替える。
+   * レコード種別を切り替える。
    *
    * @param value - 切り替え先のレコード種別。
    * @returns なし。
    */
   const handleRecordTabChange = (value: string) => {
     if (value !== 'standard' && value !== 'worldsend' && value !== 'course') return
-    setPendingSubTabScrollOffset(saveCurrentProfileScrollPosition())
-    const page =
+    navigateToSubTab(
       value === 'worldsend' ? 'record_we' : value === 'course' ? 'record_course' : 'record_normal'
-    navigate(buildProfileNavigationTarget(page), { scroll: false })
+    )
   }
 
   return (
     <div class="mb-4 mx-auto w-full max-w-3xl">
       {/* stickyなタブ一覧との兼ね合いで、上下の余白を外枠のmy-4にまとめず、外枠のmb-4とネームプレート側のmt-4に分ける */}
       <div class="mt-4">
+        <ProfileAppAnnouncements username={props.username} />
         {/* ネームプレート */}
         <UserNameplate
           playerInfo={playerInfo()}
           honors={honors()}
           rating={props.profile.rating}
+          ratingRankUsername={props.username}
           historyHref={buildUserStatsPagePath(props.username)}
           records={recordProfile()?.record.standard}
           footer={
@@ -380,13 +445,15 @@ export const UserProfileView: Component<Props> = (props) => {
         <ProfileFriendAction username={props.username} playerName={playerInfo().name} />
       </div>
 
+      <div ref={tabsAnchor} />
+      {/* 切り替え先の読み込み中にページが縮み、スクロール位置が上へずれないよう画面1つ分の高さを確保する */}
       <UnderlineTabs
         value={selectedPageTab()}
-        class="mb-4"
+        class="mb-4 min-h-dvh"
         onChange={handlePageTabChange}
         options={PAGE_TAB_OPTIONS}
         listClass="sticky top-0 z-10 mb-4 bg-page-pattern px-4 pt-2"
-        triggerClass="data-selected:!bg-transparent"
+        triggerClass="data-selected:bg-transparent!"
         listAfter={<div class="flex-1" />}
       >
         <AppTabContent value="rating" forceMount class={forceMountedTabContentClass}>
@@ -459,37 +526,42 @@ export const UserProfileView: Component<Props> = (props) => {
           >
             <AppTabContent value="standard" forceMount class={forceMountedTabContentClass}>
               <Suspense fallback={<Loading />}>
-                <Show when={recordProfile()} fallback={<Loading />}>
-                  {(profile) => (
-                    <UserRecord
-                      username={profile().username}
-                      record={profile().record}
-                      active={props.selectedPage === 'record_normal'}
-                      onReadyChange={setStandardReady}
-                    />
-                  )}
+                {/* 遷移中の transition で変わる hasVisited と、子へ渡す値の条件を分ける（Stale read 回避） */}
+                <Show when={hasVisited('record_normal')} fallback={<Loading />}>
+                  <Show when={recordProfile()} fallback={<Loading />}>
+                    {(profile) => (
+                      <UserRecord
+                        username={profile().username}
+                        record={profile().record}
+                        active={props.selectedPage === 'record_normal'}
+                        onReadyChange={setStandardReady}
+                      />
+                    )}
+                  </Show>
                 </Show>
               </Suspense>
             </AppTabContent>
             <AppTabContent value="worldsend" forceMount class={forceMountedTabContentClass}>
               <Suspense fallback={<Loading />}>
-                <Show when={recordProfile()} fallback={<Loading />}>
-                  {(profile) => (
-                    <WorldsendRecord
-                      username={profile().username}
-                      records={profile().record.worldsend ?? []}
-                      active={props.selectedPage === 'record_we'}
-                      onReadyChange={setWorldsendReady}
-                    />
-                  )}
+                <Show when={hasVisited('record_we')} fallback={<Loading />}>
+                  <Show when={recordProfile()} fallback={<Loading />}>
+                    {(profile) => (
+                      <WorldsendRecord
+                        username={profile().username}
+                        records={profile().record.worldsend ?? []}
+                        active={props.selectedPage === 'record_we'}
+                        onReadyChange={setWorldsendReady}
+                      />
+                    )}
+                  </Show>
                 </Show>
               </Suspense>
             </AppTabContent>
             <AppTabContent value="course">
               <Suspense fallback={<Loading />}>
                 <Show
-                  when={!props.courseRecordProfile.error}
-                  fallback={<LoadError error={props.courseRecordProfile.error} />}
+                  when={!props.courseRecordError()}
+                  fallback={<LoadError error={props.courseRecordError()} />}
                 >
                   <Show when={courseRecordProfile()} fallback={<Loading />}>
                     {(profile) => (
@@ -509,16 +581,18 @@ export const UserProfileView: Component<Props> = (props) => {
 
         <AppTabContent value="overpower" forceMount class={forceMountedTabContentClass}>
           <Suspense fallback={<Loading />}>
-            <Show when={recordProfile()} fallback={<Loading />}>
-              {(profile) => (
-                <UserOverPower
-                  record={profile().record}
-                  player={playerInfo()}
-                  selectedSubPage={props.selectedOverPowerSubPage}
-                  username={props.username}
-                  onLockedSongsSaved={props.onLockedSongsSaved}
-                />
-              )}
+            <Show when={hasVisited('overpower')} fallback={<Loading />}>
+              <Show when={recordProfile()} fallback={<Loading />}>
+                {(profile) => (
+                  <UserOverPower
+                    record={profile().record}
+                    player={playerInfo()}
+                    selectedSubPage={props.selectedOverPowerSubPage}
+                    username={props.username}
+                    onLockedSongsSaved={props.onLockedSongsSaved}
+                  />
+                )}
+              </Show>
             </Show>
           </Suspense>
         </AppTabContent>

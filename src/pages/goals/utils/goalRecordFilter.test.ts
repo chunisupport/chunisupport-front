@@ -114,11 +114,11 @@ test('属性未指定時は全難易度・全定数・全ジャンル・全バ�
   // When
   const filter = buildGoalRecordFilter(goal, MASTER_DATA, VERSIONS)
 
-  // Then
+  // Then: 通常のレコード画面の初期値と同じ全選択の形にし、絞り込みダイアログでも全選択として表示する。
   assert.deepEqual(filter.difficulties, ['BASIC', 'EXPERT', 'MASTER', 'ULTIMA'])
   assert.deepEqual(filter.const, { min: 1, max: 16 })
-  assert.deepEqual(filter.genres, [])
-  assert.deepEqual(filter.versions, [])
+  assert.deepEqual(filter.genres, ['POPS & ANIME', 'niconico'])
+  assert.equal(filter.versions, null)
   assert.equal(filter.nameFolders, null)
 })
 
@@ -273,18 +273,19 @@ test('コンボランプ目標では要求ランプ未満の譜面だけに一�
   assert.equal(isRecordMatched(createRecord({ combo_lamp: 'ALL JUSTICE' }), filter), false)
 })
 
-test('FULL CHAIN目標では指定種別以外の譜面だけに一致する', () => {
+test('FULL CHAIN PLATINUM目標ではPLATINUM未満の譜面だけに一致する', () => {
   // Given
   const goal = createGoal({
     achievement_type: 'fullchain_count',
-    achievement_params: { lamp: 'GOLD', count: 1 },
+    achievement_params: { lamp: 'PLATINUM', count: 1 },
   })
   const filter = buildGoalRecordFilter(goal, MASTER_DATA, VERSIONS)
 
   // When & Then
   assert.equal(isGoalRecordNavigationEnabled(goal), true)
-  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN GOLD' }), filter), false)
-  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN PLATINUM' }), filter), true)
+  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN GOLD' }), filter), true)
+  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN PLATINUM' }), filter), false)
+  assert.equal(isRecordMatched(createRecord({ full_chain: 'FULL CHAIN RAINBOW' }), filter), false)
   assert.equal(isRecordMatched(createRecord({ full_chain: null }), filter), true)
 })
 

@@ -1,5 +1,5 @@
 import { PLAYER_DATA_DIFFICULTY_ORDER } from '../constants/difficulty'
-import type { CourseDetailDTO, CourseTrackCandidateDTO } from '../types/api'
+import type { CourseChartRefDTO, CourseDetailDTO, CourseTrackCandidateDTO } from '../types/api'
 import { type CourseTrackBestRecord, courseChartKey } from './courseTracks'
 import { parseNumberInput } from './rangeInput'
 import { normalizeForSearch, normalizeQuery } from './searchUtils'
@@ -125,6 +125,20 @@ export const pickRandomCourseCandidate = (
   candidates: readonly CourseTrackCandidateDTO[],
   random: () => number = Math.random
 ): CourseTrackCandidateDTO | undefined => candidates[Math.floor(random() * candidates.length)]
+
+/**
+ * 登録済みだが現在の候補に含まれない譜面を返す。
+ *
+ * @param track - 公開コース詳細のトラック。
+ * @returns 候補にない登録譜面。ランダム条件の枠や charts が省略された枠は空。
+ */
+export const listUnavailableCourseCharts = (
+  track: CourseDetailDTO['tracks'][number]
+): CourseChartRefDTO[] => {
+  if (track.selection_type === 'RANDOM_FILTER') return []
+  const candidateKeys = new Set(track.candidates.map(courseChartKey))
+  return (track.charts ?? []).filter((chart) => !candidateKeys.has(courseChartKey(chart)))
+}
 
 /**
  * 保存した譜面キーを、現在の候補譜面へ戻す。

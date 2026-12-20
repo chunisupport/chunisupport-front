@@ -1,10 +1,10 @@
 import { TextField } from '@kobalte/core/text-field'
 import { A, useNavigate, useParams } from '@solidjs/router'
-import { useQueryClient } from '@tanstack/solid-query'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import UserRound from 'lucide-solid/icons/user-round'
-import { createResource, For, Show } from 'solid-js'
+import { For, onCleanup, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { deleteAccount, deletePlayerData, fetchPrivacy, updatePrivacy } from '../../api/settings'
-import { fetchMe, fetchUserProfileSummary } from '../../api/users'
 import { LoadError, Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
@@ -15,10 +15,23 @@ import { showSuccessToast } from '../../components/common/AppToast'
 import { FILTER_DIALOG_FIELD_FOCUS_CLASS } from '../../components/common/filterStyles'
 import NavPlacementSettings from '../../components/common/NavPlacementSettings'
 import { LOGIN_PATH } from '../../constants/routes'
+import { STAFF_ROLES } from '../../constants/staffRoles'
 import { createLinkedAuthAccounts } from '../../hooks/createLinkedAuthAccounts'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { courseQueryKeys } from '../../queries/courses'
 import { invalidateFriendRankings } from '../../queries/friendRankings'
-import { removeUserRecordQuery } from '../../queries/users'
+import { removeOwnGoalsQuery } from '../../queries/goals'
+import {
+  type SettingsSummary,
+  settingsQueryKeys,
+  settingsSummaryQueryOptions,
+} from '../../queries/settings'
+import {
+  removeFavoriteSongsQueriesForViewer,
+  removeUserRecordQuery,
+  userQueryKeys,
+} from '../../queries/users'
+import { clearCachedUserApiResponses } from '../../repositories/userApiCacheRepository'
 import { authSession, setAuthenticatedUser } from '../../stores/authSession'
 import { findLinkedAuthAccount } from '../../usecases/auth/authProviders'
 import { canChangeGoogleAccount } from '../../usecases/auth/changeGoogleAccount'
@@ -26,10 +39,10 @@ import { discardLocalSession } from '../../usecases/auth/discardLocalSession'
 import { clearUsernameChangeCache } from '../../usecases/cache/clearUsernameChangeCache'
 import { ACCOUNT_DELETE_COPY } from './AccountSettings.constants'
 import { ApiTokenSettingsSection } from './ApiTokenSettingsSection'
+import { ChunirecDateCorrectionSettingsSection } from './ChunirecDateCorrectionSettingsSection'
 import { createAccountDeletion } from './createAccountDeletion'
 import { createPlayerDataDeletion } from './createPlayerDataDeletion'
 import { createPrivacySetting } from './createPrivacySetting'
-import { DataTransferSettingsSection } from './DataTransferSettingsSection'
 import { GoogleAccountChangeForm } from './GoogleAccountChangeForm'
 import { LoginMethodSettingsSection } from './LoginMethodSettingsSection'
 import { PLAYER_DATA_DELETE_COPY } from './PlayerDataSettings.constants'
@@ -42,11 +55,6 @@ import {
   SETTINGS_SUBSECTION_TITLE_CLASS,
 } from './settingsStyles'
 import { UsernameChangeDialog } from './UsernameChangeDialog'
-
-type SettingsSummary = {
-  me: Awaited<ReturnType<typeof fetchMe>>
-  profile: Awaited<ReturnType<typeof fetchUserProfileSummary>>
-}
 
 /**
  * ユーザー設定画面を表示する。
@@ -71,51 +79,73 @@ const Settings = () => {
     return username ? invalidateFriendRankings(queryClient, username) : Promise.resolve()
   }
 
-  /**
-   * ログイン中ユーザーの全楽曲レコードキャッシュを進行中の取得ごと破棄する。
-   *
-   * @returns なし。
-   */
-  const removeCurrentUserRecord = (): void => {
+  const summary = createQuery(() => settingsSummaryQueryOptions(authSession.user?.username ?? null))
+  // ユーザーネーム変更時に先回りして作ったqueryは既定の保持期間になるため、画面を離れたら破棄する。
+  onCleanup(() => {
     const username = authSession.user?.username
-    if (username) removeUserRecordQuery(queryClient, username)
-  }
-  const [summary, { refetch: refetchSummary, mutate: mutateSummary }] = createResource(
-    () => authSession.user?.username,
-    async (username): Promise<SettingsSummary> => {
-      const [me, profile] = await Promise.all([
-        fetchMe({ redirectOnUnauthorized: false }),
-        fetchUserProfileSummary(username),
-      ])
-      return { me, profile }
+    if (username) {
+      queryClient.removeQueries({ queryKey: settingsQueryKeys.summary(username), exact: true })
     }
-  )
+  })
   /**
-   * 取得済みの設定画面データを返す。取得に失敗したResourceを読むと例外になるため、失敗時は未取得として扱う。
+   * 取得済みの設定画面データを返す。
    *
    * @returns 取得済みのデータ。取得中または取得失敗時は undefined。
    */
-  const currentSummary = (): SettingsSummary | undefined => (summary.error ? undefined : summary())
+  const currentSummary = (): SettingsSummary | undefined =>
+    summary.isError ? undefined : summary.data
+
+  /**
+   * 操作結果を取得済みの設定画面データへ反映する。
+   *
+   * @param username - 反映先のユーザー名。
+   * @param update - 取得済みのデータから新しいデータを作る関数。
+   * @returns なし。
+   */
+  const mutateSummary = (
+    username: string,
+    update: (current: SettingsSummary | undefined) => SettingsSummary | undefined
+  ): void => {
+    queryClient.setQueryData(settingsQueryKeys.summary(username), update)
+  }
   const privacy = createPrivacySetting({
     source: () => currentSummary()?.me.is_private,
     update: updatePrivacy,
     refresh: fetchPrivacy,
     onSaved: (isPrivate) => {
-      mutateSummary((current) =>
-        current ? { ...current, me: { ...current.me, is_private: isPrivate } } : current
-      )
+      const username = currentSummary()?.me.username
+      if (username) {
+        mutateSummary(username, (current) =>
+          current ? { ...current, me: { ...current.me, is_private: isPrivate } } : current
+        )
+      }
       showSuccessToast(
         isPrivate ? PRIVACY_SETTINGS_COPY.privateSuccess : PRIVACY_SETTINGS_COPY.publicSuccess
       )
     },
   })
+  /**
+   * インポート・削除後にプレイヤーデータのキャッシュを破棄し、画面を更新する。
+   *
+   * @returns プロフィールとランキングの再取得完了時に解決されるPromise。
+   */
+  const refreshAfterPlayerDataChange = async (): Promise<void> => {
+    const username = authSession.user?.username
+    await clearCachedUserApiResponses().catch(() => undefined)
+    if (username) {
+      removeUserRecordQuery(queryClient, username)
+      removeFavoriteSongsQueriesForViewer(queryClient, username)
+      removeOwnGoalsQuery(queryClient, username)
+      queryClient.removeQueries({ queryKey: courseQueryKeys.user(username) })
+      queryClient.removeQueries({ queryKey: userQueryKeys.rating(username), exact: true })
+    }
+    await Promise.allSettled([invalidateCurrentUserFriendRankings(), summary.refetch()])
+  }
+
   const playerDataDeletion = createPlayerDataDeletion({
     username: () => currentSummary()?.me.username,
     deletePlayerData,
-    onDeleted: () => {
-      removeCurrentUserRecord()
-      return Promise.allSettled([invalidateCurrentUserFriendRankings(), refetchSummary()])
-    },
+    onDeleted: refreshAfterPlayerDataChange,
   })
   const accountDeletion = createAccountDeletion({
     deleteAccount,
@@ -138,18 +168,19 @@ const Settings = () => {
    */
   const handleUsernameChanged = async (username: string): Promise<void> => {
     const previousUsername = authSession.user?.username ?? currentSummary()?.me.username
+    // queryのデータはstoreのプロキシになるため、キャッシュへ戻す値は素のオブジェクトから作る。
+    const current = unwrap(currentSummary())
+    // 新しいユーザーネームのqueryへ先に表示中のデータを移し、再取得中も読み込み表示へ戻さない。
+    if (current) {
+      mutateSummary(username, () => ({
+        me: { ...current.me, username },
+        profile: { ...current.profile, username },
+      }))
+    }
     const currentUser = authSession.user
     if (currentUser) {
       setAuthenticatedUser({ ...currentUser, username })
     }
-    mutateSummary((current) =>
-      current
-        ? {
-            me: { ...current.me, username },
-            profile: { ...current.profile, username },
-          }
-        : current
-    )
 
     if (previousUsername) {
       await clearUsernameChangeCache(queryClient, previousUsername)
@@ -191,8 +222,8 @@ const Settings = () => {
             </section>
           </Show>
 
-          <Show when={!summary.error} fallback={<LoadError error={summary.error} />}>
-            <Show when={summary()} fallback={<Loading />}>
+          <Show when={!summary.isError} fallback={<LoadError error={summary.error} />}>
+            <Show when={summary.data} fallback={<Loading />}>
               {(loadedSummary) => (
                 <>
                   <Show when={activeSection() === 'api'}>
@@ -234,15 +265,16 @@ const Settings = () => {
                           プレイヤーデータを削除
                         </AppButton>
                       </section>
-                      <DataTransferSettingsSection
-                        hasUserData={Boolean(loadedSummary().profile.player)}
-                        onImported={async () => {
-                          await Promise.allSettled([
-                            invalidateCurrentUserFriendRankings(),
-                            refetchSummary(),
-                          ])
-                        }}
-                      />
+                      <Show
+                        when={
+                          authSession.user && STAFF_ROLES.includes(authSession.user.account_type)
+                        }
+                      >
+                        <ChunirecDateCorrectionSettingsSection
+                          hasUserData={Boolean(loadedSummary().profile.player)}
+                          onApplied={refreshAfterPlayerDataChange}
+                        />
+                      </Show>
                     </div>
                   </Show>
 

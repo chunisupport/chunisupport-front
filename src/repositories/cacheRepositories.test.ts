@@ -20,6 +20,7 @@ import type {
   UserRecordDTO,
   WorldsendSongDTO,
 } from '../types/api.ts'
+import type { FilterState } from '../types/recordFilter.ts'
 import {
   readCachedCourses,
   readCachedUserCourseRecords,
@@ -28,8 +29,8 @@ import {
 } from './courseCacheRepository.ts'
 import {
   clearCachedSongData,
-  readCachedSongs,
-  readCachedWorldsendSongs,
+  readCachedSongsSnapshot,
+  readCachedWorldsendSongsSnapshot,
   replaceCachedSongs,
   replaceCachedWorldsendSongs,
 } from './songCacheRepository.ts'
@@ -47,7 +48,9 @@ import {
 import {
   readStandardRecordColumnsSetting,
   readStandardRecordFilterSetting,
+  readWorldsendRecordFilterSetting,
   saveStandardRecordColumnsSetting,
+  saveStandardRecordFilterSetting,
 } from './viewSettingsRepository.ts'
 
 const song: SongDTO = {
@@ -145,6 +148,26 @@ const clearStores = async (): Promise<void> => {
     db.viewSettings.clear(),
     db.friendRequestNotificationStates.clear(),
   ])
+}
+
+/**
+ * 変更世代が一致する通常楽曲キャッシュを読み込む。
+ * @param songsRevision - 期待する変更世代。
+ * @returns 一致する場合は楽曲一覧、それ以外は null。
+ */
+const readCachedSongs = async (songsRevision: number) => {
+  const cached = await readCachedSongsSnapshot()
+  return cached?.revision === songsRevision ? cached.songs : null
+}
+
+/**
+ * 変更世代が一致する WORLD'S END 楽曲キャッシュを読み込む。
+ * @param songsRevision - 期待する変更世代。
+ * @returns 一致する場合は楽曲一覧、それ以外は null。
+ */
+const readCachedWorldsendSongs = async (songsRevision: number) => {
+  const cached = await readCachedWorldsendSongsSnapshot()
+  return cached?.revision === songsRevision ? cached.songs : null
 }
 
 afterEach(async () => {
@@ -386,51 +409,21 @@ test('ユーザー API キャッシュは username と更新日時・変更世�
   await saveCachedUserRating('alice', 'user-1', 1, 10, rating)
   await saveCachedUserRecord('alice', 'user-1', 1, 10, record)
 
-  // When
-  const matchedRating = await readCachedUserRating({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedRating = await readCachedUserRating({
-    username: 'bob',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedStatsRating = await readCachedUserRating({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 11,
-  })
-  const matchedRecord = await readCachedUserRecord({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedRecord = await readCachedUserRecord({
-    username: 'bob',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 10,
-  })
-  const mismatchedStatsRecord = await readCachedUserRecord({
-    username: 'alice',
-    userUpdatedAt: 'user-1',
-    songsRevision: 1,
-    statsRevision: 11,
-  })
+  // When & Then: 空の全件結果でも、保存時と異なる条件では再取得する。
+  const match = { username: 'alice', userUpdatedAt: 'user-1', songsRevision: 1, statsRevision: 10 }
+  assert.deepEqual(await readCachedUserRating(match), rating)
+  assert.deepEqual(await readCachedUserRecord(match), record)
 
-  // Then
-  assert.deepEqual(matchedRating, rating)
-  assert.equal(mismatchedRating, null)
-  assert.equal(mismatchedStatsRating, null)
-  assert.deepEqual(matchedRecord, record)
-  assert.equal(mismatchedRecord, null)
-  assert.equal(mismatchedStatsRecord, null)
+  for (const mismatch of [
+    { username: 'bob' },
+    { userUpdatedAt: 'user-2' },
+    { songsRevision: 2 },
+    { statsRevision: 11 },
+  ]) {
+    const key = { ...match, ...mismatch }
+    assert.equal(await readCachedUserRating(key), null, JSON.stringify(mismatch))
+    assert.equal(await readCachedUserRecord(key), null, JSON.stringify(mismatch))
+  }
 })
 
 const standardSongRecord = {
@@ -536,15 +529,21 @@ test("WORLD'S END未プレイはキャッシュなしと区別して保存され
 
   // When
   const cachedNoPlay = await readCachedWorldsendSongRecord(match, 'worldsend-1')
+  const stale = await readCachedWorldsendSongRecord(
+    { ...match, userUpdatedAt: 'user-2' },
+    'worldsend-1'
+  )
   const missing = await readCachedWorldsendSongRecord(match, 'worldsend-2')
 
   // Then
   assert.equal(cachedNoPlay, null)
+  assert.equal(stale, undefined)
   assert.equal(missing, undefined)
 })
 
-test('ユーザーAPIキャッシュの全削除はレーティング・曲別レコード・全件メタデータを削除すること', async () => {
+test('ユーザーAPIキャッシュの全削除はレコード関連データを削除し、画面設定を保持すること', async () => {
   // Given
+  await saveStandardRecordColumnsSetting(['title', 'score'])
   await saveCachedUserRating('alice', 'user-1', 1, 10, rating)
   await saveCachedUserRecord('alice', 'user-1', 1, 10, record)
   await saveCachedWorldsendSongRecord(
@@ -568,6 +567,7 @@ test('ユーザーAPIキャッシュの全削除はレーティング・曲別�
   assert.equal(await db.userCourseRecords.count(), 0)
   assert.equal(await db.cacheMetadata.get('userRecord'), undefined)
   assert.equal(await db.cacheMetadata.get('userCourseRecords'), undefined)
+  assert.deepEqual(await readStandardRecordColumnsSetting(), ['title', 'score'])
 })
 
 test('集計値がない旧形式のレーティングキャッシュは読み込まれないこと', async () => {
@@ -618,6 +618,40 @@ test('画面設定は現行 schemaVersion の保存値だけ読み込まれる�
   // Then
   assert.deepEqual(columns, ['title', 'score'])
   assert.equal(filter, null)
+})
+
+test('形式バージョン未記録の適用中フィルターは読み込み時にPLATINUM選択へRAINBOWを補うこと', async () => {
+  // Given: RAINBOW追加前に保存された、形式バージョンのない通常・WORLD'S ENDの適用中フィルター。
+  const legacyChainLamp = ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null]
+  for (const key of ['standardRecordFilter', 'worldsendRecordFilter'] as const) {
+    await db.viewSettings.put({
+      key,
+      schemaVersion: CLIENT_CACHE_SCHEMA_VERSION,
+      savedAt: '2026-12-01T12:00:00Z',
+      data: { chain_lamp: legacyChainLamp },
+    } as unknown as ViewSetting)
+  }
+
+  // When
+  const standard = await readStandardRecordFilterSetting()
+  const worldsend = await readWorldsendRecordFilterSetting()
+
+  // Then
+  const expected = { chain_lamp: [...legacyChainLamp, 'FULL CHAIN RAINBOW'] }
+  assert.deepEqual(standard, expected)
+  assert.deepEqual(worldsend, expected)
+})
+
+test('保存し直した適用中フィルターはPLATINUMのみの選択を維持すること', async () => {
+  // Given: 現行形式でRAINBOWを外してPLATINUMだけを選んだフィルターを保存する。
+  const filter = { chain_lamp: ['FULL CHAIN PLATINUM'] } as unknown as FilterState
+  await saveStandardRecordFilterSetting(filter)
+
+  // When
+  const restored = await readStandardRecordFilterSetting()
+
+  // Then: RAINBOWは補われない。
+  assert.deepEqual(restored, { chain_lamp: ['FULL CHAIN PLATINUM'] })
 })
 
 test("フォルダコードのない旧楽曲キャッシュは通常曲とWORLD'S ENDの両方で無効になる", async () => {

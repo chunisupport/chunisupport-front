@@ -1,16 +1,17 @@
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import Pencil from 'lucide-solid/icons/pencil'
 import Plus from 'lucide-solid/icons/plus'
-import Trash2 from 'lucide-solid/icons/trash-2'
+import Trash2 from 'lucide-solid/icons/trash'
 import type { Component, JSX } from 'solid-js'
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
-import { fetchAdminVersions } from '../../api/versions'
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { AppButton, AppIconButton } from '../../components/common/AppButton'
 import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { AppDialog } from '../../components/common/AppDialog'
 import { showSuccessToast } from '../../components/common/AppToast'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
+import { adminVersionsQueryOptions } from '../../queries/admin'
 import { createVersion, deleteVersion, renameVersion } from '../../queries/versions'
 import type { CreateVersionRequestDTO, VersionDTO } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -21,6 +22,7 @@ import {
   formatVersionEditLabel,
   VERSION_INPUT_CONSTRAINTS,
 } from './AdminVersionsPage.constants'
+import { ADMIN_TEXT_INPUT_CLASS } from './adminPage.constants'
 
 type VersionFormMode = 'create' | 'edit'
 
@@ -41,9 +43,6 @@ type VersionDeleteDialogProps = {
   onOpenChange: (open: boolean) => void
   onConfirm: () => void
 }
-
-const VERSION_INPUT_CLASS =
-  'w-full rounded border border-border-strong bg-surface px-3 py-2 font-sans text-base text-text outline-none transition hover:border-input-border-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-60'
 
 /**
  * 編集対象からフォーム初期値を生成する。
@@ -153,7 +152,7 @@ const VersionFormDialog: Component<VersionFormDialogProps> = (props): JSX.Elemen
               required
               disabled={props.saving}
               onInput={(event) => updateField('name', event.currentTarget.value)}
-              class={VERSION_INPUT_CLASS}
+              class={ADMIN_TEXT_INPUT_CLASS}
             />
           </TextField>
 
@@ -168,7 +167,7 @@ const VersionFormDialog: Component<VersionFormDialogProps> = (props): JSX.Elemen
               required
               disabled={props.saving}
               onInput={(event) => updateField('short_name', event.currentTarget.value)}
-              class={VERSION_INPUT_CLASS}
+              class={ADMIN_TEXT_INPUT_CLASS}
             />
           </TextField>
 
@@ -184,7 +183,7 @@ const VersionFormDialog: Component<VersionFormDialogProps> = (props): JSX.Elemen
                 required
                 disabled={props.saving}
                 onInput={(event) => updateField('released_at', event.currentTarget.value)}
-                class={VERSION_INPUT_CLASS}
+                class={ADMIN_TEXT_INPUT_CLASS}
               />
             </TextField>
           </Show>
@@ -258,7 +257,6 @@ const VersionDeleteDialog: Component<VersionDeleteDialogProps> = (props): JSX.El
 const AdminVersionsPage = (): JSX.Element => {
   useDocumentTitle(ADMIN_VERSIONS_COPY.pageTitle)
 
-  const [refreshKey, setRefreshKey] = createSignal(0)
   const [formMode, setFormMode] = createSignal<VersionFormMode | null>(null)
   const [editingVersion, setEditingVersion] = createSignal<VersionDTO | null>(null)
   const [deletingVersion, setDeletingVersion] = createSignal<VersionDTO | null>(null)
@@ -267,10 +265,10 @@ const AdminVersionsPage = (): JSX.Element => {
   const [formError, setFormError] = createSignal('')
   const [deleteError, setDeleteError] = createSignal('')
 
-  const [versionsResponse] = createResource(() => refreshKey(), fetchAdminVersions)
+  const versionsResponse = createQuery(adminVersionsQueryOptions)
   // APIの並び順に依存せず、稼働日昇順・ID順で表示と最新判定を一致させる。
   const versions = createMemo(() =>
-    [...(versionsResponse() ?? [])].sort(
+    [...(versionsResponse.data ?? [])].sort(
       (left, right) => left.released_at.localeCompare(right.released_at, 'ja') || left.id - right.id
     )
   )
@@ -280,16 +278,16 @@ const AdminVersionsPage = (): JSX.Element => {
   })
 
   /**
-   * 指定バージョンが削除可能な最新版か判定する。
+   * 指定バージョンが削除可能な最新バージョンか判定する。
    *
    * @param version - 判定対象のバージョン。
-   * @returns 最新版の場合は true。
+   * @returns 最新バージョンの場合は true。
    */
   const canDeleteVersion = (version: VersionDTO): boolean => version.id === latestVersionId()
 
   /** バージョン一覧を再取得する。 */
   const refresh = (): void => {
-    setRefreshKey((current) => current + 1)
+    void versionsResponse.refetch()
   }
 
   /** バージョン追加ダイアログを開く。 */
@@ -414,9 +412,9 @@ const AdminVersionsPage = (): JSX.Element => {
         </AppButton>
       </header>
 
-      <Show when={!versionsResponse.loading} fallback={<Loading />}>
+      <Show when={!versionsResponse.isPending} fallback={<Loading />}>
         <Show
-          when={!versionsResponse.error}
+          when={!versionsResponse.isError}
           fallback={<LoadError error={versionsResponse.error} />}
         >
           <div class="overflow-x-auto rounded-lg border border-border bg-surface">

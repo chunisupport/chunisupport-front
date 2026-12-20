@@ -24,6 +24,7 @@ import {
   filterReleasedVersions,
   getShortVersionName,
   resolveVersionNameByReleaseDate,
+  sortVersionsNewestFirst,
 } from '../../../../utils/versionConverter'
 
 type Props = {
@@ -52,7 +53,9 @@ const FavoriteSongsDialog: Component<Props> = (props) => {
     sortMasterItemsBySortOrder(props.genres).map((genre) => genre.name)
   )
   const versionOptions = createMemo(() =>
-    filterReleasedVersions(props.versions).map((version) => getShortVersionName(version.name))
+    sortVersionsNewestFirst(filterReleasedVersions(props.versions)).map((version) =>
+      getShortVersionName(version.name)
+    )
   )
   const defaultFilter = createMemo(() =>
     buildDefaultSongSelectionFilter(genreOptions(), versionOptions())

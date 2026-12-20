@@ -2,10 +2,10 @@
 
 ログイン・新規登録では、Turnstileウィジェットが発行したトークンをAPIへ `turnstile_token` として送信します。ウィジェットの `action` は次の値を指定します。
 
-| 画面 | action |
-| --- | --- |
-| 通常ログイン・スタッフログイン（共通の `AuthenticationForm`） | `login` |
-| 新規登録 | `signup` |
+| 画面                                                          | action   |
+| ------------------------------------------------------------- | -------- |
+| 通常ログイン・スタッフログイン（共通の `AuthenticationForm`） | `login`  |
+| 新規登録                                                      | `signup` |
 
 共通の `Turnstile` コンポーネントは `action` を必須プロパティとして受け取り、ウィジェット生成時に `turnstile.render()` へ渡します。
 

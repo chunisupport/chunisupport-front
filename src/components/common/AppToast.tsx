@@ -1,6 +1,6 @@
 import { Toast, toaster } from '@kobalte/core/toast'
-import CircleAlert from 'lucide-solid/icons/circle-alert'
 import CheckCircle from 'lucide-solid/icons/circle-check-big'
+import CircleAlert from 'lucide-solid/icons/circle-exclamation-point'
 import Info from 'lucide-solid/icons/info'
 import X from 'lucide-solid/icons/x'
 import { type JSX, Show } from 'solid-js'
@@ -103,7 +103,7 @@ export const showAppToast = (options: AppToastOptions): number =>
       <div class="flex items-start gap-3 px-4 py-3">
         <span class="mt-0.5 shrink-0">{getAppToastIcon(options.tone)}</span>
         <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
-          <Toast.Description class="break-words text-sm leading-5">
+          <Toast.Description class="wrap-break-word text-sm leading-5">
             {options.message}
           </Toast.Description>
           <Show when={options.action}>

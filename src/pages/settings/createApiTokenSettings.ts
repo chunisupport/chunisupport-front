@@ -1,4 +1,6 @@
-import { type Accessor, createResource, createSignal } from 'solid-js'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
+import { type Accessor, createSignal } from 'solid-js'
+import { apiTokenQueryKeys, apiTokensQueryOptions } from '../../queries/apiTokens'
 import type {
   AccountType,
   ApiToken,
@@ -65,7 +67,7 @@ const toApiTokenMetadata = (issued: ApiTokenIssueResponse): ApiToken => ({
  * 各操作の成功後は一覧を取得し直さずに結果を反映し、失敗時のエラーは操作した入力欄・ダイアログ・行に表示する。
  *
  * @param options - 対象ユーザー、アカウント種別、およびAPIトークンのAPI呼び出し。
- * @returns 一覧のResourceと取得済みの一覧、各操作の入力・処理中・成功・失敗の状態、および操作関数。
+ * @returns 取得済みの一覧と取得失敗、各操作の入力・処理中・成功・失敗の状態、および操作関数。
  */
 export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
   const [issueName, setIssueNameSignal] = createSignal('')
@@ -85,17 +87,39 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
   const [tokenActionError, setTokenActionError] = createSignal<TokenActionError | null>(null)
   const [deleteTarget, setDeleteTarget] = createSignal<ApiToken | null>(null)
 
-  const [tokens, { mutate: mutateTokens }] = createResource(options.username, () =>
-    options.fetchTokens()
+  const queryClient = useQueryClient()
+  const tokensQuery = createQuery(() =>
+    apiTokensQueryOptions(options.username(), options.fetchTokens)
   )
 
   /**
    * 取得済みのAPIトークン一覧を返す。
-   * 取得に失敗したResourceを読むと例外になるため、失敗時は未取得として扱う。
    *
    * @returns 取得済みの一覧。取得中または取得失敗時は undefined。
    */
-  const loadedTokens = (): ApiTokenListResponse | undefined => (tokens.error ? undefined : tokens())
+  const loadedTokens = (): ApiTokenListResponse | undefined =>
+    tokensQuery.isError ? undefined : tokensQuery.data
+
+  /**
+   * APIトークン一覧の取得失敗を返す。
+   *
+   * @returns 取得失敗時のエラー。失敗していない場合は null。
+   */
+  const tokensError = (): Error | null => tokensQuery.error
+
+  /**
+   * 操作結果を取得済みのAPIトークン一覧へ反映する。
+   * 一覧が未取得、または画面を離れて破棄済みの場合は、不完全な一覧のqueryを作らないよう何もしない。
+   *
+   * @param update - 取得済みの一覧から新しい一覧を作る関数。
+   * @returns なし。
+   */
+  const mutateTokens = (update: (current: ApiTokenListResponse) => ApiTokenListResponse): void => {
+    queryClient.setQueryData<ApiTokenListResponse>(
+      apiTokenQueryKeys.list(options.username()),
+      (current) => (current ? update(current) : undefined)
+    )
+  }
 
   /**
    * 現在のアカウントが書き込み権限付きAPIトークンを発行できるか判定する。
@@ -173,7 +197,7 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
       setIssueFormOpenSignal(false)
       setIssueSuccess(API_TOKEN_SETTINGS_COPY.issueSuccess)
       mutateTokens((current) => ({
-        tokens: [toApiTokenMetadata(issued), ...(current?.tokens ?? [])],
+        tokens: [toApiTokenMetadata(issued), ...current.tokens],
       }))
     } catch (caught) {
       const message = toUserFriendlyErrorMessage(caught, API_TOKEN_SETTINGS_COPY.issueFailure)
@@ -245,11 +269,9 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
       const renamed = await options.renameToken(tokenId, {
         name: normalizeApiTokenName(editingName()),
       })
-      mutateTokens((current) =>
-        current
-          ? { tokens: current.tokens.map((token) => (token.id === renamed.id ? renamed : token)) }
-          : current
-      )
+      mutateTokens((current) => ({
+        tokens: current.tokens.map((token) => (token.id === renamed.id ? renamed : token)),
+      }))
       cancelRenaming()
       options.onRenamed()
     } catch (caught) {
@@ -299,9 +321,9 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
     setMutatingTokenId(token.id)
     try {
       await options.deleteToken(token.id)
-      mutateTokens((current) =>
-        current ? { tokens: current.tokens.filter((item) => item.id !== token.id) } : current
-      )
+      mutateTokens((current) => ({
+        tokens: current.tokens.filter((item) => item.id !== token.id),
+      }))
       if (generatedToken()?.id === token.id) setGeneratedToken(undefined)
       if (editingTokenId() === token.id) cancelRenaming()
       options.onDeleted()
@@ -328,8 +350,8 @@ export const createApiTokenSettings = (options: ApiTokenSettingsOptions) => {
   }
 
   return {
-    tokens,
     loadedTokens,
+    tokensError,
     canIssueReadWrite,
     isIssueDisabled,
     issueFormOpen,

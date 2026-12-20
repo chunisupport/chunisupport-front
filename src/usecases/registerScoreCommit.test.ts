@@ -8,13 +8,34 @@ import {
   requestChangedSongMasters,
 } from './registerScoreCommit'
 
+/** 保存済み最新更新結果のschema version 3以前で欠落しうるランプ別件数の項目 */
+const LAMP_STATISTIC_KEYS = [
+  'fch_platinum',
+  'fch_rainbow',
+  'hard',
+  'brave',
+  'absolute',
+  'catastrophy',
+] as const
+
 /** テスト用の統計グループを生成する */
 const createStatisticsGroup = (after = 0): PlayerDataStatisticsGroup => ({
   total_high_score: { before: 0, after, delta: after },
   record_statistics: Object.fromEntries(
-    ['aj', 'fc', 'clr', 'fch', 'max', 'sss_plus', 'sss', 'ss_plus', 'ss', 's_plus', 's'].map(
-      (key) => [key, { before: 0, after: 0, delta: 0 }]
-    )
+    [
+      'aj',
+      'fc',
+      'clr',
+      'fch',
+      'max',
+      'sss_plus',
+      'sss',
+      'ss_plus',
+      'ss',
+      's_plus',
+      's',
+      ...LAMP_STATISTIC_KEYS,
+    ].map((key) => [key, { before: 0, after: 0, delta: 0 }])
   ) as unknown as PlayerDataStatisticsGroup['record_statistics'],
 })
 
@@ -181,6 +202,37 @@ test("normalizePlayerDataResult: 難易度別統計が欠落した場合も固�
   ])
 })
 
+test('normalizePlayerDataResult: ランプ別件数が欠落した旧形式は件数と増減をnullで補完する', () => {
+  // Given: ランプ別件数を返さない旧形式の統計。
+  const legacyGroup = createStatisticsGroup()
+  for (const key of LAMP_STATISTIC_KEYS) {
+    delete (
+      legacyGroup.record_statistics as Partial<PlayerDataStatisticsGroup['record_statistics']>
+    )[key]
+  }
+  const result = createPlayerDataResult({
+    statistics: {
+      overall: legacyGroup,
+      by_difficulty: { MASTER: legacyGroup },
+    },
+  } as unknown as Partial<PlayerDataResult>)
+
+  // When: APIレスポンスを画面表示用に正規化する。
+  const normalized = normalizePlayerDataResult(result)
+
+  // Then: 件数を表示できない項目として扱える。
+  const unknownDiff = { before: null, after: null, delta: null }
+  for (const group of [
+    normalized.statistics.overall,
+    normalized.statistics.by_difficulty.MASTER,
+    normalized.statistics.by_difficulty.WE,
+  ]) {
+    for (const key of LAMP_STATISTIC_KEYS) {
+      assert.deepEqual(group.record_statistics[key], unknownDiff)
+    }
+  }
+})
+
 test('normalizePlayerDataResult: 統計グループ内のS系項目が欠落した場合はゼロ値で補完する', () => {
   // Given: APIがS+とSをまだ返さない統計グループ。
   const statisticsGroupWithoutSRanks = createStatisticsGroup(1_000_000) as unknown as {
@@ -334,6 +386,34 @@ test('commitRegisterScore: 登録結果を正規化して返す', async () => {
   assert.equal(friendRankingsInvalidated, true)
 })
 
+for (const { name, confirmed, expected } of [
+  { name: '確認の指定がなければ未確認として確定する', confirmed: undefined, expected: false },
+  { name: '本人確認後は確認済みとして確定する', confirmed: true, expected: true },
+]) {
+  test(`commitRegisterScore: ${name}`, async () => {
+    // Given: 確定APIへの指定を記録する。
+    const received: Array<[string, boolean]> = []
+
+    // When: スコア登録確定処理を実行する。
+    await commitRegisterScore(
+      { uploadToken: '11111111-1111-4111-8111-111111111111', confirmed },
+      {
+        commitPlayerData: async (uploadToken, confirmedArg) => {
+          received.push([uploadToken, confirmedArg])
+          return createPlayerDataResult()
+        },
+        clearUserApiCache: async () => {},
+        invalidateFriendRankings: async () => {},
+        ensureSongsLoaded: () => {},
+        ensureWorldsendSongsLoaded: () => {},
+      }
+    )
+
+    // Then: 確認の有無をAPIへ渡す。
+    assert.deepEqual(received, [['11111111-1111-4111-8111-111111111111', expected]])
+  })
+}
+
 test('commitRegisterScore: 補助更新の完了前に確定結果を返す', async () => {
   // Given: 保存は成功するが、補助更新はまだ終わらない。
   const result = createPlayerDataResult()
@@ -410,6 +490,15 @@ test('commitRegisterScore: APIのnull配列と欠落した統計を補完して�
     }
   )
 
-  // Then: 配列・全体統計・全難易度の統計を補完し、他の項目も維持する。
-  assert.deepEqual(committed.result, expected)
+  // Then: 配列・全体統計・全難易度の統計を補完し、他の項目も維持する。ランプ別件数は表示できない値で補う。
+  const expectedWithUnknownLamps = structuredClone(expected)
+  for (const group of [
+    expectedWithUnknownLamps.statistics.overall,
+    ...Object.values(expectedWithUnknownLamps.statistics.by_difficulty),
+  ]) {
+    for (const key of LAMP_STATISTIC_KEYS) {
+      group.record_statistics[key] = { before: null, after: null, delta: null }
+    }
+  }
+  assert.deepEqual(committed.result, expectedWithUnknownLamps)
 })

@@ -191,3 +191,20 @@ assert.deepEqual(calls, ['deleteAccount', 'discardSession', 'navigateToLogin'])
 dispose()
 `)
 })
+
+test('最後の管理者の退会が拒否されたら引き継ぎ方法を表示してログイン状態を保つこと', async () => {
+  await runAccountDeletionTest(`
+const { deletion, calls, dispose } = setup({
+  deleteAccount: async () => {
+    throw codedError('last_admin_cannot_delete_account', 409)
+  },
+})
+deletion.setDialogOpen(true)
+await deletion.submit()
+
+assert.match(deletion.error(), /「ユーザー管理」で別のユーザーを管理者に/)
+assert.equal(deletion.dialogOpen(), true)
+assert.deepEqual(calls, [])
+dispose()
+`)
+})

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { PlayerRecordDTO, SongDTO, VersionDTO } from '../types/api'
 import { resolveReleasedVersionFilterSelection } from './filterSelection'
+import { toggleOverPowerTargetDifficulty } from './overPowerTargetDifficultyToggle'
 import type { RandomSongCandidate, RandomSongLampFilter } from './randomSongSelector.ts'
 import {
   aggregateRandomSongCandidateWeights,
@@ -24,7 +25,6 @@ import {
   resolveRandomSongLevelWeightEnabledState,
   resolveRandomSongRecordLamp,
   restoreRandomSongResults,
-  toggleRandomSongDifficultyFilter,
 } from './randomSongSelector.ts'
 import { MAX_SCORE } from './scoreRank.ts'
 
@@ -419,11 +419,11 @@ test('OP対象の難易度絞り込みは通常難易度と排他選択にする
   const selectedDifficulties = ['MASTER', 'ULTIMA'] as const
 
   // When: OP対象を選択し、その後通常難易度を選び直す。
-  const opTargetSelected = toggleRandomSongDifficultyFilter(
+  const opTargetSelected = toggleOverPowerTargetDifficulty(
     selectedDifficulties,
     RANDOM_SONG_OP_TARGET_FILTER
   )
-  const masterSelected = toggleRandomSongDifficultyFilter(opTargetSelected, 'MASTER')
+  const masterSelected = toggleOverPowerTargetDifficulty(opTargetSelected, 'MASTER')
 
   // Then: OP対象は単独選択になり、通常難易度を選ぶとOP対象が外れる。
   assert.deepEqual(opTargetSelected, [RANDOM_SONG_OP_TARGET_FILTER])
@@ -929,7 +929,7 @@ test('選択済みの通常難易度を外すときは残りの選択を維持�
   const current: ('MASTER' | 'EXPERT')[] = ['MASTER', 'EXPERT']
 
   // When: 選択済みのMASTERを切り替える。
-  const result = toggleRandomSongDifficultyFilter(current, 'MASTER')
+  const result = toggleOverPowerTargetDifficulty(current, 'MASTER')
 
   // Then: MASTERだけが外れてEXPERTが残る。
   assert.deepEqual(result, ['EXPERT'])

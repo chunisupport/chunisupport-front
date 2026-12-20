@@ -19,7 +19,7 @@ export interface PlayerRecordWithSongMeta extends PlayerRecordDTO {
  * @param songs 全楽曲データ
  * @param records APIから取得したレコード配列
  * @param versions バージョン一覧
- * @returns 楽曲情報を付与したレコード配列
+ * @returns 楽曲情報を付与したレコード配列。ジャンル未設定は「不明」。
  */
 export function attachSongMetaToRecords(
   songs: SongDTO[],
@@ -38,7 +38,7 @@ export function attachSongMetaToRecords(
       title: song?.title ?? record.title,
       artist: song?.artist ?? record.artist,
       reading: song?.reading ?? null,
-      genre: song?.genre ?? '不明',
+      genre: song?.genre || '不明',
       name_folder_code: song?.name_folder_code ?? null,
       release,
       notes,

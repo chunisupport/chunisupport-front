@@ -1,12 +1,24 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { buildSearchableItems, filterSearchableItems } from './searchHelpers'
 
-import {
-  matchesSearchQuery,
-  normalizeForSearch,
-  normalizeQuery,
-  resolveComposingSearchQuery,
-} from './searchUtils'
+import { normalizeForSearch, normalizeQuery, resolveComposingSearchQuery } from './searchUtils'
+
+/**
+ * 楽曲一覧と同じ検索経路で、1曲が検索クエリに一致するか判定する。
+ * @param title - 曲名。
+ * @param artist - アーティスト名。
+ * @param query - 検索文字列。
+ * @param reading - 楽曲の読み。
+ * @returns 一致する場合は true。
+ */
+const matchesSearchQuery = (
+  title: string,
+  artist: string,
+  query: string,
+  reading?: string | null
+): boolean =>
+  filterSearchableItems(buildSearchableItems([{ title, artist, reading }]), query).length === 1
 
 test('normalizeForSearch はUnicode正規化して記号・空白を除去する', () => {
   assert.equal(normalizeForSearch(' ＡＢＣ－１２３ '), 'abc123')

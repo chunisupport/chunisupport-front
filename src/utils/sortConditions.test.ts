@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  compareNullableNumber,
   createInitialSortConditions,
   nextPrimarySortCondition,
   normalizeSortConditions,
@@ -130,4 +131,29 @@ test('normalizeSortConditions は既定より多い指定があっても既定�
     { key: 'title', direction: 'desc' },
     { key: 'level', direction: 'desc' },
   ])
+})
+
+test('compareNullableNumber は未設定値をソート方向に関係なく末尾へ置くこと', () => {
+  // Given: 未設定値を含む数値
+  const values = [null, 3, undefined, 1]
+
+  // When: 昇順と降順でソートする
+  const asc = [...values].sort((left, right) => compareNullableNumber(left, right, 1))
+  const desc = [...values].sort((left, right) => compareNullableNumber(left, right, -1))
+
+  // Then: 有効値だけが方向に従い、未設定値は両方向とも末尾に残る
+  assert.deepEqual(asc.slice(0, 2), [1, 3])
+  assert.deepEqual(desc.slice(0, 2), [3, 1])
+  assert.equal(
+    asc.slice(2).every((value) => value == null),
+    true
+  )
+  assert.equal(
+    desc.slice(2).every((value) => value == null),
+    true
+  )
+  // sort は undefined を比較関数へ渡さないため、直接呼び出しでも確認する
+  assert.equal(compareNullableNumber(undefined, 1, 1), 1)
+  assert.equal(compareNullableNumber(1, undefined, -1), -1)
+  assert.equal(compareNullableNumber(null, undefined, 1), 0)
 })

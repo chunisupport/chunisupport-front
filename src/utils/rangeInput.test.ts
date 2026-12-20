@@ -4,7 +4,10 @@ import {
   clampNumber,
   normalizeChartConstRangeInput,
   normalizeHundredthsInput,
+  normalizeNonNegativeDecimalInput,
+  normalizeNonNegativeIntegerInput,
   normalizeScoreRangeInput,
+  normalizeWorldsendLevelInput,
   parseCommittedNumberInput,
   parseNumberInput,
   parseOptionalRangeNumberInput,
@@ -38,12 +41,113 @@ test('sanitizeRangeInput は許可された文字だけを残すこと', () => {
   assert.equal(result, '1.23')
 })
 
+test('normalizeNonNegativeIntegerInput は半角数字と空文字だけを受け入れること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeIntegerInput(''), '')
+  assert.equal(normalizeNonNegativeIntegerInput('0'), '0')
+  assert.equal(normalizeNonNegativeIntegerInput('180'), '180')
+})
+
+test('normalizeNonNegativeIntegerInput は全角数字を半角へ変換して受け入れること', () => {
+  // Given
+  const fullWidth = '１８０'
+
+  // When
+  const result = normalizeNonNegativeIntegerInput(fullWidth)
+
+  // Then
+  assert.equal(result, '180')
+})
+
+test('normalizeNonNegativeIntegerInput は数字以外を含む入力を拒否すること', () => {
+  // Given
+  const invalidInputs = ['12a', 'abc', '1.5', '1e3', '-5', '+5', ' 12', '１２ａ']
+
+  // When
+  const results = invalidInputs.map(normalizeNonNegativeIntegerInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeNonNegativeDecimalInput は入力途中を含む非負の小数を丸めずに受け入れること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput(''), '')
+  assert.equal(normalizeNonNegativeDecimalInput('0'), '0')
+  assert.equal(normalizeNonNegativeDecimalInput('13.'), '13.')
+  assert.equal(normalizeNonNegativeDecimalInput('.5'), '.5')
+  assert.equal(normalizeNonNegativeDecimalInput('99.75'), '99.75')
+})
+
+test('normalizeNonNegativeDecimalInput は全角数字と小数点のカンマを半角ピリオドへ揃えること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput('１３．５'), '13.5')
+  assert.equal(normalizeNonNegativeDecimalInput('13,5'), '13.5')
+})
+
+test('normalizeNonNegativeDecimalInput は数字以外や負の値を拒否すること', () => {
+  // Given
+  const invalidInputs = ['12a', '1e3', '-5', '1.2.3', '1,2,3', ' 12']
+
+  // When
+  const results = invalidInputs.map(normalizeNonNegativeDecimalInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
+test('normalizeNonNegativeDecimalInput は IME で入力した句点を小数点として受け入れ、長音符は拒否すること', () => {
+  // Given, When & Then
+  assert.equal(normalizeNonNegativeDecimalInput('１３。５'), '13.5')
+  assert.equal(normalizeNonNegativeDecimalInput('ー5'), null)
+})
+
+test('normalizeWorldsendLevelInput は全角数字を半角へ揃え、レベルの範囲へ収めること', () => {
+  // Given, When & Then
+  assert.equal(normalizeWorldsendLevelInput(''), '')
+  assert.equal(normalizeWorldsendLevelInput('3'), '3')
+  assert.equal(normalizeWorldsendLevelInput('４'), '4')
+  assert.equal(normalizeWorldsendLevelInput('0'), '1')
+  assert.equal(normalizeWorldsendLevelInput('35'), '5')
+})
+
+test('normalizeWorldsendLevelInput は数字以外を含む入力を拒否すること', () => {
+  // Given
+  const invalidInputs = ['3a', '-1', '2.5', '1e2']
+
+  // When
+  const results = invalidInputs.map(normalizeWorldsendLevelInput)
+
+  // Then
+  assert.deepEqual(
+    results,
+    invalidInputs.map(() => null)
+  )
+})
+
 test('normalizeChartConstRangeInput は小数入力を保持し譜面定数範囲へ収めること', () => {
   // Given, When & Then
   assert.equal(normalizeChartConstRangeInput('13.'), '13.')
   assert.equal(normalizeChartConstRangeInput('13.5'), '13.5')
   assert.equal(normalizeChartConstRangeInput('999'), '16.0')
   assert.equal(normalizeChartConstRangeInput('abc'), null)
+})
+
+test('normalizeChartConstRangeInput は全角数字と全角ピリオドを半角へ変換して受け入れること', () => {
+  // Given
+  const fullWidth = '１３．５'
+
+  // When
+  const result = normalizeChartConstRangeInput(fullWidth)
+
+  // Then
+  assert.equal(result, '13.5')
 })
 
 test('normalizeScoreRangeInput は整数だけを許可しスコア範囲へ収めること', () => {
@@ -53,6 +157,17 @@ test('normalizeScoreRangeInput は整数だけを許可しスコア範囲へ収�
   assert.equal(normalizeScoreRangeInput('1023401'), '1010000')
   assert.equal(normalizeScoreRangeInput('100.5'), null)
   assert.equal(normalizeScoreRangeInput('abc'), null)
+})
+
+test('normalizeScoreRangeInput は全角数字を半角へ変換して受け入れること', () => {
+  // Given
+  const fullWidth = '１００７５００'
+
+  // When
+  const result = normalizeScoreRangeInput(fullWidth)
+
+  // Then
+  assert.equal(result, '1007500')
 })
 
 test('parseNumberInput は確定済みの数値だけを返すこと', () => {
@@ -88,7 +203,7 @@ test('parseOptionalRangeNumberInput は整数指定と小数桁数を正規化�
   assert.equal(parseOptionalRangeNumberInput('9.99', { min: 0, max: 9.99, decimalPlaces: 1 }), 9.99)
 })
 
-test('updateOptionalNumberRange は指定された範囲端だけ更新すること', () => {
+test('updateOptionalNumberRange は指定された側（下限または上限）だけ更新すること', () => {
   // Given
   const current = { min: 1, max: 10 }
 

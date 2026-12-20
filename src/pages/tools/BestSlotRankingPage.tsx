@@ -1,7 +1,7 @@
 import { A } from '@solidjs/router'
-import { useInfiniteQuery } from '@tanstack/solid-query'
+import { createQuery, useInfiniteQuery } from '@tanstack/solid-query'
 import Trophy from 'lucide-solid/icons/trophy'
-import { createEffect, createMemo, createResource, createSignal, For, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, Show } from 'solid-js'
 import { LoadError, Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import { AppSelect } from '../../components/common/AppSelect'
@@ -11,12 +11,12 @@ import { OwnDataNotice } from '../../components/LoginRequiredState'
 import { BEST_SLOT_RANKING_PATH, buildSongDetailPath } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
 import { createPlayerDataStatus } from '../../hooks/createPlayerDataStatus'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { bestSlotRankingInfiniteQueryOptions } from '../../queries/bestSlotRankings'
-import { fetchRatingBands } from '../../queries/ratingBands'
+import { ratingBandsQueryOptions } from '../../queries/ratingBands'
+import { userRatingQueryOptions } from '../../queries/users'
 import type { BestSlotRankingEntryDTO, PlayerRecordDTO, RatingBandDTO } from '../../types/api'
-import { fetchUserRatingWithCache } from '../../usecases/cache/fetchUserRatingWithCache'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import { getConstDisplay } from '../../utils/constDisplay'
 import { formatDecimalParts, formatTruncatedFixed, truncateDecimal } from '../../utils/numberFormat'
 import { getRankingPositionClass } from '../../utils/rankingPosition'
@@ -178,16 +178,16 @@ const BestSlotRankingRow = (props: {
  * @returns レート帯選択、集計概要、カーソルページング付きランキング表。
  */
 const BestSlotRankingPage = () => {
-  const [ratingBandsResource] = createResource(fetchRatingBands)
+  const ratingBandsQuery = createQuery(ratingBandsQueryOptions)
   const { status: playerDataStatus, noticeStatus, ownUsername } = createPlayerDataStatus()
-  const [ownRating] = createResource(ownUsername, fetchUserRatingWithCache)
-  const [ownRecords] = createResource(ownUsername, fetchUserRecordWithCache)
+  const ownRating = createQuery(() => userRatingQueryOptions(ownUsername() ?? null))
+  const ownRecords = createUserRecordQuery(() => ownUsername() ?? null)
   /** 自分との差の列を表示するか */
   const showScoreDifference = (): boolean => ownUsername() !== undefined
   const [selectedRatingBand, setSelectedRatingBand] = createSignal<RatingBandOption | null>(null)
   const [hasResolvedInitialBand, setHasResolvedInitialBand] = createSignal(false)
 
-  const ratingBands = createMemo<RatingBandDTO[]>(() => ratingBandsResource() ?? [])
+  const ratingBands = createMemo<RatingBandDTO[]>(() => ratingBandsQuery.data ?? [])
   const ratingBandOptions = createMemo<RatingBandOption[]>(() =>
     [...ratingBands().filter((band) => band.label !== ALL_RATING_BAND_LABEL)]
       .sort((left, right) => right.sort_order - left.sort_order)
@@ -196,11 +196,11 @@ const BestSlotRankingPage = () => {
 
   createEffect(() => {
     if (hasResolvedInitialBand() || ratingBands().length === 0) return
-    if (playerDataStatus.loading || ownRating.loading) return
+    if (playerDataStatus.isPending || ownRating.isLoading) return
 
     const initialBand = resolveInitialBestSlotRatingBand(
       ratingBands(),
-      ownUsername() !== undefined && !ownRating.error ? ownRating()?.best_average : null
+      ownUsername() !== undefined ? ownRating.data?.best_average : null
     )
     if (!initialBand) return
 
@@ -214,19 +214,19 @@ const BestSlotRankingPage = () => {
   const displayedEntries = createMemo(
     () => ranking.data?.pages.flatMap((page) => page.ranking) ?? []
   )
-  const ownRecordsByChart = createMemo(
-    () =>
-      new Map<string, PlayerRecordDTO>(
-        (ownRecords()?.standard ?? [])
-          .filter((record) => record.is_played)
-          .map((record) => [createChartKey(record.id, record.difficulty), record])
-      )
-  )
+  const ownRecordsByChart = createMemo(() => {
+    const records = ownRecords.error ? undefined : ownRecords.data
+    return new Map<string, PlayerRecordDTO>(
+      (records?.standard ?? [])
+        .filter((record) => record.is_played)
+        .map((record) => [createChartKey(record.id, record.difficulty), record])
+    )
+  })
   /** ログインユーザーのベスト枠に含まれる譜面キー集合 */
   const ownBestChartKeys = createMemo(
     () =>
       new Set(
-        (ownRating()?.best ?? []).map((record) => createChartKey(record.id, record.difficulty))
+        (ownRating.data?.best ?? []).map((record) => createChartKey(record.id, record.difficulty))
       )
   )
 
@@ -273,8 +273,8 @@ const BestSlotRankingPage = () => {
       <OwnDataNotice status={noticeStatus()} />
 
       <Show
-        when={!ratingBandsResource.error}
-        fallback={<LoadError error={ratingBandsResource.error} />}
+        when={!ratingBandsQuery.isError}
+        fallback={<LoadError error={ratingBandsQuery.error} />}
       >
         <Show
           when={selectedRatingBand() && !ranking.isPending}

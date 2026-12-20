@@ -1,48 +1,40 @@
 import { Button } from '@kobalte/core/button'
 import { TextField } from '@kobalte/core/text-field'
+import { createQuery } from '@tanstack/solid-query'
 import ArrowDown from 'lucide-solid/icons/arrow-down'
 import ArrowUpDown from 'lucide-solid/icons/arrow-up-down'
-import CircleAlert from 'lucide-solid/icons/circle-alert'
 import CircleCheck from 'lucide-solid/icons/circle-check'
 import CircleDashed from 'lucide-solid/icons/circle-dashed'
+import CircleAlert from 'lucide-solid/icons/circle-exclamation-point'
 import Eraser from 'lucide-solid/icons/eraser'
 import ListMusic from 'lucide-solid/icons/list-music'
 import ScanSearch from 'lucide-solid/icons/scan-search'
 import SearchX from 'lucide-solid/icons/search-x'
 import Ticket from 'lucide-solid/icons/ticket'
-import TriangleAlert from 'lucide-solid/icons/triangle-alert'
+import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import type { Component, JSX } from 'solid-js'
-import {
-  createEffect,
-  createMemo,
-  createResource,
-  createSignal,
-  For,
-  on,
-  onMount,
-  Show,
-} from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, onMount, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { LoadError, Loading } from '../../components'
 import { AppButton } from '../../components/common/AppButton'
 import { SegmentedToggleGroup } from '../../components/common/AppTabs'
 import { LOCKED_SONG_DISCOVERY_PATH } from '../../constants/routes'
 import { getToolLink } from '../../constants/tools'
+import { createNormalizedInput } from '../../hooks/createNormalizedInput'
+import { createUserRecordQuery } from '../../hooks/createUserRecordQuery'
 import { useAppMainScrollRestoration } from '../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchGenres, fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
+import { genresQueryOptions, versionsQueryOptions } from '../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../queries/nameFolders'
 import { authSession } from '../../stores/authSession'
 import { useSongsData } from '../../stores/songsData'
-import { fetchUserRecordWithCache } from '../../usecases/cache/fetchUserRecordWithCache'
 import {
   buildOverPowerChartEntries,
-  selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
 } from '../../usecases/overpower/aggregation'
 import {
-  buildLevelSummaries,
   buildNameFolderSummaries,
-  buildOverPowerSummary,
+  buildOverPowerSummaryFromSongEntries,
 } from '../../usecases/overpower/overpowerSummary'
 import type { OverPowerSummaryRow } from '../../usecases/overpower/types'
 import {
@@ -149,35 +141,38 @@ type ObservationFieldProps = {
 /**
  * 筐体に表示されたOPまたはOP%を入力する欄を表示する。
  * 見出しは列ヘッダーで視覚的に示すため、ラベルはスクリーンリーダー専用にする。
- * 数値以外や小数第3位以降の入力は受け付けず、直前の値へ戻す。
+ * 数値以外や小数第3位以降の入力は受け付けず、直前の値へ戻す。IME 変換中は確定時に正規化する。
  *
  * @param props - 入力欄ID、ラベル、現在値、未入力時の計算値、最大値、エラー文、入力更新処理。
  * @returns 小数入力用のテキストフィールド。
  */
-const ObservationField: Component<ObservationFieldProps> = (props) => (
-  <TextField value={props.value} validationState={props.error ? 'invalid' : 'valid'}>
-    <TextField.Label for={props.id} class="sr-only">
-      {props.label}
-    </TextField.Label>
-    <TextField.Input
-      id={props.id}
-      name={props.id}
-      type="text"
-      inputMode="decimal"
-      autocomplete="off"
-      pattern="[0-9]*[.]?[0-9]{0,2}"
-      placeholder={props.placeholder}
-      class={INPUT_CLASS}
-      aria-describedby={props.error ? `${props.id}-error` : undefined}
-      onInput={(event) => {
-        const input = event.currentTarget
-        const normalizedValue = normalizeHundredthsInput(input.value, props.max)
-        input.value = normalizedValue ?? props.value
-        if (normalizedValue !== null) props.onChange(normalizedValue)
-      }}
-    />
-  </TextField>
-)
+const ObservationField: Component<ObservationFieldProps> = (props) => {
+  const input = createNormalizedInput({
+    value: () => props.value,
+    normalizeInput: (value) => normalizeHundredthsInput(value, props.max),
+    onChange: (value) => props.onChange(value),
+  })
+
+  return (
+    <TextField {...input.rootProps} validationState={props.error ? 'invalid' : 'valid'}>
+      <TextField.Label for={props.id} class="sr-only">
+        {props.label}
+      </TextField.Label>
+      <TextField.Input
+        id={props.id}
+        name={props.id}
+        type="text"
+        inputMode="decimal"
+        autocomplete="off"
+        pattern="[0-9]*[.]?[0-9]{0,2}"
+        placeholder={props.placeholder}
+        class={INPUT_CLASS}
+        aria-describedby={props.error ? `${props.id}-error` : undefined}
+        {...input.inputProps}
+      />
+    </TextField>
+  )
+}
 
 /** 1分類分の照合行に必要な値と更新処理。 */
 type ComparisonRowProps = {
@@ -281,10 +276,16 @@ const LockedSongDiscoveryPage: Component = () => {
   const username = (): string | undefined =>
     authSession.status === 'authenticated' ? authSession.user?.username : undefined
   const { songsResponse, ensureSongsLoaded } = useSongsData()
-  const [record] = createResource(username, fetchUserRecordWithCache)
-  const [genres] = createResource(fetchGenres)
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const record = createUserRecordQuery(() => username() ?? null)
+  const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
+  const genres = () => genresQuery.data
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versions = () => versionsQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const [selectedAxis, setSelectedAxis] = createSignal<LockedSongDiscoveryAxis>('genre')
   const [observations, setObservations] = createSignal<Record<string, LockedSongObservation>>({})
   const [sortDirections, setSortDirections] = createSignal<
@@ -307,40 +308,45 @@ const LockedSongDiscoveryPage: Component = () => {
   useDocumentTitle(tool.title)
   useAppMainScrollRestoration(
     () =>
-      !record.loading &&
+      !record.isLoading &&
       !songsResponse.loading &&
-      !genres.loading &&
-      !versions.loading &&
-      !nameFolders.loading
+      !genresQuery.isPending &&
+      !versionsQuery.isPending &&
+      !nameFoldersQuery.isPending
   )
 
   const loadError = createMemo(
-    () => record.error ?? songsResponse.error ?? genres.error ?? versions.error ?? nameFolders.error
+    () =>
+      record.error ??
+      songsResponse.error ??
+      genresQuery.error ??
+      versionsQuery.error ??
+      nameFoldersQuery.error
   )
   const loading = createMemo(
     () =>
-      record.loading ||
+      record.isLoading ||
       songsResponse.loading ||
-      genres.loading ||
-      versions.loading ||
-      nameFolders.loading
+      genresQuery.isPending ||
+      versionsQuery.isPending ||
+      nameFoldersQuery.isPending
   )
   const recordsComplete = createMemo(() =>
-    hasCompleteLockedSongDiscoveryRecords(songsResponse()?.songs ?? [], record()?.standard ?? [])
+    hasCompleteLockedSongDiscoveryRecords(songsResponse()?.songs ?? [], record.data?.standard ?? [])
   )
   /** 未プレイを含む全通常譜面のOP集計エントリ。 */
   const chartEntries = createMemo(() => {
     const songs = songsResponse()?.songs
-    const currentRecord = record()?.standard
+    const currentRecord = record.data?.standard
     const versionItems = versions()?.versions
     if (!songs || !currentRecord || !versionItems) return []
     return buildOverPowerChartEntries(songs, currentRecord, versionItems)
   })
   /** 筐体表示と照合する、曲ごとの現在のOP対象譜面エントリ。 */
-  const opTargetEntries = createMemo(() => selectOverPowerChartEntries(chartEntries(), 'OP_TARGET'))
+  const opTargetEntries = createMemo(() => selectOverPowerSongEntries(chartEntries()))
   const summary = createMemo(() => {
     const songs = songsResponse()?.songs
-    const currentRecord = record()?.standard
+    const currentRecord = record.data?.standard
     const versionItems = versions()?.versions
     const genreItems = genres()
     const nameFolderItems = nameFolders()
@@ -348,9 +354,13 @@ const LockedSongDiscoveryPage: Component = () => {
       return undefined
     }
     return {
-      ...buildOverPowerSummary(songs, currentRecord, versionItems, [], genreItems),
+      ...buildOverPowerSummaryFromSongEntries(
+        opTargetEntries(),
+        chartEntries(),
+        versionItems,
+        genreItems
+      ),
       nameFolders: buildNameFolderSummaries(opTargetEntries(), nameFolderItems),
-      levels: buildLevelSummaries(chartEntries()),
     }
   })
   /**
@@ -691,7 +701,9 @@ const LockedSongDiscoveryPage: Component = () => {
               username={currentUsername}
               candidates={dialogCandidates()}
               songs={songsResponse()?.songs ?? []}
-              records={record()?.standard ?? []}
+              records={record.data?.standard ?? []}
+              recordsLoading={record.isLoading}
+              recordsError={record.error}
               recordsComplete={recordsComplete()}
               versions={versions()?.versions ?? []}
               onClose={() => setCandidateDialogOpen(false)}

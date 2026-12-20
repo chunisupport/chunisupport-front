@@ -2,12 +2,13 @@ import { ADMIN_BATCH_PATH } from '../../constants/routes'
 import { buildUrlTabPath, resolveUrlTab } from '../../utils/urlTab'
 
 /** バッチ管理画面のタブ */
-export type AdminBatchTabValue = 'song' | 'chartStats'
+export type AdminBatchTabValue = 'song' | 'chartStats' | 'playerData'
 
 /** バッチ管理画面のタブに対応するURLパスセグメント。既定タブはセグメントなし */
 const ADMIN_BATCH_TAB_PATH_SEGMENTS: Record<AdminBatchTabValue, string> = {
   song: '',
   chartStats: 'chart-stats',
+  playerData: 'player-data',
 }
 
 /**

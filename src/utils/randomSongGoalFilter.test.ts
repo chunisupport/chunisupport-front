@@ -282,15 +282,20 @@ for (const attributes of [
   })
 }
 
-for (const lamp of ['GOLD', 'PLATINUM'] as const) {
-  test(`FULL CHAIN ${lamp}は同じ色の達成済み譜面だけを除外する`, () => {
-    // Given: 異なる色のFULL CHAINと未プレイ。
-    const candidates = ['gold', 'platinum', 'missing'].map((id) =>
+for (const [lamp, expected] of [
+  ['GOLD', ['missing']],
+  ['PLATINUM', ['gold', 'missing']],
+  ['RAINBOW', ['gold', 'platinum', 'missing']],
+] as const) {
+  test(`FULL CHAIN ${lamp}は指定ランプ以上の達成済み譜面を除外する`, () => {
+    // Given: 色の異なるFULL CHAINと未プレイ。
+    const candidates = ['gold', 'platinum', 'rainbow', 'missing'].map((id) =>
       createCandidate({ song: createSong({ id }) })
     )
     const records = createRandomSongRecordMap([
       createRecord({ id: 'gold', full_chain: 'FULL CHAIN GOLD' }),
       createRecord({ id: 'platinum', full_chain: 'FULL CHAIN PLATINUM' }),
+      createRecord({ id: 'rainbow', full_chain: 'FULL CHAIN RAINBOW' }),
     ])
     const goal = createGoal({
       achievement_type: 'fullchain_count',
@@ -301,7 +306,7 @@ for (const lamp of ['GOLD', 'PLATINUM'] as const) {
     // Then
     assert.deepEqual(
       result.map((candidate) => candidate.song.id),
-      [lamp === 'GOLD' ? 'platinum' : 'gold', 'missing']
+      expected
     )
   })
 }

@@ -266,8 +266,8 @@ test('maintenance_mode応答はセッションを維持して可用性StoreへRe
       fetchWithAuth('https://example.com/internal/songs', {
         redirectOnUnauthorized: false,
       }),
-      (error: Error & { status?: number; code?: string }) =>
-        error.status === 503 && error.code === 'maintenance_mode'
+      (error: Error & { status?: number; code?: string; retryAfterSeconds?: number }) =>
+        error.status === 503 && error.code === 'maintenance_mode' && error.retryAfterSeconds === 120
     )
 
     // Then: 認証情報を消さず、コメント取得前のメンテナンス状態へ切り替える

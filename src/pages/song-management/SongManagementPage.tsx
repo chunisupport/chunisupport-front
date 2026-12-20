@@ -1,7 +1,8 @@
-import { createResource, Show } from 'solid-js'
+import { createQuery } from '@tanstack/solid-query'
+import { Show } from 'solid-js'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
-import { fetchMasterData, fetchVersions } from '../../queries/masterData'
-import { fetchNameFolders } from '../../queries/nameFolders'
+import { masterDataQueryOptions, versionsQueryOptions } from '../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../queries/nameFolders'
 import StandardSongCreateSection from './components/StandardSongCreateSection'
 import StandardSongEditSection from './components/StandardSongEditSection'
 import WorldsendSongCreateSection from './components/WorldsendSongCreateSection'
@@ -28,30 +29,22 @@ type SongManagementPageProps = {
 const SongManagementPage = (props: SongManagementPageProps) => {
   useDocumentTitle(props.title)
 
-  const [masterData] = createResource(fetchMasterData)
-  const [versionsResponse] = createResource(fetchVersions)
-  const versions = () => versionsResponse()?.versions ?? []
-  const [nameFoldersResponse] = createResource(fetchNameFolders)
-  const nameFolders = () => nameFoldersResponse() ?? []
+  const masterDataQuery = createQuery(masterDataQueryOptions)
+  /** @returns 取得済みのマスターデータ。未取得の場合は undefined。 */
+  const masterData = () => masterDataQuery.data
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は空配列。 */
+  const versions = () => versionsQuery.data?.versions ?? []
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は空配列。 */
+  const nameFolders = () => nameFoldersQuery.data ?? []
   const standard = createStandardSongManagement(masterData, versions)
   const worldsend = createWorldsendSongManagement(masterData, versions)
 
   const genres = () => masterData()?.genres ?? []
 
   return (
-    <div class="song-management mx-auto w-full max-w-6xl p-4 space-y-6">
-      <style>{`
-        .song-management input[type='number'] {
-          appearance: textfield;
-          -moz-appearance: textfield;
-        }
-
-        .song-management input[type='number']::-webkit-outer-spin-button,
-        .song-management input[type='number']::-webkit-inner-spin-button {
-          -webkit-appearance: none;
-          margin: 0;
-        }
-      `}</style>
+    <div class="mx-auto w-full max-w-6xl p-4 space-y-6">
       <div>
         <h1 class="text-2xl font-semibold">{props.title}</h1>
         <p class="mt-2 text-sm text-text-muted">{SONG_MANAGEMENT_SECTION_COPY.description}</p>
@@ -59,7 +52,7 @@ const SongManagementPage = (props: SongManagementPageProps) => {
 
       <StandardSongEditSection
         management={standard}
-        masterDataLoading={masterData.loading || versionsResponse.loading}
+        masterDataLoading={masterDataQuery.isPending || versionsQuery.isPending}
         genres={genres()}
         versions={versions()}
         nameFolders={nameFolders()}
@@ -71,7 +64,7 @@ const SongManagementPage = (props: SongManagementPageProps) => {
         management={worldsend}
         standardSongs={standard.songs()}
         standardSongsLoading={standard.songsLoading()}
-        masterDataLoading={masterData.loading || versionsResponse.loading}
+        masterDataLoading={masterDataQuery.isPending || versionsQuery.isPending}
         genres={genres()}
         versions={versions()}
         nameFolders={nameFolders()}

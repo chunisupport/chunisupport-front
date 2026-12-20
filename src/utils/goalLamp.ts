@@ -2,7 +2,7 @@ import type { PlayerRecordDTO } from '../types/api'
 
 export type HardLampGoalValue = 'HRD' | 'BRV' | 'ABS' | 'CTS'
 export type ComboLampGoalValue = 'FC' | 'AJ'
-export type FullChainGoalValue = 'GOLD' | 'PLATINUM'
+export type FullChainGoalValue = 'GOLD' | 'PLATINUM' | 'RAINBOW'
 
 /** ハードランプ目標で選択できる値 */
 export const HARD_LAMP_VALUES = ['HRD', 'BRV', 'ABS', 'CTS'] as const
@@ -11,7 +11,7 @@ export const HARD_LAMP_VALUES = ['HRD', 'BRV', 'ABS', 'CTS'] as const
 export const COMBO_LAMP_VALUES = ['FC', 'AJ'] as const
 
 /** FULL CHAIN目標で選択できる値 */
-export const FULL_CHAIN_VALUES = ['GOLD', 'PLATINUM'] as const
+export const FULL_CHAIN_VALUES = ['GOLD', 'PLATINUM', 'RAINBOW'] as const
 
 /** ハードランプ目標の選択肢 */
 export const HARD_LAMP_OPTIONS = [
@@ -29,8 +29,9 @@ export const COMBO_LAMP_OPTIONS = [
 
 /** FULL CHAIN目標の選択肢 */
 export const FULL_CHAIN_OPTIONS = [
-  { value: 'GOLD', label: 'FULL CHAIN GOLD' },
-  { value: 'PLATINUM', label: 'FULL CHAIN PLATINUM' },
+  { value: 'GOLD', label: 'FULL CHAIN GOLD以上' },
+  { value: 'PLATINUM', label: 'FULL CHAIN PLATINUM以上' },
+  { value: 'RAINBOW', label: 'FULL CHAIN RAINBOW' },
 ] as const satisfies readonly { value: FullChainGoalValue; label: string }[]
 
 /** プレイヤーレコード上のハードランプ達成順 */
@@ -48,6 +49,13 @@ export const COMBO_LAMP_ORDER: Partial<Record<NonNullable<PlayerRecordDTO['combo
     'FULL COMBO': 1,
     'ALL JUSTICE': 2,
   }
+
+/** プレイヤーレコード上のFULL CHAIN達成順 */
+export const FULL_CHAIN_ORDER: Record<NonNullable<PlayerRecordDTO['full_chain']>, number> = {
+  'FULL CHAIN GOLD': 1,
+  'FULL CHAIN PLATINUM': 2,
+  'FULL CHAIN RAINBOW': 3,
+}
 
 /** ハードランプ目標を未達成レコード用フィルターへ変換するための対応表 */
 export const HARD_LAMP_UNACHIEVED_FILTERS: Record<
@@ -74,8 +82,9 @@ export const FULL_CHAIN_UNACHIEVED_FILTERS: Record<
   FullChainGoalValue,
   PlayerRecordDTO['full_chain'][]
 > = {
-  GOLD: ['FULL CHAIN PLATINUM', null],
+  GOLD: [null],
   PLATINUM: ['FULL CHAIN GOLD', null],
+  RAINBOW: ['FULL CHAIN PLATINUM', 'FULL CHAIN GOLD', null],
 }
 
 /**
@@ -130,5 +139,4 @@ export const isFullChainGoalValue = (value: string): value is FullChainGoalValue
  */
 export const resolveFullChainRecordName = (
   value: FullChainGoalValue
-): NonNullable<PlayerRecordDTO['full_chain']> =>
-  value === 'GOLD' ? 'FULL CHAIN GOLD' : 'FULL CHAIN PLATINUM'
+): NonNullable<PlayerRecordDTO['full_chain']> => `FULL CHAIN ${value}`

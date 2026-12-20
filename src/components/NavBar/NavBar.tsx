@@ -6,14 +6,15 @@ import { A, useLocation, useNavigate } from '@solidjs/router'
 import { useQueryClient } from '@tanstack/solid-query'
 import BadgeQuestionMark from 'lucide-solid/icons/badge-question-mark'
 import ClipboardList from 'lucide-solid/icons/clipboard-list'
+import Music from 'lucide-solid/icons/eighth-notes'
 import Ellipsis from 'lucide-solid/icons/ellipsis'
 import ExternalLink from 'lucide-solid/icons/external-link'
 import FlagTriangleRight from 'lucide-solid/icons/flag-triangle-right'
-import History from 'lucide-solid/icons/history'
 import House from 'lucide-solid/icons/house'
 import LogOut from 'lucide-solid/icons/log-out'
-import Music from 'lucide-solid/icons/music'
+import Megaphone from 'lucide-solid/icons/megaphone'
 import Palette from 'lucide-solid/icons/palette'
+import History from 'lucide-solid/icons/rotate-ccw-clock'
 import Settings from 'lucide-solid/icons/settings'
 import Shield from 'lucide-solid/icons/shield'
 import UsersRound from 'lucide-solid/icons/users-round'
@@ -29,12 +30,18 @@ type NavBarProps = {
 import { signOut } from 'firebase/auth'
 import { fetchMe } from '../../api/users'
 import { DOCUMENTATION_BASE_URL } from '../../config'
+import { APP_ANNOUNCEMENTS_TITLE } from '../../constants/appAnnouncements'
 import { CONTACT_FORM } from '../../constants/contactForm'
 import { DISCORD_COMMUNITY } from '../../constants/discordCommunity'
 import { EXTERNAL_LINK_NEW_TAB_DESCRIPTION } from '../../constants/externalLink'
 import { EDITOR_MENU_TITLE, FRIENDS_PAGE_TITLE } from '../../constants/pageTitles'
 import { LATEST_SCORE_UPDATE_TITLE } from '../../constants/playerLatestUpdate'
-import { EDITOR_PATH, FRIENDS_PATH, LATEST_SCORE_UPDATE_PATH } from '../../constants/routes'
+import {
+  APP_ANNOUNCEMENTS_PATH,
+  EDITOR_PATH,
+  FRIENDS_PATH,
+  LATEST_SCORE_UPDATE_PATH,
+} from '../../constants/routes'
 import { auth } from '../../lib/firebase'
 import { authSession, clearAuthenticatedUser } from '../../stores/authSession'
 import {
@@ -195,6 +202,11 @@ const NavBar = (props: NavBarProps) => {
               icon: () => <UsersRound class="h-4 w-4" aria-hidden="true" />,
               path: FRIENDS_PATH,
               hasNotificationDot: friendRequestNotification.hasPendingReceivedRequest,
+            },
+            {
+              label: APP_ANNOUNCEMENTS_TITLE,
+              icon: () => <Megaphone class="h-4 w-4" aria-hidden="true" />,
+              path: APP_ANNOUNCEMENTS_PATH,
             },
             {
               label: LATEST_SCORE_UPDATE_TITLE,
@@ -449,7 +461,7 @@ const NavBar = (props: NavBarProps) => {
                   href={item.path}
                   class="flex flex-col items-center gap-1 rounded-md px-0 py-3 text-xs font-semibold text-nav-text hover:bg-surface-hover"
                   classList={{
-                    '!bg-action-primary !text-text-inverse hover:!bg-action-primary-hover hover:!text-text-inverse':
+                    'bg-action-primary! text-text-inverse! hover:bg-action-primary-hover! hover:text-text-inverse!':
                       isActive(item),
                   }}
                 >
@@ -519,7 +531,7 @@ const NavBar = (props: NavBarProps) => {
                     NAV_BAR_ITEM_SPACING_CLASS[navBarLabelMode()]
                   }`}
                   classList={{
-                    '!bg-action-primary !text-text-inverse hover:!bg-action-primary-hover hover:!text-text-inverse':
+                    'bg-action-primary! text-text-inverse! hover:bg-action-primary-hover! hover:text-text-inverse!':
                       isActive(item),
                   }}
                 >

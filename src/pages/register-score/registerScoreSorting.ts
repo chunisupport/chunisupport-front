@@ -1,4 +1,5 @@
 import type { PlayerDataSongRecordChange } from '../../types/api'
+import { compareNullableNumber } from '../../utils/sortConditions'
 import type { SortDirection } from '../../utils/sortingQuery'
 import {
   REGISTER_SCORE_PRIMARY_SORT_LABELS,
@@ -55,29 +56,6 @@ type SortableRegisterScoreChange = {
   change: PlayerDataSongRecordChange
   index: number
   values: RegisterScoreSongSortValues
-}
-
-/**
- * 数値の未設定値を方向に関係なく末尾へ置いて比較する。
- *
- * @param left - 左側の比較値。
- * @param right - 右側の比較値。
- * @param direction - 昇順または降順を表す係数。
- * @returns ソート順に応じた比較結果。
- */
-const compareNullableNumber = (
-  left: number | null,
-  right: number | null,
-  direction: 1 | -1
-): number => {
-  const leftMissing = left === null
-  const rightMissing = right === null
-
-  if (leftMissing && rightMissing) return 0
-  if (leftMissing) return 1
-  if (rightMissing) return -1
-
-  return (left - right) * direction
 }
 
 /**

@@ -25,6 +25,8 @@ type AppConfirmDialogProps = {
   confirmDisabled?: boolean
   /** 確定ボタンが押されたときの処理 */
   onConfirm: () => void
+  /** ダイアログ本体へ追加するクラス */
+  class?: string
 }
 
 /**
@@ -80,7 +82,7 @@ export const AppConfirmDialog = (props: AppConfirmDialogProps): JSX.Element => {
         <AlertDialog.Content
           onOpenAutoFocus={rememberReturnFocusTarget}
           onCloseAutoFocus={restoreFocus}
-          class="fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg bg-surface p-5 shadow-lg sm:p-6"
+          class={`fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-[90vw] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg bg-surface p-5 shadow-lg sm:p-6 ${props.class ?? ''}`}
         >
           <AlertDialog.Title class="shrink-0 text-lg font-bold text-text">
             {props.title}

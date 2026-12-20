@@ -5,34 +5,13 @@ import type {
   ApiTokenIssueResponse,
   ApiTokenListResponse,
   ApiTokenRenameRequest,
-  DataTransferExportFile,
-  DataTransferImportResponse,
-  DataTransferValidationResponse,
+  ChunirecDateCorrectionApplyResponse,
+  ChunirecDateCorrectionPreviewResponse,
 } from '../types/api'
 import { fetchWithAuth } from './fetchWithAuth'
 import { reauthenticateAndGetToken } from './reauthenticate'
 
-const DATA_TRANSFER_API_PATH = `${API_BASE_URL}/internal/me/data-transfer`
-const DATA_TRANSFER_FILENAME_PREFIX = 'chunisupport-transfer'
-
-/**
- * Content-Dispositionから安全なJSONファイル名を取得する。
- *
- * @param contentDisposition - APIが返したContent-Dispositionヘッダー。
- * @returns 利用可能なJSONファイル名。取得できない場合は現在日時を含む既定名。
- */
-const resolveDataTransferFilename = (contentDisposition: string | null): string => {
-  const matchedFilename = contentDisposition?.match(/filename="?([^";]+)"?/i)?.[1]
-  if (matchedFilename && /^[a-zA-Z0-9._-]+\.json$/.test(matchedFilename)) {
-    return matchedFilename
-  }
-
-  const timestamp = new Date()
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d{3}Z$/, 'Z')
-  return `${DATA_TRANSFER_FILENAME_PREFIX}-${timestamp}.json`
-}
+const CHUNIREC_DATE_CORRECTION_API_PATH = `${API_BASE_URL}/internal/me/chunirec-date-correction`
 
 export const fetchPrivacy = async (): Promise<{ is_private: boolean }> => {
   const response = await fetchWithAuth(`${API_BASE_URL}/internal/me`, {
@@ -117,62 +96,38 @@ export const deleteApiToken = async (id: string): Promise<void> => {
 }
 
 /**
- * 認証ユーザーの移行対象データを署名付きJSONとしてエクスポートする。
+ * chunirec APIから取得した日時補正の対象を確認する。
  *
- * @returns ダウンロードするJSON Blobとファイル名。
+ * @param token - 利用者本人のchunirec APIアクセストークン。保存せずリクエストにだけ使用する。
+ * @returns 初回同期日時と変更前後の一覧。
  */
-export const exportUserDataTransfer = async (): Promise<DataTransferExportFile> => {
-  const response = await fetchWithAuth(`${DATA_TRANSFER_API_PATH}/export`, {
+export const previewChunirecDateCorrection = async (
+  token: string
+): Promise<ChunirecDateCorrectionPreviewResponse> => {
+  const response = await fetchWithAuth(`${CHUNIREC_DATE_CORRECTION_API_PATH}/preview`, {
     method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token }),
   })
 
-  return {
-    blob: await response.blob(),
-    filename: resolveDataTransferFilename(response.headers.get('Content-Disposition')),
-  }
+  return response.json()
 }
 
 /**
- * 選択された移行ファイルを検証する。
+ * 確認済みのchunirec日時補正を確定する。
  *
- * @param file - エクスポートAPIで作成された署名付きJSONファイル。
- * @returns 移行可否、対象プレイヤー、件数、阻害理由を含む検証結果。
+ * @param token - プレビュー時と同じchunirec APIアクセストークン。
+ * @param previewId - プレビューAPIが発行した一時識別子。
+ * @returns 更新件数。
  */
-export const validateUserDataTransfer = async (
-  file: Blob
-): Promise<DataTransferValidationResponse> => {
-  const response = await fetchWithAuth(`${DATA_TRANSFER_API_PATH}/validate`, {
+export const applyChunirecDateCorrection = async (
+  token: string,
+  previewId: string
+): Promise<ChunirecDateCorrectionApplyResponse> => {
+  const response = await fetchWithAuth(`${CHUNIREC_DATE_CORRECTION_API_PATH}/apply`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: file,
-  })
-
-  const validation = (await response.json()) as Omit<
-    DataTransferValidationResponse,
-    'blockers' | 'unresolved_references'
-  > & {
-    blockers: DataTransferValidationResponse['blockers'] | null
-    unresolved_references: DataTransferValidationResponse['unresolved_references'] | null
-  }
-
-  return {
-    ...validation,
-    blockers: validation.blockers ?? [],
-    unresolved_references: validation.unresolved_references ?? [],
-  }
-}
-
-/**
- * 検証済みの移行ファイルを現在のアカウントへインポートする。
- *
- * @param file - 検証時と同じ署名付きJSONファイル。
- * @returns 新しいプレイヤーIDと保存件数を含む移行結果。
- */
-export const importUserDataTransfer = async (file: Blob): Promise<DataTransferImportResponse> => {
-  const response = await fetchWithAuth(`${DATA_TRANSFER_API_PATH}/import`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: file,
+    body: JSON.stringify({ token, preview_id: previewId }),
   })
 
   return response.json()

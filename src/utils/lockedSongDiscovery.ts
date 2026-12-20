@@ -1,5 +1,8 @@
 import type { PlayerRecordDTO, SongDTO } from '../types/api'
-import { selectOverPowerChartEntries } from '../usecases/overpower/aggregation'
+import {
+  selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
+} from '../usecases/overpower/aggregation'
 import { OVER_POWER_THEORETICAL_TARGET } from '../usecases/overpower/constants'
 import type { OverPowerChartEntry, OverPowerSummaryRow } from '../usecases/overpower/types'
 import type { ChartLevelLabel } from './chartLevel'
@@ -86,27 +89,6 @@ export const parseDisplayedHundredths = (
   }
 
   return { ok: true, scaledValue }
-}
-
-/**
- * 内部OPと理論OPが、入力された筐体表示区間を同時に満たすか判定する。
- *
- * @param actualMilli - 内部OP値。
- * @param theoreticalMilli - 理論OP値。
- * @param observedOverPowerMilli - 筐体表示OPの区間下端。
- * @param observedPercentBasisPoints - 筐体表示OP%を100倍した区間下端。
- * @returns OPとOP%の両方が筐体表示と一致する場合はtrue。
- */
-export const matchesLockedSongObservation = (
-  actualMilli: number,
-  theoreticalMilli: number,
-  observedOverPowerMilli: number,
-  observedPercentBasisPoints: number
-): boolean => {
-  return (
-    matchesObservedOverPower(actualMilli, observedOverPowerMilli) &&
-    matchesObservedPercent(actualMilli, theoreticalMilli, observedPercentBasisPoints)
-  )
 }
 
 /**
@@ -275,10 +257,9 @@ export const buildLockedSongDiscoveryCandidates = (
   const songIds = new Set(cells.flatMap((cell) => cell.songs.map((song) => song.id)))
   const candidateEntries = entries.filter((entry) => songIds.has(entry.song.id))
   const normalTargets = new Map(
-    selectOverPowerChartEntries(
-      candidateEntries.filter((entry) => entry.difficulty !== 'ULTIMA'),
-      'OP_TARGET'
-    ).map((entry) => [entry.song.id, entry])
+    selectOverPowerSongEntries(
+      candidateEntries.filter((entry) => entry.difficulty !== 'ULTIMA')
+    ).map(({ currentChart }) => [currentChart.song.id, currentChart])
   )
   const ultimaEntries = new Map(
     candidateEntries

@@ -6,20 +6,19 @@ import {
 } from '../../../../api/recordFilters'
 import type { RecordFilterDTO, RecordFilterRequest } from '../../../../types/api'
 import type { FilterState } from '../../../../types/recordFilter'
+import { migrateLegacyChainLampFilters } from '../../../../utils/chainLampFilter'
 import { migrateLegacyComboLampFilters } from '../../../../utils/comboLampFilter'
 import { normalizeFilterState } from '../../../../utils/recordFilterDefaults'
 import type { SavedRecordFilterItem } from '../../components/SavedRecordFiltersDialog'
 import { isValidSavedStandardFilter } from '../../components/savedRecordFilters'
 
-export const SAVED_FILTER_SCHEMA_VERSION = 11
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION = 3
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_4 = 4
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_5 = 5
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_6 = 6
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 = 7
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 = 8
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 = 9
-const LEGACY_SAVED_FILTER_SCHEMA_VERSION_10 = 10
+export const SAVED_FILTER_SCHEMA_VERSION = 12
+/** 読み込める最も古い保存形式 */
+const OLDEST_SAVED_FILTER_SCHEMA_VERSION = 3
+/** コンボランプに ALL JUSTICE CRITICAL の選択肢を追加した保存形式。これより前は AJ 選択に AJC を補完する */
+const COMBO_LAMP_AJC_SAVED_FILTER_SCHEMA_VERSION = 6
+/** CHUNITHM Mate PLUS で FULL CHAIN RAINBOW の選択肢を追加する前の保存形式 */
+const LEGACY_SAVED_FILTER_SCHEMA_VERSION_11 = 11
 const STANDARD_RECORD_FILTER_TYPE = 'standard'
 const INVALID_SCHEMA_MESSAGE = '古い形式のため無効です。'
 const INVALID_FILTER_MESSAGE = '保存値が壊れているため無効です。'
@@ -44,15 +43,9 @@ function isObjectRecord(value: unknown): value is Partial<FilterState> {
  */
 export function toSavedFilter(dto: RecordFilterDTO<unknown>): SavedFilter {
   const validSchema =
-    dto.schema_version === SAVED_FILTER_SCHEMA_VERSION ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_4 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_5 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_6 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 ||
-    dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_10
+    Number.isInteger(dto.schema_version) &&
+    dto.schema_version >= OLDEST_SAVED_FILTER_SCHEMA_VERSION &&
+    dto.schema_version <= SAVED_FILTER_SCHEMA_VERSION
   const filter =
     validSchema && isObjectRecord(dto.filter) && isValidSavedStandardFilter(dto.filter)
       ? dto.filter
@@ -66,14 +59,14 @@ export function toSavedFilter(dto: RecordFilterDTO<unknown>): SavedFilter {
       ? normalizeFilterState({
           ...filter,
           combo_lamp:
-            dto.schema_version === SAVED_FILTER_SCHEMA_VERSION ||
-            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_6 ||
-            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_7 ||
-            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_8 ||
-            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_9 ||
-            dto.schema_version === LEGACY_SAVED_FILTER_SCHEMA_VERSION_10
+            dto.schema_version >= COMBO_LAMP_AJC_SAVED_FILTER_SCHEMA_VERSION
               ? filter.combo_lamp
               : migrateLegacyComboLampFilters(filter.combo_lamp),
+          // CHUNITHM Mate PLUS の RAINBOW 追加前スキーマに限った一度きりのパッチ
+          chain_lamp:
+            dto.schema_version <= LEGACY_SAVED_FILTER_SCHEMA_VERSION_11
+              ? migrateLegacyChainLampFilters(filter.chain_lamp)
+              : filter.chain_lamp,
         })
       : null,
     isValid: Boolean(filter),

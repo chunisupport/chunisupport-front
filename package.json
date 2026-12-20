@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "packageManager": "pnpm@11.9.0",
+  "packageManager": "pnpm@11.29.0",
   "scripts": {
     "build": "rsbuild build && node --import ./scripts/register-ts-extension-loader.mjs scripts/self-host-google-fonts.mjs && node --import ./scripts/register-ts-extension-loader.mjs scripts/generate-static-page-html.mjs && node --import ./scripts/register-ts-extension-loader.mjs scripts/generate-security-headers.mjs && node --import ./scripts/register-ts-extension-loader.mjs scripts/generate-early-hints.mjs",
     "dev": "rsbuild dev --open",
@@ -22,29 +22,29 @@
     "test:unit": "node --import ./scripts/register-ts-extension-loader.mjs --disable-warning=ExperimentalWarning --test \"src/**/*.test.ts\""
   },
   "dependencies": {
-    "@kobalte/core": "^0.13.11",
-    "@solidjs/router": "^0.16.1",
-    "@tanstack/solid-query": "^5.102.8",
-    "@tanstack/solid-virtual": "^3.13.30",
+    "@kobalte/core": "^0.13.15",
+    "@solidjs/router": "^0.16.3",
+    "@tanstack/solid-query": "^5.108.5",
+    "@tanstack/solid-virtual": "^3.13.59",
     "@thisbeyond/solid-dnd": "^0.7.5",
-    "@zumer/snapdom": "^3.3.4",
-    "chart.js": "^4.5.1",
-    "dexie": "^4.4.4",
-    "firebase": "^12.15.0",
-    "lucide-solid": "^1.21.0",
-    "solid-js": "^1.9.15",
-    "tailwindcss": "^4.3.1"
+    "@zumer/snapdom": "^3.9.0",
+    "chart.js": "^4.6.2",
+    "dexie": "^4.4.7",
+    "firebase": "^12.19.0",
+    "lucide-solid": "^1.88.0",
+    "solid-js": "^1.9.20",
+    "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.5.1",
-    "@rsbuild/core": "^2.1.1",
+    "@biomejs/biome": "^2.6.10",
+    "@rsbuild/core": "^2.3.8",
     "@rsbuild/plugin-assets-retry": "^2.0.2",
-    "@rsbuild/plugin-babel": "^2.0.0",
+    "@rsbuild/plugin-babel": "^2.1.0",
     "@rsbuild/plugin-solid": "^1.2.2",
-    "@tailwindcss/postcss": "^4.3.1",
-    "@types/node": "^26.0.1",
-    "fake-indexeddb": "^6.2.5",
-    "generate-license-file": "^4.2.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^26.6.11",
+    "fake-indexeddb": "^6.2.9",
+    "generate-license-file": "^4.2.5",
     "typescript": "^7.0.2"
   }
 }

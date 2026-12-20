@@ -33,7 +33,7 @@ export const GoalTitleSection: Component<GoalTitleSectionProps> = (props) => (
       label=""
       ariaLabel="タイトル"
       value={props.title}
-      maxLength={GOAL_TITLE_MAX_LENGTH}
+      maxCodePoints={GOAL_TITLE_MAX_LENGTH}
       onChange={props.onTitleChange}
     />
   </section>

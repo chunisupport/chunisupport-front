@@ -12,9 +12,10 @@ const execFileAsync = promisify(execFile)
  * 初期表示状態はALLとMASTERだけが有効である。
  *
  * @param script - Primitiveを操作する検証コード。
+ * @param extraOptions - Primitiveへ追加で渡すオプションのプロパティ記述。
  * @returns 検証終了時に解決するPromise。
  */
-const runAggregateSectionTest = async (script: string): Promise<void> => {
+const runAggregateSectionTest = async (script: string, extraOptions = ''): Promise<void> => {
   const { stderr } = await execFileAsync(process.execPath, [
     '--conditions=browser',
     '--import',
@@ -42,6 +43,7 @@ const view = createRoot((dispose) => ({
       ULTIMA: false,
       WE: false,
     },
+    ${extraOptions}
   }),
 }))
 const { state } = view
@@ -110,4 +112,18 @@ assert.equal(state.enabled(), true)
 assert.deepEqual(state.visibleRows(), [])
 assert.equal(state.displayed(), false)
 `)
+})
+
+test('セクションを無効にした初期状態を指定すると、行があっても表示しない', async () => {
+  await runAggregateSectionTest(
+    `
+// Given: セクションを無効にした初期状態。
+// When: 表示状態を取得する。
+// Then: 行の表示設定は保ったまま、セクションは表示しない。
+assert.equal(state.enabled(), false)
+assert.deepEqual(keys(state.visibleRows()), ['ALL', 'MASTER'])
+assert.equal(state.displayed(), false)
+`,
+    'initialEnabled: false,'
+  )
 })

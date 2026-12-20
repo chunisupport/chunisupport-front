@@ -13,7 +13,7 @@ export const SCORE_RANK_PLUS_CHART_STRIPE_PATTERN = {
   legendBackgroundVariable: '--cs-gradient-score-rank-plus-bg',
 } as const satisfies StatsChartStripePatternDefinition
 
-/** AJC表現と同じ淡い虹色グラデーションをChart.jsへ渡すCSS変数列 */
+/** AJC・CATASTROPHY表現で共通の淡い虹色グラデーションをChart.jsへ渡すCSS変数列 */
 export const ALL_JUSTICE_CRITICAL_CHART_GRADIENT_COLOR_VARIABLES = [
   '--cs-color-lamp-all-justice-critical-rainbow-1',
   '--cs-color-lamp-all-justice-critical-rainbow-2',
@@ -82,6 +82,7 @@ export const CLEAR_CHART_DATASET_DEFINITIONS = [
     label: 'CATASTROPHY',
     valueKey: 'catastrophy',
     colorVariable: '--cs-color-lamp-catastrophy-bg',
-    gloss: true,
+    legendBackgroundVariable: '--cs-gradient-lamp-all-justice-critical-bg',
+    gradientColorVariables: ALL_JUSTICE_CRITICAL_CHART_GRADIENT_COLOR_VARIABLES,
   },
 ] as const satisfies readonly StatsChartDatasetDefinition<keyof SongStatsClearDTO>[]

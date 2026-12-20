@@ -1,6 +1,6 @@
 # カラーテーマとデザイントークン
 
-このドキュメントは、画面で使用する色を「背景テーマ」「アクセントカラー」「意味固定色」に分類する基準を定めます。基準実装は `src/styles/tailwind.css`、設定の適用処理は `src/utils/themePreference.ts` です。
+このドキュメントは、画面で使用する色を「背景テーマ」「アクセントカラー」「意味固定色」に分類する基準を定めます。主な実装は `src/styles/tailwind.css`、設定の適用処理は `src/utils/themePreference.ts` です。
 
 ## 目的
 
@@ -69,7 +69,7 @@
 
 ### レコードのランプバッジ
 
-FC・AJ・BRV・ABS・CTS・FCH（GOLD / PLATINUM）のテキストバッジは、意味固定色の背景に `--cs-gradient-record-lamp-badge-gloss` を重ねて光沢を表現します。共通の `record-lamp-badge-gloss` クラスを表とカードのバッジに適用します。プロフィールのレーティングタブで使う小型カードバッジも、FC・AJに同じ光沢を適用します。フレンドVSのカード表示にあるランプのドットにも、同じ対象の光沢を適用します。AJCは専用の虹色グラデーションを使用し、CLR・HRD、未達成のドット、統計グラフには光沢を適用しません。
+FC・AJ・BRV・ABS・CTS・FCH（GOLD / PLATINUM / RAINBOW）のテキストバッジは、意味固定色の背景に `--cs-gradient-record-lamp-badge-gloss` を重ねて光沢を表現します。共通の `record-lamp-badge-gloss` クラスを表とカードのバッジに適用します。プロフィールのレーティングタブで使う小型カードバッジも、FC・AJに同じ光沢を適用します。フレンドVSのカード表示にあるランプのドットにも、同じ対象の光沢を適用します。AJC・CTS・FCH（RAINBOW）は専用の虹色グラデーションを使用し、CLR・HRD、未達成のドット、統計グラフには光沢を適用しません。
 
 ## 判断手順
 
@@ -81,6 +81,13 @@ FC・AJ・BRV・ABS・CTS・FCH（GOLD / PLATINUM）のテキストバッジは�
 4. どれにも該当しない装飾色は、既存トークンで表現できない理由を確認してから用途固有トークンとして追加する。
 
 コンポーネント内へ色値を直接記述せず、意味が分かるセマンティックトークンを使用します。
+
+## 背景テーマの追加手順
+
+1. [tailwind.css](../src/styles/tailwind.css) に新しい `[data-theme]` のセレクターを追加し、背景・文字・枠線のセマンティックトークンと `color-scheme` を定義します。既存テーマと配色を共有する場合は、共通セレクターに加えて差分だけを定義します。共通トークンのセレクターに加え、明るい背景向けのアクセント補正や暗い背景向けの個別ルールに含める必要があるかも確認します。
+2. [themePreference.ts](../src/utils/themePreference.ts) の `ThemePreference` に値を追加し、`readThemePreference` と `resolveAppliedTheme` の両方で受け付けます。
+3. [AppearanceSettings.constants.ts](../src/components/common/AppearanceSettings.constants.ts) の `THEME_OPTIONS` に表示名と値を追加します。
+4. [themePreference.test.ts](../src/utils/themePreference.test.ts) で、保存済みの値を読み取って適用できることを確認します。画面では、文字・枠線・操作状態のコントラストと、アクセントカラーを変えたときの読みやすさを確認します。
 
 ## アクセントカラー追加時の要件
 

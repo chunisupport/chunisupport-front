@@ -9,6 +9,7 @@ import type {
   WorldsendSongDTO,
 } from '../../types/api'
 import {
+  indexSongsByOfficialIdx,
   resolveRegisterScoreChartLevel,
   resolveRegisterScoreCourseTitle,
   resolveRegisterScoreSongMetrics,
@@ -78,10 +79,23 @@ const courseChange: PlayerDataCourseRecordChange = {
   after: { score: 1_000_000, is_clear: true, combo_lamp: null },
 }
 
+test('公式IDのない楽曲を除き、同じ公式IDは先頭の楽曲で引けるようにする', () => {
+  // Given: 公式IDのない楽曲と、公式IDが重複する楽曲。
+  const first = createStandardSong()
+  const duplicate = { ...createStandardSong(), title: '重複楽曲' }
+  const { official_idx: _officialIdx, ...withoutIdx } = createStandardSong()
+
+  // When: 公式IDで引けるようにする。
+  const result = indexSongsByOfficialIdx<SongDTO>([withoutIdx, first, duplicate])
+
+  // Then: 公式IDのある先頭の楽曲だけが入る。
+  assert.deepEqual([...result.entries()], [['standard-idx', first]])
+})
+
 test("通常譜面とWORLD'S END譜面のタイトルを解決する", () => {
   // Given: 各種別に対応する楽曲マスタ。
-  const standardSongs = [createStandardSong()]
-  const worldsendSongs = [createWorldsendSong()]
+  const standardSongs = indexSongsByOfficialIdx([createStandardSong()])
+  const worldsendSongs = indexSongsByOfficialIdx([createWorldsendSong()])
 
   // When: 更新差分のタイトルを解決する。
   const standardTitle = resolveRegisterScoreSongTitle(standardChange, standardSongs, worldsendSongs)
@@ -101,8 +115,8 @@ test('コースと未登録楽曲はプレースホルダーのタイトルを�
   const unknownStandardChange = { ...standardChange, idx: 'unknown' }
 
   // When: タイトルを解決する。
-  const courseTitle = resolveRegisterScoreSongTitle(courseChange, [], [])
-  const unknownTitle = resolveRegisterScoreSongTitle(unknownStandardChange, [], [])
+  const courseTitle = resolveRegisterScoreSongTitle(courseChange, new Map(), new Map())
+  const unknownTitle = resolveRegisterScoreSongTitle(unknownStandardChange, new Map(), new Map())
 
   // Then: どちらもプレースホルダーを返す。
   assert.equal(courseTitle, '-')
@@ -111,8 +125,8 @@ test('コースと未登録楽曲はプレースホルダーのタイトルを�
 
 test('レコード種別に応じて譜面レベルを解決する', () => {
   // Given: 通常譜面とWORLD\'S END譜面のマスタ。
-  const standardSongs = [createStandardSong()]
-  const worldsendSongs = [createWorldsendSong()]
+  const standardSongs = indexSongsByOfficialIdx([createStandardSong()])
+  const worldsendSongs = indexSongsByOfficialIdx([createWorldsendSong()])
 
   // When: 各種別の譜面レベルを解決する。
   const standardLevel = resolveRegisterScoreChartLevel(
@@ -135,7 +149,7 @@ test('レコード種別に応じて譜面レベルを解決する', () => {
 
 test('通常譜面の表示レベルと単曲レーティングをソート用の数値へ変換する', () => {
   // Given: 譜面定数と登録後スコアを持つ通常譜面差分。
-  const standardSongs = [createStandardSong()]
+  const standardSongs = indexSongsByOfficialIdx([createStandardSong()])
 
   // When: ソート用の値を解決する。
   const result = resolveRegisterScoreSongSortValues(standardChange, standardSongs)
@@ -149,10 +163,10 @@ test('通常譜面の表示レベルと単曲レーティングをソート用�
 
 test('WORLD’S ENDと未解決譜面はレベル・単曲レーティングのソート対象外にする', () => {
   // Given: WORLD’S END差分と空の通常譜面マスタ。
-  const worldsendValues = resolveRegisterScoreSongSortValues(worldsendChange, [])
+  const worldsendValues = resolveRegisterScoreSongSortValues(worldsendChange, new Map())
   const unknownValues = resolveRegisterScoreSongSortValues(
     { ...standardChange, idx: 'unknown' },
-    []
+    new Map()
   )
 
   // Then: どちらもソート値をnullとして返す。
@@ -182,7 +196,10 @@ test('前後のスコアとランプから単曲レーティング・OP値・OP%
     after: { ...standardChange.after, combo_lamp: 'ALL JUSTICE' },
   }
   // When: 閲覧時の定数15.4で前後の値を解決する。
-  const result = resolveRegisterScoreSongMetrics(change, [createStandardSong()])
+  const result = resolveRegisterScoreSongMetrics(
+    change,
+    indexSongsByOfficialIdx([createStandardSong()])
+  )
   // Then: レーティングは同じでもOP値とOP%はランプ更新を反映する。
   assert.deepEqual(result, {
     before: { singleRating: 16.4, overPower: 82.5, overPowerPercent: 89.67391 },
@@ -192,9 +209,12 @@ test('前後のスコアとランプから単曲レーティング・OP値・OP%
 
 test('新規記録の更新前はnullとし、取得したマスタで更新後を解決できる', () => {
   // Given: 新規記録とまだ取得できていないマスタ。
-  assert.equal(resolveRegisterScoreSongMetrics(standardChange, []), null)
+  assert.equal(resolveRegisterScoreSongMetrics(standardChange, new Map()), null)
   // When: マスタ取得後に同じ記録を解決する。
-  const result = resolveRegisterScoreSongMetrics(standardChange, [createStandardSong()])
+  const result = resolveRegisterScoreSongMetrics(
+    standardChange,
+    indexSongsByOfficialIdx([createStandardSong()])
+  )
   // Then: 未記録の前値と、計算できた後値を区別する。
   assert.equal(result?.before, null)
   assert.deepEqual(result?.after, {
@@ -207,9 +227,18 @@ test('新規記録の更新前はnullとし、取得したマスタで更新後�
 test('WORLD’S ENDと未解決譜面には単曲メトリクスを返さない', () => {
   // Given: 通常マスタで計算できない種別または難易度。
   // When / Then: 対象外は0を計算せずnullを返す。
-  assert.equal(resolveRegisterScoreSongMetrics(worldsendChange, [createStandardSong()]), null)
   assert.equal(
-    resolveRegisterScoreSongMetrics({ ...standardChange, diff: 'ULTIMA' }, [createStandardSong()]),
+    resolveRegisterScoreSongMetrics(
+      worldsendChange,
+      indexSongsByOfficialIdx([createStandardSong()])
+    ),
+    null
+  )
+  assert.equal(
+    resolveRegisterScoreSongMetrics(
+      { ...standardChange, diff: 'ULTIMA' },
+      indexSongsByOfficialIdx([createStandardSong()])
+    ),
     null
   )
 })
@@ -217,7 +246,9 @@ test('WORLD’S ENDと未解決譜面には単曲メトリクスを返さない'
 test('WORLD’S ENDは難易度によらずソート対象外にすること', () => {
   // Given: 通常難易度を持つWORLD’S END差分と対応する通常楽曲マスタ。
   const change = { ...worldsendChange, diff: 'MASTER' as const }
-  const standardSongs = [{ ...createStandardSong(), official_idx: 'worldsend-idx' }]
+  const standardSongs = indexSongsByOfficialIdx([
+    { ...createStandardSong(), official_idx: 'worldsend-idx' },
+  ])
 
   // When: ソート用の値を解決する。
   const result = resolveRegisterScoreSongSortValues(change, standardSongs)
@@ -229,7 +260,9 @@ test('WORLD’S ENDは難易度によらずソート対象外にすること', (
 test('WORLD’S ENDは難易度によらず単曲メトリクスを返さないこと', () => {
   // Given: 通常難易度を持つWORLD’S END差分と対応する通常楽曲マスタ。
   const change = { ...worldsendChange, diff: 'MASTER' as const }
-  const standardSongs = [{ ...createStandardSong(), official_idx: 'worldsend-idx' }]
+  const standardSongs = indexSongsByOfficialIdx([
+    { ...createStandardSong(), official_idx: 'worldsend-idx' },
+  ])
 
   // When: 単曲メトリクスを解決する。
   const result = resolveRegisterScoreSongMetrics(change, standardSongs)

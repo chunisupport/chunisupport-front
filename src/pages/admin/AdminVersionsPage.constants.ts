@@ -15,10 +15,10 @@ export const ADMIN_VERSIONS_COPY = {
   saveSubmit: '保存する',
   saving: '保存中...',
   actionsHeading: '操作',
-  latestLabel: '最新版',
+  latestLabel: '最新バージョン',
   editAction: '編集',
   deleteAction: '削除',
-  deleteDisabled: '最新版以外は削除できません',
+  deleteDisabled: '最新バージョン以外は削除できません',
   emptyState: '登録されているバージョンがありません。',
   createSuccess: 'バージョンを追加しました。',
   createError: 'バージョンの追加に失敗しました。',
@@ -26,7 +26,7 @@ export const ADMIN_VERSIONS_COPY = {
   editError: 'バージョンの更新に失敗しました。',
   deleteSuccess: 'バージョンを削除しました。',
   deleteError: 'バージョンの削除に失敗しました。',
-  deleteDialogTitle: '最新版を削除しますか？',
+  deleteDialogTitle: '最新バージョンを削除しますか？',
   deleteDialogDescription: 'この操作は取り消せません。対象期間に楽曲がある場合は削除されません。',
   deleting: '削除中...',
   deleteSubmit: '削除する',
@@ -51,11 +51,11 @@ export const formatVersionEditLabel = (versionName: string): string => `${versio
  * バージョン削除ボタンのアクセシブルなラベルを生成する。
  *
  * @param versionName - 対象バージョン名。
- * @param canDelete - 最新版として削除できる場合は true。
+ * @param canDelete - 最新バージョンとして削除できる場合は true。
  * @returns スクリーンリーダー向けの削除ラベル。
  */
 export const formatVersionDeleteLabel = (versionName: string, canDelete = true): string =>
-  canDelete ? `${versionName}を削除` : `${versionName}は最新版ではないため削除できません`
+  canDelete ? `${versionName}を削除` : `${versionName}は最新バージョンではないため削除できません`
 
 /**
  * 削除確認ダイアログで対象バージョン名を示す文面を生成する。

@@ -6,9 +6,12 @@ import {
   LOCKED_SONG_DISCOVERY_PATH,
   ONLINE_WEAK_CHART_INSPECTOR_PATH,
   RANDOM_SONG_SELECTOR_PATH,
+  RATING_CALCULATOR_PATH,
   UNI_FILL_MATRIX_PATH,
+  VERSION_CONQUEST_PATH,
   WEAK_CHART_INSPECTOR_PATH,
 } from './routes'
+import { STAFF_ROLES } from './staffRoles'
 import {
   getToolLink,
   isPublicToolLink,
@@ -26,11 +29,11 @@ const publicTool: ToolLink = {
   description: '公開ツールの説明',
 }
 
-const adminOnlyTool: ToolLink = {
+const staffOnlyTool: ToolLink = {
   ...publicTool,
-  title: '管理者限定ツール',
-  href: '/tools/admin-only',
-  adminOnly: true,
+  title: 'スタッフ限定ツール',
+  href: '/tools/staff-only',
+  allowedRoles: STAFF_ROLES,
 }
 
 const disabledTool: ToolLink = {
@@ -61,22 +64,34 @@ test('isToolLinkListed は通常ツールをアカウント種別に関係なく
   }
 })
 
-test('isToolLinkListed は ADMIN 限定ツールを管理者以外へ表示しないこと', () => {
+test('isToolLinkListed は利用者を限定したツールを許可されたアカウント種別だけに表示すること', () => {
   // Given
-  const nonAdminAccountTypes = [undefined, 'PLAYER', 'EDITOR', 'EXTDEV'] as const
+  const deniedAccountTypes = [undefined, 'PLAYER', 'EXTDEV'] as const
 
   // When & Then
-  for (const accountType of nonAdminAccountTypes) {
-    assert.equal(isToolLinkListed(adminOnlyTool, accountType), false)
+  for (const accountType of deniedAccountTypes) {
+    assert.equal(isToolLinkListed(staffOnlyTool, accountType), false)
   }
-  assert.equal(isToolLinkListed(adminOnlyTool, 'ADMIN'), true)
+  assert.equal(isToolLinkListed(staffOnlyTool, 'EDITOR'), true)
+  assert.equal(isToolLinkListed(staffOnlyTool, 'ADMIN'), true)
 })
 
-test('isPublicToolLink は無効または ADMIN 限定のツールを公開対象外とすること', () => {
+test('isPublicToolLink は無効または利用者を限定したツールを公開対象外とすること', () => {
   // Given / When / Then
   assert.equal(isPublicToolLink(publicTool), true)
   assert.equal(isPublicToolLink(disabledTool), false)
-  assert.equal(isPublicToolLink(adminOnlyTool), false)
+  assert.equal(isPublicToolLink(staffOnlyTool), false)
+})
+
+test('レーティング計算機とバージョン制覇はEDITOR以上に限定したツールとして定義されていること', () => {
+  for (const href of [RATING_CALCULATOR_PATH, VERSION_CONQUEST_PATH]) {
+    // Given
+    const tool = getToolLink(href)
+
+    // When / Then
+    assert.deepEqual(tool.allowedRoles, ['ADMIN', 'EDITOR'])
+    assert.equal(isPublicToolLink(tool), false)
+  }
 })
 
 test('未解禁曲ディスカバーは全アカウント種別に表示する公開ツールとして定義されていること', () => {
@@ -84,7 +99,7 @@ test('未解禁曲ディスカバーは全アカウント種別に表示する�
   const lockedSongDiscovery = getToolLink(LOCKED_SONG_DISCOVERY_PATH)
 
   // When / Then
-  assert.equal(lockedSongDiscovery.adminOnly, undefined)
+  assert.equal(lockedSongDiscovery.allowedRoles, undefined)
   assert.equal(isPublicToolLink(lockedSongDiscovery), true)
   for (const accountType of [undefined, 'PLAYER', 'EDITOR', 'ADMIN', 'EXTDEV'] as const) {
     assert.equal(isToolLinkListed(lockedSongDiscovery, accountType), true)
@@ -110,7 +125,7 @@ test('ウニ埋めマトリックスは通常ユーザーにも表示する公�
   assert.ok(uniFillMatrix)
   assert.equal(uniFillMatrix.title, 'ウニ埋めマトリックス')
   assert.ok(publicTools.includes(uniFillMatrix))
-  assert.equal(uniFillMatrix.adminOnly, undefined)
+  assert.equal(uniFillMatrix.allowedRoles, undefined)
   assert.equal(isPublicToolLink(uniFillMatrix), true)
   for (const accountType of [undefined, 'PLAYER', 'EDITOR', 'ADMIN', 'EXTDEV'] as const) {
     assert.equal(isToolLinkListed(uniFillMatrix, accountType), true)
@@ -122,7 +137,7 @@ test('フレンドVSは通常ユーザーにも表示するツールとして定
   const friendVs = getToolLink(FRIEND_VS_PATH)
 
   // When / Then
-  assert.equal(friendVs.adminOnly, undefined)
+  assert.equal(friendVs.allowedRoles, undefined)
   assert.equal(isPublicToolLink(friendVs), true)
   assert.equal(isToolLinkListed(friendVs, undefined), true)
   assert.equal(isToolLinkListed(friendVs, 'PLAYER'), true)
@@ -137,7 +152,7 @@ test('苦手譜面インスペクター Online はログインユーザー向け
 
   // When / Then
   assert.ok(onlineWeakChartInspector)
-  assert.equal(onlineWeakChartInspector.adminOnly, undefined)
+  assert.equal(onlineWeakChartInspector.allowedRoles, undefined)
   assert.equal(onlineWeakChartInspector.icon, 'globe')
   assert.equal(isPublicToolLink(onlineWeakChartInspector), true)
   assert.equal(isToolLinkListed(onlineWeakChartInspector, undefined), true)

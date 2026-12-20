@@ -289,14 +289,18 @@ test('集計行の難易度ラベルは難易度ごとの文字色にし、全�
   assert.equal(overall, '')
 })
 
-test('RECORD STATISTICSはMAX列の左側だけに区切り線を引くこと', () => {
+test('RECORD STATISTICSのLAMP表はFCH-R列とCTS列の左側だけに区切り線を引くこと', () => {
   // Given / When
+  const rainbow = getRegisterScoreStatisticColumnDividerClass('FCH-R')
+  const catastrophy = getRegisterScoreStatisticColumnDividerClass('CTS')
+  const gold = getRegisterScoreStatisticColumnDividerClass('FCH-G')
   const max = getRegisterScoreStatisticColumnDividerClass('MAX')
-  const fc = getRegisterScoreStatisticColumnDividerClass('FC')
 
   // Then
-  assert.equal(max, 'border-l border-border')
-  assert.equal(fc, '')
+  assert.equal(rainbow, 'border-l')
+  assert.equal(catastrophy, 'border-l')
+  assert.equal(gold, '')
+  assert.equal(max, '')
 })
 
 test('楽曲のランプを大文字へ正規化し、未対応の値は表示しないこと', () => {
@@ -318,6 +322,17 @@ test('楽曲のランプを大文字へ正規化し、未対応の値は表示�
     combo_lamp: null,
     full_chain: 'FULL CHAIN GOLD',
   })
+})
+
+test('FULL CHAIN RAINBOWを更新差分のランプとして表示すること', () => {
+  // Given: 小文字のRAINBOW。
+  const state = createRecordState({ full_chain: 'full chain rainbow' })
+
+  // When
+  const result = toRegisterScoreLampRecord(state)
+
+  // Then: 大文字のRAINBOWとして残る。
+  assert.equal(result.full_chain, 'FULL CHAIN RAINBOW')
 })
 
 test('コースのランプはCLEAR状態とコンボランプだけを表示すること', () => {

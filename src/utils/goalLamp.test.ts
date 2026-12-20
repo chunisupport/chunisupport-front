@@ -25,14 +25,17 @@ test('FULL CHAIN目標値はレコード上のFULL CHAIN名へ変換される', 
   // Given: FULL CHAINの目標値。
   const gold = 'GOLD'
   const platinum = 'PLATINUM'
+  const rainbow = 'RAINBOW'
 
   // When
   const goldName = resolveFullChainRecordName(gold)
   const platinumName = resolveFullChainRecordName(platinum)
+  const rainbowName = resolveFullChainRecordName(rainbow)
 
-  // Then: 目標値と同じ金属名へ変換される。
+  // Then: 目標値と同じ色名へ変換される。
   assert.equal(goldName, 'FULL CHAIN GOLD')
   assert.equal(platinumName, 'FULL CHAIN PLATINUM')
+  assert.equal(rainbowName, 'FULL CHAIN RAINBOW')
 })
 
 test('ランプ目標値の型ガードは定義済みの値だけを許可する', () => {

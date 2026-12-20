@@ -4,6 +4,8 @@ import type {
   AdminUserListResponse,
   AdminUserPermissionsResponse,
   AdminUserStatisticsResponse,
+  MyOverPowerNeighborsDTO,
+  MyRatingNeighborsDTO,
   PlayerFavoriteSongRequest,
   PlayerFavoriteSongsResponse,
   PlayerLockedSongRequest,
@@ -15,11 +17,13 @@ import type {
   UserDTO,
   UserProfileDTO,
   UserRatingDTO,
+  UserRatingRankDTO,
   UserRecordDTO,
   UserStandardSongRecordDTO,
   UserUpdatedAtResponseDTO,
   UserWorldsendSongRecordDTO,
 } from '../types/api'
+import { isNotFoundApiError } from '../utils/apiError'
 import { fetchWithAuth } from './fetchWithAuth'
 
 type FetchMeOptions = {
@@ -33,6 +37,68 @@ export const fetchUserProfileSummary = async (username: string): Promise<UserPro
     `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/profile`
   )
 
+  return response.json()
+}
+
+/**
+ * 閲覧可能なプロフィールの計算レート順位と計算OVER POWER順位を取得する。
+ *
+ * @param username - 対象ユーザーの公開ユーザー名。
+ * @param signal - リクエストの中断シグナル。
+ * @returns 計算値の順位。未計算の場合は null を含む。
+ */
+export const fetchUserRatingRank = async (
+  username: string,
+  signal: AbortSignal
+): Promise<UserRatingRankDTO> => {
+  const response = await fetchWithAuth(
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/profile/rating-rank`,
+    { signal, redirectOnUnauthorized: false }
+  )
+  return response.json()
+}
+
+/**
+ * ログイン本人の計算レート順位と、その前後の行を取得する。
+ * @param signal - ページを離れた場合などに要求を中断するシグナル。
+ * @returns 本人と前後のプレイヤー。未計算時は本人の行が null。
+ */
+export const fetchMyRatingNeighbors = async (
+  signal: AbortSignal
+): Promise<MyRatingNeighborsDTO> => {
+  const response = await fetchWithAuth(`${API_BASE_URL}/internal/me/rating-rank/neighbors`, {
+    requireAuthentication: true,
+    signal,
+  })
+  return response.json()
+}
+
+/**
+ * ログイン本人の計算OVER POWER順位と、その前後の行を取得する。
+ * @param username - 本人の公開ユーザー名。既存の順位APIで対応状況を確認する。
+ * @param signal - リクエストの中断シグナル。
+ * @returns 本人と前後のプレイヤー。旧APIでは null。
+ */
+export const fetchMyOverPowerNeighbors = async (
+  username: string,
+  signal: AbortSignal
+): Promise<MyOverPowerNeighborsDTO | null> => {
+  const profileRanks = await fetchUserRatingRank(username, signal)
+  // 値が null なら未計算。フィールド自体がない旧APIのときだけ新しいルートの呼び出しを省く。
+  if (profileRanks.overpower_rank === undefined) return null
+
+  const response = await fetchWithAuth(`${API_BASE_URL}/internal/me/overpower-rank/neighbors`, {
+    requireAuthentication: true,
+    signal,
+  }).catch((error: unknown) => {
+    if (isNotFoundApiError(error)) return null
+    throw error
+  })
+
+  // 旧APIへの配信経路がSPAのHTMLにフォールバックする場合も、準備中として扱う。
+  if (response === null || response.headers.get('content-type')?.includes('text/html')) {
+    return null
+  }
   return response.json()
 }
 
@@ -111,14 +177,18 @@ export const requestUserUpdatedAt = async (username: string): Promise<UserUpdate
 }
 
 /**
- * 指定したユーザーの全楽曲レコードを取得する。
- *
+ * 通常曲と WORLD'S END の全レコードを取得する。
  * @param username - レコード取得対象のユーザー名。
- * @returns 全楽曲レコードレスポンス。
+ * @param signal - 更新前の取得を中止するシグナル。
+ * @returns 楽曲レコード。
  */
-export const fetchUserRecord = async (username: string): Promise<UserRecordDTO> => {
+export const fetchUserRecord = async (
+  username: string,
+  signal?: AbortSignal
+): Promise<UserRecordDTO> => {
   const response = await fetchWithAuth(
-    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/record`
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/record`,
+    { signal }
   )
 
   return response.json()
@@ -187,11 +257,20 @@ export const fetchMe = async (options: FetchMeOptions = {}): Promise<UserDTO> =>
   return response.json()
 }
 
+/**
+ * 閲覧可能なユーザーの未解禁楽曲一覧を取得する。
+ *
+ * @param username - 未解禁楽曲の取得対象ユーザー名。
+ * @param signal - 取得の取り消しに使うシグナル。
+ * @returns 通常・ULTIMAの区分を持つ未解禁楽曲一覧。
+ */
 export const fetchUserLockedSongs = async (
-  username: string
+  username: string,
+  signal?: AbortSignal
 ): Promise<PlayerLockedSongsResponse> => {
   const response = await fetchWithAuth(
-    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/locked-songs`
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/locked-songs`,
+    { signal }
   )
 
   return response.json()
@@ -228,13 +307,16 @@ export const deleteMyLockedSong = async (request: PlayerLockedSongRequest): Prom
  * 対象ユーザーのお気に入り楽曲一覧を取得する。
  *
  * @param username - 取得対象のユーザー名。
+ * @param signal - 呼び出し元から取得を中断するシグナル。
  * @returns お気に入り楽曲一覧。
  */
 export const fetchUserFavoriteSongs = async (
-  username: string
+  username: string,
+  signal?: AbortSignal
 ): Promise<PlayerFavoriteSongsResponse> => {
   const response = await fetchWithAuth(
-    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/favorite-songs`
+    `${API_BASE_URL}/internal/users/${encodeURIComponent(username)}/favorite-songs`,
+    { signal }
   )
 
   return response.json()

@@ -1,5 +1,9 @@
 import { createQuery } from '@tanstack/solid-query'
-import { createMemo, createSignal, onMount } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, onMount } from 'solid-js'
+import {
+  LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE,
+  LATEST_SCORE_UPDATE_TITLE,
+} from '../../constants/playerLatestUpdate'
 import { courseMasterQueryOptions } from '../../queries/courses'
 import { useSongsData } from '../../stores/songsData'
 import type { NormalizedPlayerDataUpdateResult } from '../../usecases/registerScoreCommit'
@@ -22,12 +26,18 @@ import { RegisterScoreProfileSummary } from './RegisterScoreProfileSummary'
 import { RegisterScoreReport } from './RegisterScoreReport'
 import { RegisterScoreReportScaleFrame } from './RegisterScoreReportScaleFrame'
 import {
+  type RegisterScoreDisplayPreferences,
+  readRegisterScoreDisplayPreferences,
+  saveRegisterScoreDisplayPreferences,
+} from './registerScoreDisplayPreferences'
+import {
   captureRegisterScoreReportImages,
   type RegisterScoreImageCaptureResult,
   type RegisterScoreImageLayout,
 } from './registerScoreImageCapture'
 import { formatRegisterScoreImageFilename } from './registerScoreImageFiles'
 import {
+  indexSongsByOfficialIdx,
   resolveRegisterScoreChartLevel,
   resolveRegisterScoreCourseTitle,
   resolveRegisterScoreSongMetrics,
@@ -44,20 +54,17 @@ import { resolveReportMasterState } from './reportMasterState'
 
 /** スコア登録結果画面へ渡す登録結果と表示値の解決関数 */
 type RegisterScoreResultViewProps = {
-  /** ページ見出し */
-  pageTitle: string
   /** 表示用に正規化した登録結果 */
   result: NormalizedPlayerDataUpdateResult
-  /** 更新された楽曲がない場合の文言 */
-  changedSongsEmptyMessage?: string
 }
 
 /**
  * スコア登録完了後の結果と差分一覧を表示する。
  *
  * 表示設定の状態を生成し、表示設定・縮小表示枠・画像化する原寸レポートを組み立てる。
+ * 集計行以外の表示設定は変更のたびに保存し、次回以降の更新差分でも引き継ぐ。
  *
- * @param props - ページ見出し、登録結果、空状態文言。
+ * @param props - 登録結果。
  * @returns 登録結果パネル。
  */
 export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => {
@@ -82,14 +89,21 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
     songs.songsResponse.error ? [] : (songs.songsResponse.latest?.songs ?? [])
   const worldsend = () =>
     songs.worldsendSongsResponse.error ? [] : (songs.worldsendSongsResponse.latest?.songs ?? [])
+  // 楽曲カードの並び替えで使うため、changeList より前に作る。
+  const standardSongsByIdx = createMemo(() => indexSongsByOfficialIdx(standard()))
+  const worldsendSongsByIdx = createMemo(() => indexSongsByOfficialIdx(worldsend()))
   /** 失敗した補助データだけを再取得し、登録の確定処理は再実行しない。 */
   const retryMasters = () => {
     requestChangedSongMasters(props.result, songs)
     if (imageTypes().has('course') && courses.isError) void courses.refetch()
   }
+  const storedPreferences = readRegisterScoreDisplayPreferences()
   const changeList = createRegisterScoreChangeListState({
     changes: () => props.result.changes,
-    resolveSongSortValues: (change) => resolveRegisterScoreSongSortValues(change, standard()),
+    resolveSongSortValues: (change) =>
+      resolveRegisterScoreSongSortValues(change, standardSongsByIdx()),
+    initialSortSettings: storedPreferences.sortSettings,
+    initialHideLampOnlyChanges: storedPreferences.hideLampOnlyChanges,
   })
   const imageTypes = createMemo(
     () =>
@@ -104,12 +118,27 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
     initialRowVisibility: createDefaultRegisterScoreTotalHighScoreRowVisibility(
       props.result.statistics
     ),
+    initialEnabled: storedPreferences.showTotalHighScore,
   })
   const recordStatistics = createRegisterScoreAggregateSectionState({
     rows: () => toRegisterScoreStatisticRows(props.result.statistics),
     initialRowVisibility: createDefaultRegisterScoreStatisticRowVisibility(props.result.statistics),
+    initialEnabled: storedPreferences.showRecordStatistics,
   })
-  const [showClassEmblem, setShowClassEmblem] = createSignal(true)
+  const [showClassEmblem, setShowClassEmblem] = createSignal(storedPreferences.showClassEmblem)
+  createEffect(
+    on(
+      (): RegisterScoreDisplayPreferences => ({
+        sortSettings: changeList.sortSettings(),
+        hideLampOnlyChanges: changeList.hideLampOnlyChanges(),
+        showClassEmblem: showClassEmblem(),
+        showTotalHighScore: totalHighScore.enabled(),
+        showRecordStatistics: recordStatistics.enabled(),
+      }),
+      (preferences) => saveRegisterScoreDisplayPreferences(preferences),
+      { defer: true }
+    )
+  )
   let reportRef!: HTMLElement
 
   /**
@@ -127,7 +156,7 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
       <header
         class={`mx-auto flex w-full ${REGISTER_SCORE_STACK_MAX_WIDTH_CLASS} flex-col gap-4 @min-[59rem]:max-w-none @min-[59rem]:flex-row @min-[59rem]:items-center @min-[59rem]:justify-between`}
       >
-        <h1 class="text-2xl font-semibold">{props.pageTitle}</h1>
+        <h1 class="text-2xl font-semibold">{LATEST_SCORE_UPDATE_TITLE}</h1>
         <RegisterScoreImagePreviewDialog
           captureImages={captureReportImages}
           masterState={masterState()}
@@ -169,16 +198,18 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
             <RegisterScoreSongChangesSection
               changes={changeList.songChanges()}
               resolveSongTitle={(change) =>
-                resolveRegisterScoreSongTitle(change, standard(), worldsend())
+                resolveRegisterScoreSongTitle(change, standardSongsByIdx(), worldsendSongsByIdx())
               }
               resolveChartLevel={(change) =>
-                resolveRegisterScoreChartLevel(change, standard(), worldsend())
+                resolveRegisterScoreChartLevel(change, standardSongsByIdx(), worldsendSongsByIdx())
               }
-              resolveSongMetrics={(change) => resolveRegisterScoreSongMetrics(change, standard())}
+              resolveSongMetrics={(change) =>
+                resolveRegisterScoreSongMetrics(change, standardSongsByIdx())
+              }
               emptyMessage={
                 changeList.hideLampOnlyChanges()
                   ? REGISTER_SCORE_COPY.filteredChangedSongsEmpty
-                  : props.changedSongsEmptyMessage
+                  : LATEST_SCORE_UPDATE_CHANGED_SONGS_EMPTY_MESSAGE
               }
               excludedFromImage={changeList.songSectionExcludedFromImage()}
               isChangeExcludedFromImage={changeList.isExcludedFromImage}

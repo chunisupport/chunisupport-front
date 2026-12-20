@@ -4,13 +4,14 @@ export const LATEST_SCORE_UPDATE_TITLE = 'スコア更新履歴'
 /** 保存済みの更新結果がない場合に表示する文言 */
 export const LATEST_SCORE_UPDATE_EMPTY_MESSAGE = '保存された更新差分はありません。'
 
-/** 新規保存される更新結果のスキーマバージョン */
-export const LATEST_SCORE_UPDATE_SCHEMA_VERSION = 3
+/** 新規保存される更新結果のスキーマバージョン。4からランプ別件数を保存する */
+export const LATEST_SCORE_UPDATE_SCHEMA_VERSION = 4
 
 /** 画面で読み込み可能な保存済み更新結果のスキーマバージョン */
 export const SUPPORTED_LATEST_SCORE_UPDATE_SCHEMA_VERSIONS = [
   1,
   2,
+  3,
   LATEST_SCORE_UPDATE_SCHEMA_VERSION,
 ] as const
 

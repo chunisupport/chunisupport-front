@@ -1,7 +1,7 @@
 import type { ScoreHistoryDifficulty } from '../api/songs'
-import { JST_TIME_ZONE } from '../constants/dateTime'
 import type { ScoreHistoryEntryDTO, VersionSummaryDTO } from '../types/api'
 import { toChunithmDayStartTimestamp } from './chunithmDate'
+import { formatJstShortDate } from './jstDateTime'
 
 /** 楽曲・コース共通のスコア履歴の時系列データ。 */
 export type ScoreHistoryPoint = Pick<ScoreHistoryEntryDTO, 'score' | 'updated_at'>
@@ -10,14 +10,6 @@ export type ScoreHistoryPoint = Pick<ScoreHistoryEntryDTO, 'score' | 'updated_at
 export type ScoreHistoryTableRow<Entry extends ScoreHistoryPoint> =
   | { type: 'score'; entry: Entry }
   | { type: 'version'; name: string }
-
-/** スコア履歴の日付表示に使うJSTの暦日フォーマッター。バージョン境界の07:00とは別に、表示上の日付は暦日のまま */
-const scoreHistoryDateTimeFormatter = new Intl.DateTimeFormat('ja-JP', {
-  timeZone: JST_TIME_ZONE,
-  year: '2-digit',
-  month: '2-digit',
-  day: '2-digit',
-})
 
 /**
  * クエリ文字列の難易度をスコア履歴対象のドメイン値へ変換する。
@@ -37,14 +29,13 @@ export const parseScoreHistoryDifficulty = (
 
 /**
  * スコア履歴の更新日時を年月日の短縮表示へ整形する。
+ * バージョン境界の07:00とは別に、表示上の日付は暦日のまま。
  *
  * @param value - ISO 8601形式の更新日時。
  * @returns JSTのyy/MM/dd形式の日付。不正値の場合はハイフン。
  */
-export const formatScoreHistoryDateTime = (value: string): string => {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '-' : scoreHistoryDateTimeFormatter.format(date)
-}
+export const formatScoreHistoryDateTime = (value: string): string =>
+  formatJstShortDate(value) ?? '-'
 
 /**
  * スコア履歴グラフの横軸値を年月日の短縮表示へ整形する。
@@ -52,10 +43,8 @@ export const formatScoreHistoryDateTime = (value: string): string => {
  * @param value - UNIXエポックからの経過ミリ秒。
  * @returns JSTのyy/MM/dd形式の日付。不正値の場合はハイフン。
  */
-export const formatScoreHistoryTimestamp = (value: number): string => {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '-' : scoreHistoryDateTimeFormatter.format(date)
-}
+export const formatScoreHistoryTimestamp = (value: number): string =>
+  formatJstShortDate(value) ?? '-'
 
 /**
  * スコア履歴へ、バージョン稼働日のJST 07:00を表す境界行を時系列順に差し込む。
@@ -78,18 +67,21 @@ export const buildScoreHistoryTableRows = <Entry extends ScoreHistoryPoint>(
 
   const rows: ScoreHistoryTableRow<Entry>[] = []
   const emittedVersionBoundaries = new Set<number>()
+  const validTimestamps = entries
+    .map((entry) => new Date(entry.updated_at).getTime())
+    .filter((timestamp) => !Number.isNaN(timestamp))
+  // 現在行を含めて処理した有効な更新日時の件数。validTimestamps 上では次の有効な更新日時の添字になる。
+  let validIndex = 0
 
-  entries.forEach((entry, index) => {
+  for (const entry of entries) {
     rows.push({ type: 'score', entry })
 
     const entryTimestamp = new Date(entry.updated_at).getTime()
-    if (Number.isNaN(entryTimestamp)) return
+    if (Number.isNaN(entryTimestamp)) continue
 
-    const nextTimestamp = entries
-      .slice(index + 1)
-      .map((nextEntry) => new Date(nextEntry.updated_at).getTime())
-      .find((timestamp) => !Number.isNaN(timestamp))
-    if (nextTimestamp === undefined) return
+    validIndex += 1
+    const nextTimestamp = validTimestamps[validIndex]
+    if (nextTimestamp === undefined) continue
 
     versionBoundaries.forEach((version, versionIndex) => {
       if (
@@ -101,12 +93,9 @@ export const buildScoreHistoryTableRows = <Entry extends ScoreHistoryPoint>(
         emittedVersionBoundaries.add(versionIndex)
       }
     })
-  })
+  }
 
-  const oldestEntryTimestamp = [...entries]
-    .reverse()
-    .map((entry) => new Date(entry.updated_at).getTime())
-    .find((timestamp) => !Number.isNaN(timestamp))
+  const oldestEntryTimestamp = validTimestamps[validTimestamps.length - 1]
   const oldestEntryVersionIndex = versionBoundaries.findIndex(
     (version, versionIndex) =>
       oldestEntryTimestamp !== undefined &&

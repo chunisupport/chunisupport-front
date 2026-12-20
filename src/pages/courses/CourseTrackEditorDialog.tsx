@@ -1,8 +1,8 @@
 import * as Tabs from '@kobalte/core/tabs'
 import { useQuery } from '@tanstack/solid-query'
-import AlertCircle from 'lucide-solid/icons/alert-circle'
-import CheckCircle2 from 'lucide-solid/icons/check-circle-2'
 import Circle from 'lucide-solid/icons/circle'
+import CheckCircle2 from 'lucide-solid/icons/circle-check'
+import AlertCircle from 'lucide-solid/icons/circle-exclamation-point'
 import { createMemo, createSignal, createUniqueId, For, Show } from 'solid-js'
 import { replaceCourseTracks } from '../../api/courses'
 import { LoadError, Loading } from '../../components'
@@ -16,7 +16,7 @@ import { showSuccessToast } from '../../components/common/AppToast'
 import { CourseClassMark } from '../../components/common/course/CourseRecordParts'
 import { GenreMultiSelect } from '../../components/common/DomainMultiSelect'
 import { WORLDSEND_SHORT_LABEL } from '../../constants/chart'
-import { COURSE_TRACK_LEVELS, COURSE_TRACK_NUMBERS } from '../../constants/courseTracks'
+import { COURSE_TRACK_NUMBERS } from '../../constants/courseTracks'
 import { createCourseTrackSongs } from '../../hooks/createCourseTrackSongs'
 import { genresQueryOptions } from '../../queries/masterData'
 import type {
@@ -26,6 +26,7 @@ import type {
   SongDTO,
   WorldsendSongDTO,
 } from '../../types/api'
+import { CHART_LEVEL_FILTER_OPTIONS } from '../../utils/chartLevel'
 import { courseChartKey, formatCourseTrackFilter } from '../../utils/courseTracks'
 import { difficultyShort } from '../../utils/difficultyUtils'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
@@ -56,7 +57,7 @@ const SELECTION_TYPE_OPTIONS: readonly AppTabOption<CourseTrackSelectionType>[] 
   label: COURSE_TRACK_SELECTION_SHORT_LABELS[value],
 }))
 
-const LEVEL_OPTIONS: string[] = [COPY.noLevel, ...COURSE_TRACK_LEVELS]
+const LEVEL_OPTIONS: string[] = [COPY.noLevel, ...CHART_LEVEL_FILTER_OPTIONS]
 
 /**
  * トラックタブ内に表示する1行の要約文字列を生成する。

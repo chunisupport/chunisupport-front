@@ -48,7 +48,7 @@ const AdminCourseRankingPage = () => {
               <section class="flex items-center gap-3 rounded-lg border border-border bg-surface p-4">
                 <CourseClassMark courseClass={data().course.class} size="md" />
                 <div class="min-w-0">
-                  <h2 class="font-sans text-xl font-semibold break-words text-text">
+                  <h2 class="font-sans text-xl font-semibold wrap-break-word text-text">
                     {data().course.name}
                   </h2>
                   <p class="mt-1 text-sm text-text-muted">

@@ -1,6 +1,6 @@
-import { JST_TIME_ZONE } from '../constants/dateTime'
 import type { PlayerMetricHistoryEntryDTO } from '../types/api'
-import { formatJstDateTimeMinute } from './jstDateTime'
+import { toApiErrorLike } from './apiError'
+import { formatJstDateTimeMinute, formatJstShortDate } from './jstDateTime'
 
 /** 公式指標履歴の並び順 */
 export type PlayerMetricHistorySortOrder = 'ascending' | 'descending'
@@ -32,12 +32,6 @@ export type PlayerMetricHistoryAxisRangeOptions = {
 const PLAYER_METRIC_HISTORY_NOT_FOUND_CODE = 'player_metric_history_not_found'
 const INVALID_DATE_LABEL = '-'
 const PLAYER_METRIC_HISTORY_AXIS_RANGE_DECIMAL_PLACES = 10
-const playerMetricHistoryAxisDateFormatter = new Intl.DateTimeFormat('ja-JP', {
-  year: '2-digit',
-  month: '2-digit',
-  day: '2-digit',
-  timeZone: JST_TIME_ZONE,
-})
 
 /**
  * 縦軸範囲の浮動小数点誤差を除去する。
@@ -47,20 +41,6 @@ const playerMetricHistoryAxisDateFormatter = new Intl.DateTimeFormat('ja-JP', {
  */
 const roundPlayerMetricHistoryAxisValue = (value: number): number =>
   Number(value.toFixed(PLAYER_METRIC_HISTORY_AXIS_RANGE_DECIMAL_PLACES))
-
-/** APIエラーコードを参照できる最小限の構造 */
-type ApiErrorLike = {
-  code?: string
-}
-
-/**
- * unknownの値からAPIエラーコードを参照できる構造を取り出す。
- *
- * @param error - 判定対象のエラー。
- * @returns APIエラーとして参照できる値。オブジェクトでなければnull。
- */
-const toApiErrorLike = (error: unknown): ApiErrorLike | null =>
-  typeof error === 'object' && error !== null ? (error as ApiErrorLike) : null
 
 /**
  * 公式指標履歴を取得日時で並べ替える。
@@ -180,12 +160,8 @@ export const formatPlayerMetricHistoryDateTime = (value: string): string =>
  * @param value - UNIXエポックからの経過ミリ秒。
  * @returns yy/MM/dd形式の日付。不正値の場合はハイフン。
  */
-export const formatPlayerMetricHistoryAxisTimestamp = (value: number): string => {
-  const date = new Date(value)
-  return Number.isNaN(date.getTime())
-    ? INVALID_DATE_LABEL
-    : playerMetricHistoryAxisDateFormatter.format(date)
-}
+export const formatPlayerMetricHistoryAxisTimestamp = (value: number): string =>
+  formatJstShortDate(value) ?? INVALID_DATE_LABEL
 
 /**
  * 公式指標履歴グラフのツールチップ日時を日本時間で整形する。

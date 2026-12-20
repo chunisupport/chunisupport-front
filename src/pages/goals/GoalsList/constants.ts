@@ -25,6 +25,9 @@ export const GOAL_COPY_TITLE_SUFFIX = '（コピー）'
  */
 export const GOAL_COPY_ERROR_MESSAGE = '目標のコピーに失敗しました。'
 
+/** 目標の削除に失敗したときの既定エラーメッセージ。 */
+export const GOAL_DELETE_ERROR_MESSAGE = '削除に失敗しました。'
+
 /**
  * 目標コピー中のプレースホルダーを説明するアクセシブルラベル。
  */

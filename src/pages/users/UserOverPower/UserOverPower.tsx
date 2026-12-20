@@ -1,19 +1,12 @@
 import { useLocation, useNavigate } from '@solidjs/router'
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import ChartBarBig from 'lucide-solid/icons/chart-bar-big'
 import ImageDown from 'lucide-solid/icons/image-down'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
 import Table2 from 'lucide-solid/icons/table-2'
 import type { Component } from 'solid-js'
-import {
-  createMemo,
-  createResource,
-  createSignal,
-  ErrorBoundary,
-  onMount,
-  Show,
-  Suspense,
-} from 'solid-js'
-import { fetchUserLockedSongs, updateMyLockedSongsBatch } from '../../../api/users'
+import { createMemo, createSignal, ErrorBoundary, onMount, Show } from 'solid-js'
+import { updateMyLockedSongsBatch } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { AppButton, getAppButtonClass } from '../../../components/common/AppButton'
 import { AppSelect } from '../../../components/common/AppSelect'
@@ -21,20 +14,30 @@ import { CheckboxField } from '../../../components/common/CheckboxField'
 import LockedSongsDialog from '../../../components/common/lockedSongs/LockedSongsDialog'
 import { SingleImagePreviewDialog } from '../../../components/common/SingleImagePreviewDialog'
 import { LOCKED_SONG_CALCULATION_EXCLUSION_LABEL } from '../../../constants/lockedSongs'
-import { fetchGenres, fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
+import { userLockedSongsQueryOptions, userQueryKeys } from '../../../queries/users'
 import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
-import type { PlayerDTO, PlayerLockedSongRequest, UserRecordDTO } from '../../../types/api'
+import type {
+  PlayerDTO,
+  PlayerLockedSongRequest,
+  PlayerLockedSongResponseItem,
+  UserRecordDTO,
+} from '../../../types/api'
 import {
   buildOverPowerChartEntries,
   selectOverPowerChartEntries,
+  selectOverPowerSongEntries,
 } from '../../../usecases/overpower/aggregation'
 import { OVER_POWER_THEORETICAL_TARGET } from '../../../usecases/overpower/constants'
 import { buildLockedSongsBatchPayload } from '../../../usecases/overpower/lockedSongsBatch'
-import { buildOverPowerSummary } from '../../../usecases/overpower/overpowerSummary'
+import {
+  buildOverPowerSummaryFromChartEntries,
+  buildOverPowerSummaryFromSongEntries,
+} from '../../../usecases/overpower/overpowerSummary'
 import { buildOverPowerRecordFilter } from '../../../usecases/overpower/recordNavigation'
 import type {
   OverPowerAggregationTarget,
@@ -98,9 +101,15 @@ type Props = {
  */
 const UserOverPower: Component<Props> = (props) => {
   const { songsResponse: allSongs, ensureSongsLoaded } = useSongsData()
-  const [genres] = createResource(fetchGenres)
-  const [versionData] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const genresQuery = createQuery(genresQueryOptions)
+  /** @returns 取得済みのジャンル一覧。未取得の場合は undefined。 */
+  const genres = () => genresQuery.data
+  const versionDataQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versionData = () => versionDataQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
   const [summaryViewMode, setSummaryViewMode] = createSignal<OverPowerSummaryViewMode>(
     DEFAULT_OVER_POWER_SUMMARY_VIEW_MODE
   )
@@ -114,11 +123,16 @@ const UserOverPower: Component<Props> = (props) => {
   const canManageLockedSongs = createMemo(
     () => authSession.status === 'authenticated' && authSession.user?.username === props.username
   )
-  const [lockedSongs, { refetch: refetchLockedSongs }] = createResource(
-    () => props.username,
-    fetchUserLockedSongs
+  const queryClient = useQueryClient()
+  const lockedSongs = createQuery(() =>
+    userLockedSongsQueryOptions(props.username, authSession.user?.username ?? null)
   )
-  const [lockedSongsDialogOpen, setLockedSongsDialogOpen] = createSignal(false)
+  const [lockedSongsEdit, setLockedSongsEdit] = createSignal<{
+    username: string
+    base: PlayerLockedSongResponseItem[]
+  }>()
+  const isLockedSongsDialogOpen = () =>
+    canManageLockedSongs() && lockedSongsEdit()?.username === props.username
   const [recordNavigationError, setRecordNavigationError] = createSignal('')
   const navigate = useNavigate()
   const location = useLocation()
@@ -130,7 +144,7 @@ const UserOverPower: Component<Props> = (props) => {
   const allChartEntries = createMemo(() => {
     const songs = allSongs()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs()
+    const currentLockedSongs = lockedSongs.data
     if (!songs || !versions || !currentLockedSongs) return []
     return buildOverPowerChartEntries(
       songs.songs,
@@ -140,24 +154,30 @@ const UserOverPower: Component<Props> = (props) => {
     )
   })
 
-  const filteredChartEntries = createMemo(() =>
-    selectOverPowerChartEntries(allChartEntries(), aggregationTarget())
+  const filteredSongEntries = createMemo(() =>
+    aggregationTarget() === 'OP_TARGET' ? selectOverPowerSongEntries(allChartEntries()) : null
   )
+  const filteredChartEntries = createMemo(() => {
+    const target = aggregationTarget()
+    return target === 'OP_TARGET'
+      ? (filteredSongEntries() ?? []).map((entry) => entry.currentChart)
+      : selectOverPowerChartEntries(allChartEntries(), target)
+  })
 
   const summary = createMemo(() => {
     const songs = allSongs()
     const genreItems = genres()
     const versions = versionData()
-    const currentLockedSongs = lockedSongs()
-    if (!songs || !genreItems || !versions || !currentLockedSongs) return undefined
-    return buildOverPowerSummary(
-      songs.songs,
-      props.record.standard,
-      versions.versions,
-      excludeLockedSongs() ? currentLockedSongs.items : [],
-      genreItems,
-      aggregationTarget()
-    )
+    if (!songs || !genreItems || !versions || !lockedSongs.data) return undefined
+    const songEntries = filteredSongEntries()
+    return songEntries
+      ? buildOverPowerSummaryFromSongEntries(
+          songEntries,
+          filteredChartEntries(),
+          versions.versions,
+          genreItems
+        )
+      : buildOverPowerSummaryFromChartEntries(filteredChartEntries(), versions.versions, genreItems)
   })
 
   const highLevelRows = createMemo(() => summary()?.levels.filter((row) => !row.isLowLevel) ?? [])
@@ -220,7 +240,7 @@ const UserOverPower: Component<Props> = (props) => {
       : OVER_POWER_CONTROL_LABELS.chartCount
   )
   const lockedSongsButtonDisabled = createMemo(
-    () => !canManageLockedSongs() || !allSongs() || lockedSongs.loading
+    () => !canManageLockedSongs() || !allSongs() || lockedSongs.isPending || lockedSongs.isError
   )
   const nextSummaryViewMode = createMemo<OverPowerSummaryViewMode>(() =>
     summaryViewMode() === 'table' ? 'graph' : 'table'
@@ -329,6 +349,22 @@ const UserOverPower: Component<Props> = (props) => {
   }
 
   /**
+   * ダイアログの開閉を反映する。編集中の再取得で、他の画面の変更を保存差分に含めない。
+   *
+   * @param open - ダイアログを開く場合は true。
+   * @returns なし。
+   */
+  const handleLockedSongsDialogOpenChange = (open: boolean): void => {
+    if (!open) {
+      setLockedSongsEdit(undefined)
+      return
+    }
+    const data = lockedSongs.data
+    if (!data || !canManageLockedSongs()) return
+    setLockedSongsEdit({ username: props.username, base: data.items.map((item) => ({ ...item })) })
+  }
+
+  /**
    * 未解禁楽曲設定の差分を保存し、設定とプロフィールカードを更新する。
    *
    * @param nextLockedSongs - 次に保存する未解禁楽曲設定一覧。
@@ -337,252 +373,255 @@ const UserOverPower: Component<Props> = (props) => {
   const handleSaveLockedSongs = async (
     nextLockedSongs: PlayerLockedSongRequest[]
   ): Promise<void> => {
-    const currentLockedSongs = lockedSongs()?.items
-    if (!currentLockedSongs) return
+    const edit = lockedSongsEdit()
+    if (!edit || edit.username !== props.username || !canManageLockedSongs()) return
 
-    const payload = buildLockedSongsBatchPayload(currentLockedSongs, nextLockedSongs)
+    const payload = buildLockedSongsBatchPayload(edit.base, nextLockedSongs)
     if (!payload.add && !payload.delete) return
 
-    const username = props.username
+    const { username } = edit
     await updateMyLockedSongsBatch(payload)
-    // プロフィール取得に失敗しても保存の差分を保持し、再試行できるようにする。
-    await props.onLockedSongsSaved(username)
-    await refetchLockedSongs()
+    await queryClient.invalidateQueries({ queryKey: userQueryKeys.lockedSongs(username) })
+    // 設定は保存済みのため、プロフィールカードの更新失敗を保存エラーとして扱わない。
+    await props.onLockedSongsSaved(username).catch(() => undefined)
   }
 
   return (
-    <Suspense fallback={<Loading />}>
-      <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
-        <Show
-          when={!allSongs.error && !genres.error && !versionData.error && !lockedSongs.error}
-          fallback={
-            <LoadError
-              error={allSongs.error ?? genres.error ?? versionData.error ?? lockedSongs.error}
-            />
-          }
-        >
-          <Show when={summary()} fallback={<Loading />}>
-            {(currentSummary) => (
-              <div class="mx-4 flex flex-col 0 text-sm">
-                <div class="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2">
-                  <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
-                    <AppSelect<OverPowerSummaryOption>
-                      options={OVER_POWER_SUMMARY_OPTIONS}
-                      optionValue="value"
-                      optionTextValue="label"
-                      value={selectedSummaryOption()}
-                      onChange={handleSummaryTabChange}
-                      placeholder="ジャンル"
-                      rootClass="w-full sm:w-28"
-                      triggerClass="h-10 text-text-muted"
-                      contentZIndexClass="z-50"
-                      formatLabel={(option) => option.label}
-                    />
-                    <AppSelect<OverPowerAggregationTargetOption>
-                      options={OVER_POWER_AGGREGATION_TARGET_OPTIONS}
-                      optionValue="value"
-                      optionTextValue="label"
-                      value={selectedAggregationTargetOption()}
-                      onChange={handleAggregationTargetChange}
-                      placeholder={OVER_POWER_CONTROL_LABELS.aggregationTarget}
-                      rootClass="w-full sm:w-44"
-                      triggerClass="h-10 text-text-muted"
-                      triggerId="over-power-aggregation-target"
-                      contentZIndexClass="z-50"
-                      formatLabel={(option) => option.label}
-                    />
-                  </div>
+    <ErrorBoundary fallback={(err) => <LoadError error={err} />}>
+      <Show
+        when={
+          !allSongs.error &&
+          !genresQuery.error &&
+          !versionDataQuery.error &&
+          (!lockedSongs.error || (isLockedSongsDialogOpen() && lockedSongs.data))
+        }
+        fallback={
+          <LoadError
+            error={
+              allSongs.error ?? genresQuery.error ?? versionDataQuery.error ?? lockedSongs.error
+            }
+          />
+        }
+      >
+        <Show when={summary()} fallback={<Loading />}>
+          {(currentSummary) => (
+            <div class="mx-4 flex flex-col 0 text-sm">
+              <div class="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-2">
+                <div class="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:shrink-0">
+                  <AppSelect<OverPowerSummaryOption>
+                    options={OVER_POWER_SUMMARY_OPTIONS}
+                    optionValue="value"
+                    optionTextValue="label"
+                    value={selectedSummaryOption()}
+                    onChange={handleSummaryTabChange}
+                    placeholder="ジャンル"
+                    rootClass="w-full sm:w-28"
+                    triggerClass="h-10 text-text-muted"
+                    contentZIndexClass="z-50"
+                    formatLabel={(option) => option.label}
+                  />
+                  <AppSelect<OverPowerAggregationTargetOption>
+                    options={OVER_POWER_AGGREGATION_TARGET_OPTIONS}
+                    optionValue="value"
+                    optionTextValue="label"
+                    value={selectedAggregationTargetOption()}
+                    onChange={handleAggregationTargetChange}
+                    placeholder={OVER_POWER_CONTROL_LABELS.aggregationTarget}
+                    rootClass="w-full sm:w-44"
+                    triggerClass="h-10 text-text-muted"
+                    triggerId="over-power-aggregation-target"
+                    contentZIndexClass="z-50"
+                    formatLabel={(option) => option.label}
+                  />
+                </div>
 
-                  <div class="ml-auto flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start">
-                    <div class="flex items-center gap-1">
-                      <AppButton
-                        variant="surface"
-                        size="sm"
-                        shape="pill"
-                        class="h-10 w-10 shrink-0 focus-visible:ring-offset-2"
-                        aria-label={`${
-                          nextSummaryViewMode() === 'graph'
-                            ? OVER_POWER_CONTROL_LABELS.graph
-                            : OVER_POWER_CONTROL_LABELS.table
-                        }表示に切り替え`}
-                        title={`${
-                          nextSummaryViewMode() === 'graph'
-                            ? OVER_POWER_CONTROL_LABELS.graph
-                            : OVER_POWER_CONTROL_LABELS.table
-                        }表示に切り替え`}
-                        onClick={handleToggleSummaryViewMode}
-                      >
-                        <Show
-                          when={nextSummaryViewMode() === 'graph'}
-                          fallback={<Table2 class="h-5 w-5 shrink-0" aria-hidden="true" />}
-                        >
-                          <ChartBarBig class="h-5 w-5 shrink-0" aria-hidden="true" />
-                        </Show>
-                      </AppButton>
-
-                      <SingleImagePreviewDialog
-                        captureImage={captureOverPowerImage}
-                        createFilename={createOverPowerImageFilename}
-                        disabled={
-                          summaryViewMode() === 'table' || displayedGraphRows().length === 0
-                        }
-                        triggerClass={getAppButtonClass({
-                          variant: 'surface',
-                          size: 'sm',
-                          shape: 'pill',
-                          class: 'h-10 shrink-0 whitespace-nowrap focus-visible:ring-offset-2',
-                        })}
-                        triggerIcon={<ImageDown class="h-5 w-5" aria-hidden="true" />}
-                        triggerLabel={OVER_POWER_IMAGE_COPY.triggerLabel}
-                        title={OVER_POWER_IMAGE_COPY.previewTitle}
-                        imageAlt={OVER_POWER_IMAGE_COPY.previewAlt}
-                      />
-                    </div>
-
+                <div class="ml-auto flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-start">
+                  <div class="flex items-center gap-1">
                     <AppButton
                       variant="surface"
                       size="sm"
                       shape="pill"
-                      class="h-10 shrink-0 whitespace-nowrap focus-visible:ring-offset-2"
-                      aria-label={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
-                      title={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
-                      disabled={lockedSongsButtonDisabled()}
-                      onClick={() => setLockedSongsDialogOpen(true)}
-                      rightIcon={<LockKeyhole class="h-5 w-5" aria-hidden="true" />}
+                      class="h-10 w-10 shrink-0 focus-visible:ring-offset-2"
+                      aria-label={`${
+                        nextSummaryViewMode() === 'graph'
+                          ? OVER_POWER_CONTROL_LABELS.graph
+                          : OVER_POWER_CONTROL_LABELS.table
+                      }表示に切り替え`}
+                      title={`${
+                        nextSummaryViewMode() === 'graph'
+                          ? OVER_POWER_CONTROL_LABELS.graph
+                          : OVER_POWER_CONTROL_LABELS.table
+                      }表示に切り替え`}
+                      onClick={handleToggleSummaryViewMode}
                     >
-                      <span>{OVER_POWER_CONTROL_LABELS.lockedSongs}</span>
+                      <Show
+                        when={nextSummaryViewMode() === 'graph'}
+                        fallback={<Table2 class="h-5 w-5 shrink-0" aria-hidden="true" />}
+                      >
+                        <ChartBarBig class="h-5 w-5 shrink-0" aria-hidden="true" />
+                      </Show>
                     </AppButton>
+
+                    <SingleImagePreviewDialog
+                      captureImage={captureOverPowerImage}
+                      createFilename={createOverPowerImageFilename}
+                      disabled={summaryViewMode() === 'table' || displayedGraphRows().length === 0}
+                      triggerClass={getAppButtonClass({
+                        variant: 'surface',
+                        size: 'sm',
+                        shape: 'pill',
+                        class: 'h-10 shrink-0 whitespace-nowrap focus-visible:ring-offset-2',
+                      })}
+                      triggerIcon={<ImageDown class="h-5 w-5" aria-hidden="true" />}
+                      triggerLabel={OVER_POWER_IMAGE_COPY.triggerLabel}
+                      title={OVER_POWER_IMAGE_COPY.previewTitle}
+                      imageAlt={OVER_POWER_IMAGE_COPY.previewAlt}
+                    />
                   </div>
+
+                  <AppButton
+                    variant="surface"
+                    size="sm"
+                    shape="pill"
+                    class="h-10 shrink-0 whitespace-nowrap focus-visible:ring-offset-2"
+                    aria-label={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
+                    title={OVER_POWER_CONTROL_LABELS.lockedSongsSettings}
+                    disabled={lockedSongsButtonDisabled()}
+                    onClick={() => handleLockedSongsDialogOpenChange(true)}
+                    rightIcon={<LockKeyhole class="h-5 w-5" aria-hidden="true" />}
+                  >
+                    <span>{OVER_POWER_CONTROL_LABELS.lockedSongs}</span>
+                  </AppButton>
                 </div>
+              </div>
 
-                <CheckboxField
-                  id="over-power-exclude-locked-songs"
-                  class="mt-3 self-end"
-                  checked={excludeLockedSongs()}
-                  onChange={setExcludeLockedSongs}
-                  label={LOCKED_SONG_CALCULATION_EXCLUSION_LABEL}
-                />
+              <CheckboxField
+                id="over-power-exclude-locked-songs"
+                class="mt-3 self-end"
+                checked={excludeLockedSongs()}
+                onChange={setExcludeLockedSongs}
+                label={LOCKED_SONG_CALCULATION_EXCLUSION_LABEL}
+              />
 
-                <Show when={recordNavigationError()}>
-                  {(message) => (
-                    <p class="mt-2 text-sm text-danger" role="alert">
-                      {message()}
-                    </p>
-                  )}
+              <Show when={recordNavigationError()}>
+                {(message) => (
+                  <p class="mt-2 text-sm text-danger" role="alert">
+                    {message()}
+                  </p>
+                )}
+              </Show>
+
+              <div class="mt-4">
+                <Show
+                  when={summaryViewMode() === 'graph'}
+                  fallback={
+                    <OverPowerSummaryTable
+                      rows={[currentSummary().all]}
+                      countLabel={countLabel()}
+                      onOpenRecords={(row) => void handleOpenRecords(row, false)}
+                    />
+                  }
+                >
+                  <OverPowerSummaryGraph
+                    rows={allGraphRows()}
+                    onOpenRecords={(row) => void handleOpenRecords(row, false)}
+                  />
                 </Show>
+              </div>
 
+              <Show when={selectedSummaryTab() === 'genres'}>
                 <div class="mt-4">
                   <Show
                     when={summaryViewMode() === 'graph'}
                     fallback={
                       <OverPowerSummaryTable
-                        rows={[currentSummary().all]}
+                        rows={currentSummary().genres}
                         countLabel={countLabel()}
-                        onOpenRecords={(row) => void handleOpenRecords(row, false)}
+                        onOpenRecords={(row) => void handleOpenRecords(row, true)}
                       />
                     }
                   >
                     <OverPowerSummaryGraph
-                      rows={allGraphRows()}
-                      onOpenRecords={(row) => void handleOpenRecords(row, false)}
+                      rows={genreGraphRows()}
+                      onOpenRecords={(row) => void handleOpenRecords(row, true)}
                     />
                   </Show>
                 </div>
+              </Show>
 
-                <Show when={selectedSummaryTab() === 'genres'}>
-                  <div class="mt-4">
-                    <Show
-                      when={summaryViewMode() === 'graph'}
-                      fallback={
-                        <OverPowerSummaryTable
-                          rows={currentSummary().genres}
-                          countLabel={countLabel()}
-                          onOpenRecords={(row) => void handleOpenRecords(row, true)}
-                        />
-                      }
-                    >
-                      <OverPowerSummaryGraph
-                        rows={genreGraphRows()}
-                        onOpenRecords={(row) => void handleOpenRecords(row, true)}
+              <Show when={selectedSummaryTab() === 'levels'}>
+                <div class="mt-4">
+                  <Show when={lowLevelRows().length > 0}>
+                    <div class="mb-4">
+                      <LowLevelRowsToggle
+                        expanded={lowLevelRowsExpanded()}
+                        chartCount={lowLevelChartCount()}
+                        onClick={handleToggleLowLevelRows}
                       />
-                    </Show>
-                  </div>
-                </Show>
-
-                <Show when={selectedSummaryTab() === 'levels'}>
-                  <div class="mt-4">
-                    <Show when={lowLevelRows().length > 0}>
-                      <div class="mb-4">
-                        <LowLevelRowsToggle
-                          expanded={lowLevelRowsExpanded()}
-                          chartCount={lowLevelChartCount()}
-                          onClick={handleToggleLowLevelRows}
-                        />
-                      </div>
-                    </Show>
-                    <Show
-                      when={summaryViewMode() === 'graph'}
-                      fallback={
-                        <div id="over-power-low-level-summary">
-                          <OverPowerSummaryTable
-                            rows={displayedLevelRows()}
-                            countLabel={countLabel()}
-                            onOpenRecords={(row) => void handleOpenRecords(row, true)}
-                          />
-                        </div>
-                      }
-                    >
+                    </div>
+                  </Show>
+                  <Show
+                    when={summaryViewMode() === 'graph'}
+                    fallback={
                       <div id="over-power-low-level-summary">
-                        <OverPowerSummaryGraph
-                          rows={levelGraphRows()}
-                          onOpenRecords={(row) => void handleOpenRecords(row, true)}
-                        />
-                      </div>
-                    </Show>
-                  </div>
-                </Show>
-
-                <Show when={selectedSummaryTab() === 'versions'}>
-                  <div class="mt-4">
-                    <Show
-                      when={summaryViewMode() === 'graph'}
-                      fallback={
                         <OverPowerSummaryTable
-                          rows={currentSummary().versions}
+                          rows={displayedLevelRows()}
                           countLabel={countLabel()}
                           onOpenRecords={(row) => void handleOpenRecords(row, true)}
                         />
-                      }
-                    >
+                      </div>
+                    }
+                  >
+                    <div id="over-power-low-level-summary">
                       <OverPowerSummaryGraph
-                        rows={versionGraphRows()}
+                        rows={levelGraphRows()}
                         onOpenRecords={(row) => void handleOpenRecords(row, true)}
                       />
-                    </Show>
-                  </div>
-                </Show>
+                    </div>
+                  </Show>
+                </div>
+              </Show>
 
-                <Show when={canManageLockedSongs() && allSongs() && lockedSongs()}>
-                  <LockedSongsDialog
-                    open={lockedSongsDialogOpen()}
-                    songs={allSongs()?.songs ?? []}
-                    records={props.record.standard}
-                    genres={genres() ?? []}
-                    versions={versionData()?.versions ?? []}
-                    nameFolders={nameFolders() ?? []}
-                    lockedSongs={lockedSongs()?.items ?? []}
-                    officialOverPower={props.player.official_overpower}
-                    officialOverPowerPercent={props.player.official_overpower_percent}
-                    onOpenChange={setLockedSongsDialogOpen}
-                    onSaveLockedSongs={handleSaveLockedSongs}
-                  />
-                </Show>
-              </div>
-            )}
-          </Show>
+              <Show when={selectedSummaryTab() === 'versions'}>
+                <div class="mt-4">
+                  <Show
+                    when={summaryViewMode() === 'graph'}
+                    fallback={
+                      <OverPowerSummaryTable
+                        rows={currentSummary().versions}
+                        countLabel={countLabel()}
+                        onOpenRecords={(row) => void handleOpenRecords(row, true)}
+                      />
+                    }
+                  >
+                    <OverPowerSummaryGraph
+                      rows={versionGraphRows()}
+                      onOpenRecords={(row) => void handleOpenRecords(row, true)}
+                    />
+                  </Show>
+                </div>
+              </Show>
+
+              <Show when={canManageLockedSongs() && allSongs() && lockedSongs.data}>
+                <LockedSongsDialog
+                  open={isLockedSongsDialogOpen()}
+                  songs={allSongs()?.songs ?? []}
+                  records={props.record.standard}
+                  genres={genres() ?? []}
+                  versions={versionData()?.versions ?? []}
+                  nameFolders={nameFolders() ?? []}
+                  lockedSongs={lockedSongsEdit()?.base ?? []}
+                  officialOverPower={props.player.official_overpower}
+                  officialOverPowerPercent={props.player.official_overpower_percent}
+                  onOpenChange={handleLockedSongsDialogOpenChange}
+                  onSaveLockedSongs={handleSaveLockedSongs}
+                />
+              </Show>
+            </div>
+          )}
         </Show>
-      </ErrorBoundary>
-    </Suspense>
+      </Show>
+    </ErrorBoundary>
   )
 }
 

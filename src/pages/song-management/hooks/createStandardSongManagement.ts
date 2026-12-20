@@ -1,15 +1,17 @@
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import type { Accessor } from 'solid-js'
-import { createEffect, createMemo, createResource, createSignal, untrack } from 'solid-js'
+import { createEffect, createMemo, createSignal, untrack } from 'solid-js'
 import {
   createSong,
   deleteSongByDisplayId,
-  fetchManagedSongs,
+  deleteUltimaChart,
   restoreSongByDisplayId,
   updateSongs,
 } from '../../../api/songs'
 import { showErrorToast, showSuccessToast } from '../../../components/common/AppToast'
 import { normalizePlayerDataDifficulty } from '../../../constants/difficulty'
 import { SONG_DATA_REFRESH_ERROR_MESSAGE } from '../../../constants/songMaster'
+import { managedSongsQueryOptions } from '../../../queries/songManagement'
 import { useSongsData } from '../../../stores/songsData'
 import type { ManagedSongDTO, MasterDataDTO, VersionSummaryDTO } from '../../../types/api'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
@@ -28,13 +30,15 @@ import {
   type CreateSongDraft,
   type EditableChartDraftField,
   hasSongDraftChanges,
+  hasUltimaChart,
   type SongDraft,
   toSongDraft,
+  withoutUltima,
 } from '../utils/standardSongDraft'
 
 /**
  * 楽曲管理画面の通常楽曲について、一覧・選択・編集・追加・削除・復活の状態と操作をまとめる。
- * 管理一覧の再取得は resource.refetch を使わず mutate で差し替え、画面の再マウントを避ける。
+ * 保存・削除・復活では管理一覧のqueryデータを該当楽曲だけ差し替え、一覧全体の再取得を避ける。
  *
  * @param masterData ジャンル・難易度を含むマスターデータ
  * @param versions 個別APIから取得したバージョン一覧
@@ -45,19 +49,21 @@ export const createStandardSongManagement = (
   versions: Accessor<readonly VersionSummaryDTO[]>
 ) => {
   const songsData = useSongsData()
-  const [songsResponse, { mutate: mutateManagedSongs }] = createResource(fetchManagedSongs)
+  const queryClient = useQueryClient()
+  const songsQuery = createQuery(managedSongsQueryOptions)
 
   const [selectedSongId, setSelectedSongId] = createSignal<string>('')
   const [draft, setDraft] = createSignal<SongDraft | null>(null)
   const [initialDraft, setInitialDraft] = createSignal<SongDraft | null>(null)
   const [saving, setSaving] = createSignal(false)
+  const [deletingUltima, setDeletingUltima] = createSignal(false)
   const [creating, setCreating] = createSignal(false)
   const [createDraft, setCreateDraft] = createSignal<CreateSongDraft>(buildCreateSongDraft())
   const [searchQuery, setSearchQuery] = createSignal('')
   const [filters, setFilters] = createSignal(createSongManagementFilters())
 
   const songs = createMemo<ManagedSongDTO[]>(() =>
-    sortByReleaseDateDescWithMissingFirst(songsResponse.latest?.songs ?? [])
+    sortByReleaseDateDescWithMissingFirst(songsQuery.data?.songs ?? [])
   )
   const searchableSongs = createMemo(() => buildSearchableItems(songs()))
   const filteredSongs = createMemo(() =>
@@ -201,13 +207,21 @@ export const createStandardSongManagement = (
 
   /**
    * 通常楽曲追加後に管理一覧を差し替え、公開キャッシュを無効化する。
-   * resource.refetch は loading で画面をアンマウントするため使わない。
+   * 再取得中も取得済みの一覧を表示し続ける。
+   * 追加前に始まった初回取得の結果を採用しないよう、進行中の取得を取り消してから取り直す。
    *
    * @returns 再取得処理完了後に解決される Promise。
    */
   const refreshSongData = async (): Promise<void> => {
     try {
-      mutateManagedSongs(await fetchManagedSongs())
+      await queryClient.cancelQueries({
+        queryKey: managedSongsQueryOptions().queryKey,
+        exact: true,
+      })
+      await queryClient.refetchQueries(
+        { queryKey: managedSongsQueryOptions().queryKey, exact: true },
+        { throwOnError: true }
+      )
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, SONG_DATA_REFRESH_ERROR_MESSAGE))
       return
@@ -223,7 +237,7 @@ export const createStandardSongManagement = (
    */
   const save = async (): Promise<void> => {
     const current = draft()
-    if (!current || !changed() || saving()) return
+    if (!current || !changed() || saving() || deletingUltima()) return
 
     const md = masterData()
     if (!md) {
@@ -240,8 +254,10 @@ export const createStandardSongManagement = (
 
     setSaving(true)
     try {
-      await updateSongs([request])
-      mutateManagedSongs((response) =>
+      const initial = initialDraft()
+      const createUltima = initial && !hasUltimaChart(initial) && hasUltimaChart(current)
+      await updateSongs([createUltima ? { ...request, create_ultima: true } : request])
+      queryClient.setQueryData(managedSongsQueryOptions().queryKey, (response) =>
         patchManagedSongResponse(response, current.id, (song) =>
           applySongDraftToManagedSong(song, current, request.genre)
         )
@@ -300,13 +316,50 @@ export const createStandardSongManagement = (
   const remove = async (displayId: string): Promise<void> => {
     try {
       await deleteSongByDisplayId(displayId)
-      mutateManagedSongs((current) =>
+      queryClient.setQueryData(managedSongsQueryOptions().queryKey, (current) =>
         patchManagedSongResponse(current, displayId, (song) => ({ ...song, is_deleted: true }))
       )
       showSuccessToast(SONG_MANAGEMENT_MESSAGES.standardDeleted)
       invalidatePublicSongs()
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, SONG_MANAGEMENT_MESSAGES.deleteError))
+    }
+  }
+
+  /**
+   * 保存済み ULTIMA 譜面を削除し、他の入力を保持したまま編集画面へ反映する。
+   *
+   * @param id - 対象楽曲の表示用ID。
+   * @returns 削除が失敗した場合は表示用のエラー文言。
+   */
+  const removeUltima = async (id: string): Promise<string | undefined> => {
+    if (saving() || deletingUltima()) return SONG_MANAGEMENT_MESSAGES.ultimaDeleteError
+
+    setDeletingUltima(true)
+    try {
+      await deleteUltimaChart(id)
+      const { queryKey } = managedSongsQueryOptions()
+      // 削除前に開始した一覧取得が、削除後のキャッシュを上書きしないようにする。
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, (response) =>
+        patchManagedSongResponse(response, id, (song) => {
+          const charts = { ...song.charts }
+          delete charts.ULTIMA
+          return { ...song, charts }
+        })
+      )
+      if (selectedSongId() === id) {
+        setDraft(withoutUltima)
+        setInitialDraft(withoutUltima)
+      }
+      showSuccessToast(SONG_MANAGEMENT_MESSAGES.ultimaDeleted)
+      invalidatePublicSongs()
+      // 再取得が終わるまで保存を止め、削除直後の応答で再追加結果を上書きさせない。
+      await queryClient.invalidateQueries({ queryKey })
+    } catch (error) {
+      return toUserFriendlyErrorMessage(error, SONG_MANAGEMENT_MESSAGES.ultimaDeleteError)
+    } finally {
+      setDeletingUltima(false)
     }
   }
 
@@ -319,7 +372,7 @@ export const createStandardSongManagement = (
   const restore = async (displayId: string): Promise<void> => {
     try {
       await restoreSongByDisplayId(displayId)
-      mutateManagedSongs((current) =>
+      queryClient.setQueryData(managedSongsQueryOptions().queryKey, (current) =>
         patchManagedSongResponse(current, displayId, (song) => ({ ...song, is_deleted: false }))
       )
       showSuccessToast(SONG_MANAGEMENT_MESSAGES.standardRestored)
@@ -332,7 +385,7 @@ export const createStandardSongManagement = (
   return {
     songs,
     /** 管理一覧の取得中か。WORLD'S END の取り込みボタン制御に使う */
-    songsLoading: () => songsResponse.loading,
+    songsLoading: () => songsQuery.isPending,
     filteredSongs,
     searchQuery,
     setSearchQuery,
@@ -347,6 +400,8 @@ export const createStandardSongManagement = (
     updateDraftField,
     updateDraftChart,
     addUltimaChart,
+    deletingUltima,
+    removeUltima,
     save,
     remove,
     restore,

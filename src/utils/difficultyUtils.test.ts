@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { normalizeDifficultyQueryValue } from './difficultyUtils.ts'
+import { comparePlayerDataDifficulty, normalizeDifficultyQueryValue } from './difficultyUtils.ts'
 
 test('normalizeDifficultyQueryValue は難易度クエリを大文字のドメイン値へ正規化する', () => {
   // Given: 小文字と大文字の難易度クエリがある。
@@ -36,4 +36,15 @@ test('normalizeDifficultyQueryValue は未知の難易度を空文字列へ正�
 
   // Then
   assert.equal(normalized, '')
+})
+
+test('comparePlayerDataDifficulty はゲーム内の難易度順で比較する', () => {
+  // Given: アルファベット順とゲーム内順序が異なる難易度の並び。
+  const difficulties = ['ULTIMA', 'ADVANCED', 'MASTER', 'BASIC', 'EXPERT'] as const
+
+  // When: 比較関数でソートする。
+  const sorted = [...difficulties].sort(comparePlayerDataDifficulty)
+
+  // Then: BASIC → ADVANCED → EXPERT → MASTER → ULTIMA の順に並ぶ。
+  assert.deepEqual(sorted, ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER', 'ULTIMA'])
 })

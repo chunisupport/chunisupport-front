@@ -8,6 +8,7 @@ test('FULL CHAINの状態を表示用ラベルに変換すること', () => {
   const cases = [
     { fullChain: 'FULL CHAIN GOLD', expected: 'FULL CHAIN (GOLD)' },
     { fullChain: 'FULL CHAIN PLATINUM', expected: 'FULL CHAIN (PLATINUM)' },
+    { fullChain: 'FULL CHAIN RAINBOW', expected: 'FULL CHAIN (RAINBOW)' },
     { fullChain: null, expected: 'なし' },
   ] as const
 

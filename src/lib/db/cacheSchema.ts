@@ -129,6 +129,8 @@ export type ViewSetting =
   | {
       key: 'standardRecordFilter'
       schemaVersion: number
+      /** フィルター形式のバージョン。未記録は CHUNITHM Mate PLUS の FULL CHAIN RAINBOW 追加より前の保存値 */
+      filterFormatVersion?: number
       savedAt: string
       data: FilterState
     }
@@ -141,6 +143,8 @@ export type ViewSetting =
   | {
       key: 'worldsendRecordFilter'
       schemaVersion: number
+      /** フィルター形式のバージョン。未記録は CHUNITHM Mate PLUS の FULL CHAIN RAINBOW 追加より前の保存値 */
+      filterFormatVersion?: number
       savedAt: string
       data: WorldsendFilterState
     }

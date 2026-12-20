@@ -1,4 +1,10 @@
-import { CHART_CONST_MAX, CHART_CONST_MIN, SCORE_MIN } from '../constants/chart'
+import {
+  CHART_CONST_MAX,
+  CHART_CONST_MIN,
+  SCORE_MIN,
+  WORLDSEND_LEVEL_STAR_MAX,
+  WORLDSEND_LEVEL_STAR_MIN,
+} from '../constants/chart'
 import type { NumericRangeFilter } from '../types/record'
 import { formatChartConst } from './chartConstFormat'
 import { clampNumericInput } from './numberInput'
@@ -20,6 +26,19 @@ export type OptionalRangeInputOptions = {
   /** 正規化後に揃える小数点以下桁数 */
   decimalPlaces?: number
 }
+
+/** IME で入力されやすい小数点（句点） */
+const IME_DECIMAL_POINT_PATTERN = /。/g
+
+/**
+ * 数値入力の全角文字を半角へ揃える。
+ * NFKC で変換できない IME 由来の句点「。」は小数点へ揃える。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた文字列。
+ */
+const toHalfWidthNumberInput = (value: string): string =>
+  value.normalize('NFKC').replace(IME_DECIMAL_POINT_PATTERN, '.')
 
 /**
  * 数値を入力欄用の文字列へ変換する。
@@ -57,25 +76,66 @@ export const sanitizeRangeInput = (value: string, allowedInput: RegExp): string 
     .join('')
 
 /**
+ * 非負整数の入力途中文字列だけを受け入れる。
+ * 全角数字は半角へ変換して受け入れる。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた入力値。数字以外を含む場合は null。
+ */
+export const normalizeNonNegativeIntegerInput = (value: string): string | null => {
+  const halfWidthValue = toHalfWidthNumberInput(value)
+  return INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
+ * 非負の小数の入力途中文字列だけを受け入れる。範囲への丸めはしない。
+ * 全角数字・全角ピリオドは半角へ変換し、小数点のカンマはピリオドへ揃える。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 半角へ揃えた入力値。非負の小数として不正な場合は null。
+ */
+export const normalizeNonNegativeDecimalInput = (value: string): string | null => {
+  const halfWidthValue = toHalfWidthNumberInput(value).replace(',', '.')
+  return DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue) ? halfWidthValue : null
+}
+
+/**
+ * WORLD'S END のレベル（★の数）の入力を、整数だけ許可して有効範囲へ収める。
+ * 全角数字は半角へ変換して受け入れる。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 入力を受け入れる場合は正規化後の文字列。数字以外を含む場合は null。
+ */
+export const normalizeWorldsendLevelInput = (value: string): string | null => {
+  const halfWidthValue = toHalfWidthNumberInput(value)
+  if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, WORLDSEND_LEVEL_STAR_MIN, WORLDSEND_LEVEL_STAR_MAX)
+}
+
+/**
  * 譜面定数入力を、入力途中の小数を保ったまま有効範囲へ収める。
+ * 全角数字・全角ピリオドは半角へ変換して受け入れる。
  *
  * @param value - 入力欄から受け取った文字列。
  * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
  */
 export const normalizeChartConstRangeInput = (value: string): string | null => {
-  if (!DECIMAL_RANGE_INPUT_PATTERN.test(value)) return null
-  return clampNumericInput(value, CHART_CONST_MIN, CHART_CONST_MAX, formatChartConst)
+  const halfWidthValue = toHalfWidthNumberInput(value)
+  if (!DECIMAL_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, CHART_CONST_MIN, CHART_CONST_MAX, formatChartConst)
 }
 
 /**
  * スコア入力を、整数だけ許可して有効なスコア範囲へ収める。
+ * 全角数字は半角へ変換して受け入れる。
  *
  * @param value - 入力欄から受け取った文字列。
  * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
  */
 export const normalizeScoreRangeInput = (value: string): string | null => {
-  if (!INTEGER_RANGE_INPUT_PATTERN.test(value)) return null
-  return clampNumericInput(value, SCORE_MIN, MAX_SCORE)
+  const halfWidthValue = toHalfWidthNumberInput(value)
+  if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, SCORE_MIN, MAX_SCORE)
 }
 
 /**
@@ -90,7 +150,7 @@ export const normalizeHundredthsInput = (
   value: string,
   max = Number.POSITIVE_INFINITY
 ): string | null => {
-  const halfWidthValue = value.normalize('NFKC')
+  const halfWidthValue = toHalfWidthNumberInput(value)
   if (!HUNDREDTHS_INPUT_PATTERN.test(halfWidthValue)) return null
   return clampNumericInput(halfWidthValue, 0, max, (clamped) =>
     clamped.toFixed(HUNDREDTHS_DECIMAL_PLACES)
@@ -169,7 +229,7 @@ export function parseOptionalRangeNumberInput(
  * 範囲の片側入力を更新した次の範囲値を返す。
  *
  * @param current - 現在の範囲値。
- * @param key - 更新対象の範囲端。
+ * @param key - 更新対象（下限または上限）。
  * @param value - 入力欄から受け取った文字列。
  * @param options - 許可範囲、整数指定、小数桁数の設定。
  * @returns 更新後の範囲値。

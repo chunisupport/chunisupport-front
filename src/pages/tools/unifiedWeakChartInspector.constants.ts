@@ -3,7 +3,7 @@ import CircleSlash from 'lucide-solid/icons/circle-slash'
 import Minus from 'lucide-solid/icons/minus'
 import Sparkles from 'lucide-solid/icons/sparkles'
 import TrendingDown from 'lucide-solid/icons/trending-down'
-import TriangleAlert from 'lucide-solid/icons/triangle-alert'
+import TriangleAlert from 'lucide-solid/icons/triangle-exclamation-point'
 import type {
   UnifiedWeakChartCategory,
   UnifiedWeakChartZone,

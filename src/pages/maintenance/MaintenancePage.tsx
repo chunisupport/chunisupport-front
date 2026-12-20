@@ -44,7 +44,7 @@ const MaintenancePage = () => {
             <h1 class="mt-4 text-2xl font-semibold">{MAINTENANCE_PAGE_COPY.heading}</h1>
           </div>
 
-          <p class="mt-6 whitespace-pre-wrap break-words rounded-lg border border-border bg-surface-muted p-4 text-left font-sans leading-relaxed">
+          <p class="mt-6 whitespace-pre-wrap wrap-break-word rounded-lg border border-border bg-surface-muted p-4 text-left font-sans leading-relaxed">
             {displayedComment()}
           </p>
 

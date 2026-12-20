@@ -6,6 +6,7 @@ import { getApplicationAvailabilityPollingDelayMs } from './applicationPollingPo
 const operationalState: AvailabilityState = {
   kind: 'operational',
   updatedAt: '2026-07-26T00:00:00Z',
+  scheduledMaintenance: null,
   checkedAt: 1,
 }
 

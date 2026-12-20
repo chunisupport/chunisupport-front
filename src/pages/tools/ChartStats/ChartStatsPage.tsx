@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/solid-query'
+import { createQuery, useQuery } from '@tanstack/solid-query'
 import ChartColumnStacked from 'lucide-solid/icons/chart-column-stacked'
-import { createMemo, createResource, createSignal, Match, onMount, Show, Switch } from 'solid-js'
+import { createMemo, createSignal, Match, onMount, Show, Switch } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import {
   AppTabContent,
@@ -13,8 +13,8 @@ import { CHART_STATS_PATH } from '../../../constants/routes'
 import { getToolLink } from '../../../constants/tools'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { chartStatsQueryOptions } from '../../../queries/chartStats'
-import { fetchVersions } from '../../../queries/masterData'
-import { fetchNameFolders } from '../../../queries/nameFolders'
+import { versionsQueryOptions } from '../../../queries/masterData'
+import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
 import { useSongsData } from '../../../stores/songsData'
 import type {
   ChartStats,
@@ -68,8 +68,12 @@ const ChartStatsContent = (props: {
   )
   const { songsResponse, worldsendSongsResponse, ensureSongsLoaded, ensureWorldsendSongsLoaded } =
     useSongsData()
-  const [versions] = createResource(fetchVersions)
-  const [nameFolders] = createResource(fetchNameFolders)
+  const versionsQuery = createQuery(versionsQueryOptions)
+  /** @returns 取得済みのバージョン一覧。未取得の場合は undefined。 */
+  const versions = () => versionsQuery.data
+  const nameFoldersQuery = createQuery(nameFoldersQueryOptions)
+  /** @returns 取得済みの名前フォルダ一覧。未取得の場合は undefined。 */
+  const nameFolders = () => nameFoldersQuery.data
 
   onMount(() => {
     ensureSongsLoaded()

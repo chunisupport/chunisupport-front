@@ -1,21 +1,23 @@
 import { TextField } from '@kobalte/core/text-field'
 import type { Component } from 'solid-js'
-import { createEffect, createMemo, createSignal, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, on, Show } from 'solid-js'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
-import { WORLDSEND_LEVEL_STAR_MAX, WORLDSEND_LEVEL_STAR_MIN } from '../../../constants/chart'
+import { NormalizedTextField } from '../../../components/common/NormalizedTextField'
 import { SONG_EDIT_INPUT_LIMITS } from '../../../constants/songMaster'
 import type { UpdateWorldsendChartRequestDTO, WorldsendSongDTO } from '../../../types/api'
-import { toInputValue } from '../../../utils/rangeInput'
+import {
+  normalizeNonNegativeIntegerInput,
+  normalizeWorldsendLevelInput,
+  toInputValue,
+} from '../../../utils/rangeInput'
 import {
   SONG_EDIT_COPY,
+  SONG_EDIT_LABEL_CLASS,
   SONG_EDIT_NUMBER_INPUT_CLASS,
   SONG_EDIT_TEXT_INPUT_CLASS,
 } from '../songEditConstants'
-import {
-  normalizeNonNegativeIntegerInput,
-  parseWorldsendChartMetaEditValues,
-} from '../utils/songMetaEdit'
+import { parseWorldsendChartMetaEditValues } from '../utils/songMetaEdit'
 import SongEditSaveButton from './SongEditSaveButton'
 
 type Props = {
@@ -54,22 +56,28 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
       notesDesigner() !== initialValues().notesDesigner
   )
 
-  createEffect(() => {
-    if (!props.open) return
-    const chart = props.song.charts.WORLDSEND
-    const values = {
-      attribute: chart?.attribute ?? '',
-      levelStar: toInputValue(chart?.level_star),
-      notes: toInputValue(chart?.notes),
-      notesDesigner: chart?.notes_designer ?? '',
-    }
-    setInitialValues(values)
-    setAttribute(values.attribute)
-    setLevelStar(values.levelStar)
-    setNotes(values.notes)
-    setNotesDesigner(values.notesDesigner)
-    setValidationMessage('')
-  })
+  // 開いた時だけ初期値を同期し、開いている間の楽曲詳細の再取得で入力中の値を戻さない。
+  createEffect(
+    on(
+      () => props.open,
+      (open) => {
+        if (!open) return
+        const chart = props.song.charts.WORLDSEND
+        const values = {
+          attribute: chart?.attribute ?? '',
+          levelStar: toInputValue(chart?.level_star),
+          notes: toInputValue(chart?.notes),
+          notesDesigner: chart?.notes_designer ?? '',
+        }
+        setInitialValues(values)
+        setAttribute(values.attribute)
+        setLevelStar(values.levelStar)
+        setNotes(values.notes)
+        setNotesDesigner(values.notesDesigner)
+        setValidationMessage('')
+      }
+    )
+  )
 
   /**
    * WORLD'S END 譜面編集フォームを検証して送信する。
@@ -110,7 +118,7 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
       <form class="mt-5 flex min-h-0 flex-col" onSubmit={handleSubmit}>
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto">
           <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
+            <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
               {SONG_EDIT_COPY.attributeLabel}
             </TextField.Label>
             <TextField.Input
@@ -120,42 +128,28 @@ const WorldsendChartMetaEditDialog: Component<Props> = (props) => {
             />
           </TextField>
 
-          <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
-              {SONG_EDIT_COPY.levelLabel}
-            </TextField.Label>
-            <TextField.Input
-              value={levelStar()}
-              inputMode="numeric"
-              min={String(WORLDSEND_LEVEL_STAR_MIN)}
-              max={String(WORLDSEND_LEVEL_STAR_MAX)}
-              class={SONG_EDIT_NUMBER_INPUT_CLASS}
-              onInput={(event) => {
-                const next = normalizeNonNegativeIntegerInput(event.currentTarget.value)
-                if (next === null) return
-                setLevelStar(next)
-              }}
-            />
-          </TextField>
+          <NormalizedTextField
+            label={SONG_EDIT_COPY.levelLabel}
+            labelClass={SONG_EDIT_LABEL_CLASS}
+            value={levelStar()}
+            inputMode="numeric"
+            inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+            normalizeInput={normalizeWorldsendLevelInput}
+            onChange={setLevelStar}
+          />
+
+          <NormalizedTextField
+            label={SONG_EDIT_COPY.notesLabel}
+            labelClass={SONG_EDIT_LABEL_CLASS}
+            value={notes()}
+            inputMode="numeric"
+            inputClass={SONG_EDIT_NUMBER_INPUT_CLASS}
+            normalizeInput={normalizeNonNegativeIntegerInput}
+            onChange={setNotes}
+          />
 
           <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
-              {SONG_EDIT_COPY.notesLabel}
-            </TextField.Label>
-            <TextField.Input
-              value={notes()}
-              inputMode="numeric"
-              class={SONG_EDIT_NUMBER_INPUT_CLASS}
-              onInput={(event) => {
-                const next = normalizeNonNegativeIntegerInput(event.currentTarget.value)
-                if (next === null) return
-                setNotes(next)
-              }}
-            />
-          </TextField>
-
-          <TextField>
-            <TextField.Label class="mb-1 block text-sm text-text-muted">
+            <TextField.Label class={SONG_EDIT_LABEL_CLASS}>
               {SONG_EDIT_COPY.notesDesignerLabel}
             </TextField.Label>
             <TextField.Input

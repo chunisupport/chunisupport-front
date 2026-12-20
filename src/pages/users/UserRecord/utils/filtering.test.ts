@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import type { PlayerRecordDTO, SongDTO } from '../../../../types/api'
 import type { FilterState } from '../../../../types/recordFilter'
+import {
+  buildOverPowerChartEntries,
+  selectOverPowerSongEntries,
+} from '../../../../usecases/overpower/aggregation.ts'
 import { createLockedSongKey } from '../../../../usecases/overpower/lockedSongsBatch.ts'
 import { buildDefaultFilter } from '../../../../utils/recordFilterDefaults.ts'
 import type { PlayerRecordWithSongMeta } from '../../../../utils/recordMerger.ts'
@@ -9,7 +14,6 @@ import { createSearchTextCache } from '../../../../utils/searchHelpers.ts'
 import { buildUniFillMatrixRecordFilter } from '../../../../utils/uniFillMatrix.ts'
 import {
   createRecordTitleMatcher,
-  getDefaultFilter,
   isRecordMatched,
   isRecordMatchedWithTitleMatcher,
 } from './filtering'
@@ -49,21 +53,21 @@ const createRecord = (
 
 test('isRecordMatched はアーティスト名でも検索できる', () => {
   const record = createRecord({ artist: 'LeaF' })
-  const filters = { ...getDefaultFilter(), title: 'leaf' }
+  const filters = { ...buildDefaultFilter(), title: 'leaf' }
 
   assert.equal(isRecordMatched(record, filters), true)
 })
 
 test('isRecordMatched は reading 正規化したクエリでも検索できる', () => {
   const record = createRecord({ reading: 'カッツ' })
-  const filters = { ...getDefaultFilter(), title: 'ガッツ' }
+  const filters = { ...buildDefaultFilter(), title: 'ガッツ' }
 
   assert.equal(isRecordMatched(record, filters), true)
 })
 
 test('通常レコードは読みが空欄なら曲名を読みとして検索する', () => {
   // Given: 読みがないレコードと、濁点・小書きカナ・長音を正規化した検索条件。
-  const filters = { ...getDefaultFilter(), title: 'カツツコウヒウ' }
+  const filters = { ...buildDefaultFilter(), title: 'カツツコウヒウ' }
   for (const reading of [undefined, null, '', ' ', '\t\n　']) {
     const record = createRecord({ title: 'ガッツ・コーヒー', reading })
 
@@ -80,7 +84,7 @@ test('通常レコードは読みが空欄なら曲名を読みとして検索�
 
 test('isRecordMatchedWithTitleMatcher は事前生成したマッチャーで一致判定できる', () => {
   const record = createRecord({ artist: 'LeaF', reading: 'カッツ' })
-  const filters = { ...getDefaultFilter(), title: 'ｶﾞｯﾂ' }
+  const filters = { ...buildDefaultFilter(), title: 'ｶﾞｯﾂ' }
   const matcher = createRecordTitleMatcher(filters.title)
 
   assert.equal(isRecordMatchedWithTitleMatcher(record, filters, matcher), true)
@@ -136,7 +140,7 @@ test('isRecordMatched は難易度・ジャンル・バージョンの条件を�
     release_version: 'LUMINOUS',
   })
   const matchedFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     difficulties: ['EXPERT'],
     genres: ['niconico'],
     versions: ['LUMINOUS'],
@@ -151,7 +155,7 @@ test('isRecordMatched は難易度・ジャンル・バージョンの条件を�
 test('isRecordMatched は現在のOP対象譜面だけに絞り込める', () => {
   // Given
   const matchedFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     opTargetOnly: true,
     opTargetType: 'current',
   }
@@ -161,10 +165,71 @@ test('isRecordMatched は現在のOP対象譜面だけに絞り込める', () =>
   assert.equal(isRecordMatched(createRecord({ is_op_target: false }), matchedFilters), false)
 })
 
+test('isRecordMatched は集計対象キーで未プレイの譜面も絞り込める', () => {
+  // Given: ULTIMAが未解禁の曲で、共通集計が未プレイMASTERへフォールバックする。
+  const song: SongDTO = {
+    id: 'song-1',
+    title: 'Song',
+    reading: null,
+    name_folder_code: 'NUMBER',
+    genre: 'POPS',
+    artist: 'Artist',
+    release: null,
+    bpm: null,
+    jacket: null,
+    charts: {
+      MASTER: { const: 14, notes: null, is_const_unknown: false },
+      ULTIMA: { const: 16, notes: null, is_const_unknown: false },
+    },
+    maxop: 95,
+    is_maxop_unknown: false,
+    op_target_difficulty: 'ULTIMA',
+    is_new: false,
+    unlock_required: false,
+  }
+  const records: PlayerRecordDTO[] = [
+    {
+      ...createRecord({ id: 'song-1', is_op_target: false, is_played: false }),
+      difficulty: 'MASTER',
+    },
+  ]
+  const selected = selectOverPowerSongEntries(
+    buildOverPowerChartEntries([song], records, [], [{ id: 'song-1', is_ultima: true }])
+  )
+  const selectedKey = `${selected[0].currentChart.song.id}:${selected[0].currentChart.difficulty}`
+  const filters: FilterState = {
+    ...buildDefaultFilter(),
+    opTargetOnly: true,
+    opTargetType: 'aggregated',
+  }
+
+  // When & Then
+  assert.equal(
+    isRecordMatched(
+      records[0] as PlayerRecordWithSongMeta,
+      filters,
+      new Map(),
+      new Set(),
+      new Set([selectedKey])
+    ),
+    true
+  )
+  assert.equal(
+    isRecordMatched(
+      createRecord({ id: 'song-2', is_op_target: false }),
+      filters,
+      new Map(),
+      new Set(),
+      new Set([selectedKey])
+    ),
+    false
+  )
+})
+
 test('isRecordMatched はOP理論値対象と選択中の難易度をAND条件で判定する', () => {
   // Given
   const theoreticalFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     difficulties: ['EXPERT', 'MASTER', 'ULTIMA'],
     opTargetOnly: true,
     opTargetType: 'theoretical',
@@ -211,7 +276,7 @@ test('isRecordMatched はOP理論値対象と選択中の難易度をAND条件�
 
 test('isRecordMatchedWithTitleMatcher はお気に入り楽曲だけに絞り込める', () => {
   // Given
-  const filters: FilterState = { ...getDefaultFilter(), favoriteSongsOnly: true }
+  const filters: FilterState = { ...buildDefaultFilter(), favoriteSongsOnly: true }
   const matcher = createRecordTitleMatcher(filters.title)
 
   // When & Then
@@ -237,7 +302,7 @@ test('isRecordMatchedWithTitleMatcher はお気に入り楽曲だけに絞り込
 
 test('isRecordMatched は通常未解禁曲とULTIMA未解禁譜面を除外できる', () => {
   // Given
-  const filters: FilterState = { ...getDefaultFilter(), excludeLockedSongs: true }
+  const filters: FilterState = { ...buildDefaultFilter(), excludeLockedSongs: true }
   const normalLockedKeys = new Set([createLockedSongKey('song-1', false)])
   const ultimaLockedKeys = new Set([createLockedSongKey('song-1', true)])
 
@@ -277,7 +342,7 @@ test('isRecordMatched は通常未解禁曲とULTIMA未解禁譜面を除外で�
 test('isRecordMatched は譜面定数とスコアの範囲を判定できる', () => {
   const record = createRecord({ const: 14.7, score: 1007500 })
   const matchedFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     const: {
       min: 14.6,
       max: 14.8,
@@ -316,7 +381,7 @@ test('isRecordMatched は譜面定数とスコアの範囲を判定できる', (
 test('単曲レートの上限比較は0.01単位で隣の段階を除外しない', () => {
   // Given: 17.45から0.01を引くと17.439999999999998になり、直接比較では17.44を除外する
   const filters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     rating: { min: null, max: 17.45 - 0.01 },
   }
 
@@ -328,7 +393,7 @@ test('単曲レートの上限比較は0.01単位で隣の段階を除外しな�
 test('単曲レート範囲は境界を含み定数不明譜面を除外する', () => {
   // Given
   const filters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     rating: { min: 17.45, max: 18 },
   }
 
@@ -349,7 +414,7 @@ test('isRecordMatched はJUSTICE数の範囲をAJ済み譜面だけに適用す�
     justice_count: 12,
   })
   const matchedFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     justiceCount: {
       min: 10,
       max: 15,
@@ -388,7 +453,7 @@ test('isRecordMatched はJUSTICE数の範囲をAJ済み譜面だけに適用す�
 test('isRecordMatched はJUSTICE数指定中もAJCのコンボランプ条件を適用する', () => {
   // Given: JUSTICE数が範囲内にあるAJCと通常AJ、およびAJCだけを選択したフィルター。
   const filters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     justiceCount: {
       min: 0,
       max: 5,
@@ -418,7 +483,7 @@ test('isRecordMatched はJUSTICE数指定中もAJCのコンボランプ条件を
 test('isRecordMatched はOVER POWERの範囲をプレイ済み譜面だけに適用する', () => {
   const record = createRecord({ overpower: 88.123 })
   const matchedFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     overPower: {
       min: 88,
       max: 88.5,
@@ -453,7 +518,7 @@ test('isRecordMatched はランプ条件を判定できる', () => {
     clear_lamp: 'HARD',
   })
   const matchedFilters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     combo_lamp: ['FULL COMBO'],
     chain_lamp: ['FULL CHAIN GOLD'],
     hard_lamp: ['HARD'],
@@ -472,7 +537,7 @@ test('isRecordMatched はALL JUSTICE CRITICALをコンボランプ条件とし�
   // Given: 理論値の ALL JUSTICE レコードと AJC だけを選択したフィルター。
   const record = createRecord({ combo_lamp: 'ALL JUSTICE', score: MAX_SCORE })
   const filters: FilterState = {
-    ...getDefaultFilter(),
+    ...buildDefaultFilter(),
     combo_lamp: ['ALL JUSTICE CRITICAL'],
   }
 
@@ -505,12 +570,12 @@ test('プレイ済み未達成のフィルターは未プレイだけを一致�
     clear_lamp: null,
   })
   const played = createRecord({ is_played: true, score: 1_005_000 })
-  const playedFilter = buildUniFillMatrixRecordFilter(getDefaultFilter(), {
+  const playedFilter = buildUniFillMatrixRecordFilter(buildDefaultFilter(), {
     difficulty: 'MASTER',
     achievement: 'played',
     excludeLockedSongs: false,
   })
-  const sssFilter = buildUniFillMatrixRecordFilter(getDefaultFilter(), {
+  const sssFilter = buildUniFillMatrixRecordFilter(buildDefaultFilter(), {
     difficulty: 'MASTER',
     achievement: 'sss',
     excludeLockedSongs: false,
@@ -542,8 +607,8 @@ test('isRecordMatched は未プレイ除外と未プレイのスコア0扱いを
     clear_lamp: null,
   })
 
-  assert.equal(isRecordMatched(record, { ...getDefaultFilter(), excludeNoPlay: true }), false)
-  assert.equal(isRecordMatched(record, { ...getDefaultFilter(), unplayedOnly: true }), true)
+  assert.equal(isRecordMatched(record, { ...buildDefaultFilter(), excludeNoPlay: true }), false)
+  assert.equal(isRecordMatched(record, { ...buildDefaultFilter(), unplayedOnly: true }), true)
   assert.equal(
     isRecordMatched(
       createRecord({
@@ -554,7 +619,7 @@ test('isRecordMatched は未プレイ除外と未プレイのスコア0扱いを
         clear_lamp: null,
       }),
       {
-        ...getDefaultFilter(),
+        ...buildDefaultFilter(),
         score: { min: 0, max: 0 },
         scoreFilterMode: 'number',
       }
@@ -563,7 +628,7 @@ test('isRecordMatched は未プレイ除外と未プレイのスコア0扱いを
   )
   assert.equal(
     isRecordMatched(record, {
-      ...getDefaultFilter(),
+      ...buildDefaultFilter(),
       score: {
         min: 0,
         max: 0,
@@ -574,7 +639,7 @@ test('isRecordMatched は未プレイ除外と未プレイのスコア0扱いを
     }),
     true
   )
-  const minScoreFilter = getDefaultFilter()
+  const minScoreFilter = buildDefaultFilter()
   assert.equal(
     isRecordMatched(record, { ...minScoreFilter, score: { ...minScoreFilter.score, min: 1 } }),
     false
@@ -583,7 +648,7 @@ test('isRecordMatched は未プレイ除外と未プレイのスコア0扱いを
 
 test('isRecordMatched は楽曲名順が指定されている場合に一致するフォルダだけを対象にする', () => {
   // Given
-  const filters: FilterState = { ...getDefaultFilter(), nameFolders: ['A', 'KA'] }
+  const filters: FilterState = { ...buildDefaultFilter(), nameFolders: ['A', 'KA'] }
 
   // When & Then
   assert.equal(isRecordMatched(createRecord({ name_folder_code: 'KA' }), filters), true)
@@ -593,7 +658,7 @@ test('isRecordMatched は楽曲名順が指定されている場合に一致す�
 
 test('isRecordMatched は楽曲名順が null の場合に全フォルダを対象にする', () => {
   // Given
-  const filters: FilterState = { ...getDefaultFilter(), nameFolders: null }
+  const filters: FilterState = { ...buildDefaultFilter(), nameFolders: null }
 
   // When & Then
   assert.equal(isRecordMatched(createRecord({ name_folder_code: 'SA' }), filters), true)
@@ -602,7 +667,7 @@ test('isRecordMatched は楽曲名順が null の場合に全フォルダを対�
 
 test('isRecordMatched は楽曲名順が空配列の場合にどのレコードにも一致しない', () => {
   // Given
-  const filters: FilterState = { ...getDefaultFilter(), nameFolders: [] }
+  const filters: FilterState = { ...buildDefaultFilter(), nameFolders: [] }
 
   // When & Then
   assert.equal(isRecordMatched(createRecord({ name_folder_code: 'SA' }), filters), false)
@@ -654,7 +719,7 @@ for (const { query, expected } of [
 
 test('譜面定数フィルターは下限と上限に一致するレコードを含める', () => {
   // Given: 下限と上限ちょうどの譜面定数のレコード。
-  const filters: FilterState = { ...getDefaultFilter(), const: { min: 14.6, max: 14.8 } }
+  const filters: FilterState = { ...buildDefaultFilter(), const: { min: 14.6, max: 14.8 } }
 
   // When / Then: 境界値は除外せず残す。
   assert.equal(isRecordMatched(createRecord({ const: 14.6 }), filters), true)
@@ -663,7 +728,7 @@ test('譜面定数フィルターは下限と上限に一致するレコード�
 
 test('JUSTICE数フィルターは上限に一致するレコードを含める', () => {
   // Given: 上限と同じJUSTICE数のAJレコード。
-  const filters: FilterState = { ...getDefaultFilter(), justiceCount: { min: 10, max: 15 } }
+  const filters: FilterState = { ...buildDefaultFilter(), justiceCount: { min: 10, max: 15 } }
 
   // When / Then: 上限ちょうどは除外しない。
   assert.equal(
@@ -674,7 +739,7 @@ test('JUSTICE数フィルターは上限に一致するレコードを含める'
 
 test('OVER POWERフィルターは下限と上限に一致するレコードを含める', () => {
   // Given: 境界値と同じOVER POWERのレコード。
-  const filters: FilterState = { ...getDefaultFilter(), overPower: { min: 88, max: 88.5 } }
+  const filters: FilterState = { ...buildDefaultFilter(), overPower: { min: 88, max: 88.5 } }
 
   // When / Then: 境界値は除外せず残す。
   assert.equal(isRecordMatched(createRecord({ overpower: 88 }), filters), true)
@@ -683,7 +748,7 @@ test('OVER POWERフィルターは下限と上限に一致するレコードを�
 
 test('通常レコードの上位%が指定範囲の境界内にあるときだけ一致する', () => {
   // Given
-  const filters = { ...getDefaultFilter(), topPercent: { min: 1.25, max: 5.75 } }
+  const filters = { ...buildDefaultFilter(), topPercent: { min: 1.25, max: 5.75 } }
   const records = [1.24, 1.25, 3.5, 5.75, 5.76, null, undefined].map((top_percent) =>
     createRecord({ top_percent })
   )
@@ -700,5 +765,5 @@ test('通常レコードの上位%が指定範囲の境界内にあるときだ�
     isRecordMatched(createRecord({ top_percent: 3.5, is_played: false }), filters),
     false
   )
-  assert.equal(isRecordMatched(createRecord({ top_percent: null }), getDefaultFilter()), true)
+  assert.equal(isRecordMatched(createRecord({ top_percent: null }), buildDefaultFilter()), true)
 })

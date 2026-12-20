@@ -10,11 +10,15 @@ import { fetchUserApiCacheTimestamps, isAuthenticatedOwnUser } from './userApiCa
  * ログインユーザー本人の全楽曲レコードを IndexedDB キャッシュ判定付きで取得する。
  *
  * @param username - レコード取得対象のユーザー名。
+ * @param signal - 更新前の取得を中止するシグナル。
  * @returns キャッシュ、または API から取得したレコードレスポンス。
  */
-export const fetchUserRecordWithCache = async (username: string): Promise<UserRecordDTO> => {
+export const fetchUserRecordWithCache = async (
+  username: string,
+  signal?: AbortSignal
+): Promise<UserRecordDTO> => {
   if (!(await isAuthenticatedOwnUser(username))) {
-    return fetchUserRecord(username)
+    return fetchUserRecord(username, signal)
   }
 
   let timestamps: Awaited<ReturnType<typeof fetchUserApiCacheTimestamps>>
@@ -22,7 +26,7 @@ export const fetchUserRecordWithCache = async (username: string): Promise<UserRe
   try {
     timestamps = await fetchUserApiCacheTimestamps(username)
   } catch {
-    return fetchUserRecord(username)
+    return fetchUserRecord(username, signal)
   }
 
   try {
@@ -31,10 +35,11 @@ export const fetchUserRecordWithCache = async (username: string): Promise<UserRe
       return cachedRecord
     }
   } catch {
-    return fetchUserRecord(username)
+    return fetchUserRecord(username, signal)
   }
 
-  const response = await fetchUserRecord(username)
+  const response = await fetchUserRecord(username, signal)
+  signal?.throwIfAborted()
 
   try {
     await saveCachedUserRecord(

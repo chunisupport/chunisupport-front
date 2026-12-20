@@ -1,6 +1,7 @@
 import { PLAYER_DATA_STATISTICS_DIFFICULTIES } from '../constants/difficulty'
 import type {
   PlayerDataMetricDiffs,
+  PlayerDataNullableNumberDiff,
   PlayerDataNumberDiff,
   PlayerDataResult,
   PlayerDataStatisticsDifficulty,
@@ -23,7 +24,7 @@ export type NormalizedPlayerDataResult = NormalizedPlayerDataUpdateResult & {
 }
 
 type RegisterScoreCommitDependencies = {
-  commitPlayerData: (uploadToken: string) => Promise<PlayerDataResult>
+  commitPlayerData: (uploadToken: string, confirmed: boolean) => Promise<PlayerDataResult>
   clearUserApiCache: () => Promise<void>
   invalidateFriendRankings: () => Promise<void>
   ensureSongsLoaded: () => void
@@ -32,6 +33,8 @@ type RegisterScoreCommitDependencies = {
 
 type RegisterScoreCommitInput = {
   uploadToken: string
+  /** 本人が確認画面で、自分のデータとして登録すると確認したか。省略時は未確認 */
+  confirmed?: boolean
 }
 
 type RegisterScoreCommitResult = {
@@ -59,7 +62,18 @@ const createEmptyMetricDiffs = (): NormalizedPlayerDataMetricDiffs => ({
   overpower_percent: createEmptyFloat64Diff(),
 })
 
-/** 統計グループのゼロ値を生成する */
+/**
+ * 件数を表示できないランプ別件数の空値を生成する。
+ *
+ * @returns 登録前後の件数と増減がすべてnullの値。
+ */
+const createUnknownDiff = (): PlayerDataNullableNumberDiff => ({
+  before: null,
+  after: null,
+  delta: null,
+})
+
+/** 統計グループのゼロ値を生成する。ランプ別件数は旧形式で欠落するため、表示できない値にする */
 const createEmptyStatisticsGroup = (): PlayerDataStatisticsGroup => ({
   total_high_score: createEmptyDiff(),
   record_statistics: {
@@ -74,6 +88,12 @@ const createEmptyStatisticsGroup = (): PlayerDataStatisticsGroup => ({
     ss: createEmptyDiff(),
     s_plus: createEmptyDiff(),
     s: createEmptyDiff(),
+    fch_platinum: createUnknownDiff(),
+    fch_rainbow: createUnknownDiff(),
+    hard: createUnknownDiff(),
+    brave: createUnknownDiff(),
+    absolute: createUnknownDiff(),
+    catastrophy: createUnknownDiff(),
   },
 })
 
@@ -154,17 +174,19 @@ export const requestChangedSongMasters = (
 }
 
 /**
- * 一時保存済みスコアを確定し、結果表示に必要な副作用を開始する。
+ * 一時保存済みスコアを確定し、キャッシュ破棄と最新更新画面の表示準備（楽曲マスタの先読み）を開始する。
  *
- * @param input - アップロードトークン。
+ * @param input - アップロードトークンと本人確認の有無。
  * @param dependencies - API呼び出しと周辺データ取得を行う依存関数群。
- * @returns 補助キャッシュの更新完了を待たずに返す、正規化済み登録結果。
+ * @returns 補助キャッシュの更新完了を待たずに返す、正規化済み登録結果。正規化は楽曲マスタ先読みの判定にも使う。
  */
 export const commitRegisterScore = async (
   input: RegisterScoreCommitInput,
   dependencies: RegisterScoreCommitDependencies
 ): Promise<RegisterScoreCommitResult> => {
-  const result = normalizePlayerDataResult(await dependencies.commitPlayerData(input.uploadToken))
+  const result = normalizePlayerDataResult(
+    await dependencies.commitPlayerData(input.uploadToken, input.confirmed ?? false)
+  )
 
   // 確定済みスコアの結果表示は、派生キャッシュ更新の失敗で妨げない。
   void Promise.allSettled([

@@ -7,6 +7,7 @@ import { CourseClassMark } from '../../../components/common/course/CourseRecordP
 import AdminRankingLink from '../../../components/common/ranking/AdminRankingLink'
 import { buildAdminCourseRankingPath, COURSES_PATH } from '../../../constants/routes'
 import { joinDocumentTitleParts } from '../../../constants/site'
+import { createUserRecordQuery } from '../../../hooks/createUserRecordQuery'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import {
   courseDetailQueryOptions,
@@ -14,7 +15,7 @@ import {
   courseStatsQueryOptions,
 } from '../../../queries/courses'
 import { ratingBandsQueryOptions } from '../../../queries/ratingBands'
-import { userRatingQueryOptions, userRecordQueryOptions } from '../../../queries/users'
+import { userRatingQueryOptions } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { formatCourseClassLabel } from '../../../utils/courseClassDisplay'
 import { buildCourseTrackBestRecords } from '../../../utils/courseTracks'
@@ -46,12 +47,10 @@ const CourseDetail = () => {
     enabled: Boolean(course()),
   }))
   const tracks = () => detailQuery.data?.tracks ?? []
-  const trackScoresQuery = useQuery(() =>
-    userRecordQueryOptions(
-      authSession.user?.last_score_update && tracks().some((track) => track.candidates.length > 0)
-        ? username()
-        : null
-    )
+  const trackScoresQuery = createUserRecordQuery(() =>
+    authSession.user?.last_score_update && tracks().some((track) => track.candidates.length > 0)
+      ? username()
+      : null
   )
   const trackRecords = createMemo(() => {
     const records = trackScoresQuery.data
@@ -115,7 +114,7 @@ const CourseDetail = () => {
                   <p class="font-oswald text-xs font-semibold tracking-wider text-text-muted">
                     {COURSE_PAGE_COPY.classPrefix} {formatCourseClassLabel(currentCourse().class)}
                   </p>
-                  <h1 class="font-sans text-xl leading-snug font-semibold break-words sm:text-2xl">
+                  <h1 class="font-sans text-xl leading-snug font-semibold wrap-break-word sm:text-2xl">
                     {currentCourse().name}
                   </h1>
                 </div>
@@ -140,7 +139,7 @@ const CourseDetail = () => {
                 <Show when={isAuthenticated()}>
                   {/* lg未満では子要素をグリッドに展開し、自分のスコアをコース楽曲より上に出す */}
                   <div class="contents lg:block lg:min-w-0 lg:space-y-4">
-                    <div class="order-first min-w-0 lg:order-none">
+                    <div class="order-first min-w-0 lg:order-0">
                       <CourseOwnScoreCard record={currentCourse()} />
                     </div>
                     <Show when={currentCourse().is_played && username()}>

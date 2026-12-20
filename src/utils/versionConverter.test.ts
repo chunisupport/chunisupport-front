@@ -5,6 +5,7 @@ import {
   getReleasedVersionShortNames,
   getTodayChunithmDate,
   resolveVersionNameByReleaseDate,
+  sortVersionsNewestFirst,
 } from './versionConverter'
 
 test('基準日以前に稼働開始したバージョンだけを返すこと', () => {
@@ -151,4 +152,23 @@ test('リリース日と稼働日が同じ日はそのバージョンを返す�
 
   // Then: 当日を含むため新バージョンになる。
   assert.equal(result, 'CHUNITHM XCROSS')
+})
+
+test('API の返却順によらず稼働開始日の新しい順に並べること', () => {
+  // Given: 稼働開始日がばらばらの順で並んだバージョン一覧がある。
+  const versions = [
+    { name: 'CHUNITHM SUN', released_at: '2023-05-11' },
+    { name: 'CHUNITHM VERSE', released_at: '2024-12-12' },
+    { name: 'CHUNITHM', released_at: '2015-07-16' },
+  ]
+
+  // When: 新しい順に並べる。
+  const result = sortVersionsNewestFirst(versions)
+
+  // Then: 稼働開始日の降順になり、元の配列は変わらない。
+  assert.deepEqual(
+    result.map((version) => version.name),
+    ['CHUNITHM VERSE', 'CHUNITHM SUN', 'CHUNITHM']
+  )
+  assert.equal(versions[0]?.name, 'CHUNITHM SUN')
 })

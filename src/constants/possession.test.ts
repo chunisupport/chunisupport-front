@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { getPossessionClassName, isPossessionName } from './possession'
 
-for (const name of ['normal', 'silver', 'gold', 'platina', 'rainbow']) {
+for (const name of ['normal', 'silver', 'gold', 'platina', 'rainbow', 'kiwami']) {
   test(`ポゼッション名の正規値${name}を受け入れる`, () => {
     // Given: API契約上の正規名称。
     const input = name
@@ -28,6 +28,7 @@ for (const [name, expectedClass] of [
   ['gold', 'user-nameplate--colored user-nameplate--gold'],
   ['platina', 'user-nameplate--colored user-nameplate--platina'],
   ['rainbow', 'user-nameplate--colored user-nameplate--rainbow'],
+  ['kiwami', 'user-nameplate--colored user-nameplate--kiwami'],
 ]) {
   test(`${name}のポゼッション名を対応する背景クラス名へ変換する`, () => {
     // Given: 着色対象のポゼッション名。

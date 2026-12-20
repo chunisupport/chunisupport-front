@@ -2,6 +2,7 @@ import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
 import LockKeyholeOpen from 'lucide-solid/icons/lock-keyhole-open'
 import { Show } from 'solid-js'
 import { addMyLockedSong, deleteMyLockedSong, fetchUserLockedSongs } from '../../../api/users'
+import { userQueryKeys } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { SONG_DETAIL_LOCKED_COPY } from '../constants'
 import { createSongDetailSetting } from './createSongDetailSetting'
@@ -24,6 +25,7 @@ const SongLockedButtons = (props: Props) => {
   const setting = createSongDetailSetting({
     username,
     songId: () => props.songId,
+    queryKey: ({ username, songId }) => userQueryKeys.songLockedSetting(username, songId),
     load: async ({ username, songId }) => {
       const response = await fetchUserLockedSongs(username)
       return {

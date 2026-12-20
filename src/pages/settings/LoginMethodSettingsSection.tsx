@@ -1,9 +1,9 @@
+import { createQuery, useQueryClient } from '@tanstack/solid-query'
 import { linkWithPopup, reauthenticateWithPopup, type User, unlink } from 'firebase/auth'
 import KeyRound from 'lucide-solid/icons/key-round'
 import RefreshCw from 'lucide-solid/icons/refresh-cw'
-import { createResource, createSignal, For, Show } from 'solid-js'
+import { createSignal, For, Show } from 'solid-js'
 
-import { fetchXAccount } from '../../api/xAccount'
 import { AuthProviderIcon } from '../../components/auth/AuthProviderIcon'
 import { AppButton } from '../../components/common/AppButton'
 import { showSuccessToast } from '../../components/common/AppToast'
@@ -12,6 +12,8 @@ import type { AuthProviderDefinition, AuthProviderKind } from '../../constants/a
 import { VISIBLE_AUTH_PROVIDERS } from '../../lib/authProviders'
 import { isFeatureEnabled } from '../../lib/featureFlags'
 import { auth, createAuthProvider } from '../../lib/firebase'
+import { xAccountQueryKeys, xAccountQueryOptions } from '../../queries/xAccount'
+import type { XAccountDTO } from '../../types/api'
 import {
   canUnlinkAuthProvider,
   findLinkedAuthAccount,
@@ -71,10 +73,21 @@ export const LoginMethodSettingsSection = (props: LoginMethodSettingsSectionProp
   const [operationError, setOperationError] = createSignal<LoginMethodError>()
   // @ID は表示を補うだけなので、取得に失敗しても表示名で代用して欄全体は表示する。
   // X でのログインが無効な環境では X の行を出さないため、取得もしない。
-  const [xAccount, { mutate: mutateXAccount }] = createResource(
-    () => isFeatureEnabled('x_login') || undefined,
-    () => fetchXAccount().catch(() => null)
-  )
+  const queryClient = useQueryClient()
+  const xAccountQuery = createQuery(() => xAccountQueryOptions(isFeatureEnabled('x_login')))
+  /** @returns 取得済みの連携中の X アカウント。未取得の場合は undefined。 */
+  const xAccount = () => xAccountQuery.data
+  /**
+   * 連携・更新で取得し直した X アカウントを表示に反映する。
+   * 画面を離れて破棄済みの場合は、queryを作り直さないよう何もしない。
+   *
+   * @param account - API に保存された X アカウント。
+   * @returns なし。
+   */
+  const mutateXAccount = (account: XAccountDTO): void => {
+    if (!queryClient.getQueryState(xAccountQueryKeys.current())) return
+    queryClient.setQueryData(xAccountQueryKeys.current(), account)
+  }
 
   /**
    * 連携・解除・更新を1件ずつ実行する。成功はトーストで知らせ、失敗は対象の行に表示する。

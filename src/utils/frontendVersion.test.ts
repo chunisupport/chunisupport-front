@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { checkForFrontendUpdate, notifyWhenNewFrontendIsAvailable } from './frontendVersion.ts'
+import {
+  checkForFrontendUpdate,
+  notifyWhenNewFrontendIsAvailable,
+  reloadWhenNewFrontendIsAvailable,
+} from './frontendVersion.ts'
 
 test('公開中のビルドIDが実行中と異なる場合は一度だけ更新を通知する', async () => {
   // Given: 新しいビルドが公開され、まだ通知していない。
@@ -143,4 +147,78 @@ test('バージョン情報を取得できない場合は既存エラー処理�
     })
   )
   assert.equal(notifyCount, 0)
+})
+
+/**
+ * 再読み込み判定のテスト用依存関係を作る。
+ *
+ * @param publishedBuildId - 公開中として返すビルドID。
+ * @param session - セッション値の保存先。
+ * @returns 依存関係と再読み込み回数の取得関数。
+ */
+const createReloadDependencies = (publishedBuildId: string, session: Map<string, string>) => {
+  let reloadCount = 0
+  return {
+    dependencies: {
+      currentBuildId: 'current-build',
+      fetchVersion: async () => ({ buildId: publishedBuildId }),
+      getSessionValue: (key: string) => session.get(key) ?? null,
+      setSessionValue: (key: string, value: string) => session.set(key, value),
+      reload: () => {
+        reloadCount += 1
+      },
+    },
+    reloadCount: () => reloadCount,
+  }
+}
+
+test('新しいビルドが公開されている場合は公開ビルドごとに一度だけ再読み込みする', async () => {
+  // Given: 新しいビルドが公開され、まだ再読み込みしていない。
+  const session = new Map<string, string>()
+  const first = createReloadDependencies('new-build', session)
+
+  // When: チャンク取得失敗で再読み込みを判定する。
+  const reloaded = await reloadWhenNewFrontendIsAvailable(first.dependencies)
+
+  // Then: 再読み込みする。
+  assert.equal(reloaded, true)
+  assert.equal(first.reloadCount(), 1)
+
+  // When: 再読み込み後も同じ公開ビルドで取得に失敗する。
+  const second = createReloadDependencies('new-build', session)
+  const reloadedAgain = await reloadWhenNewFrontendIsAvailable(second.dependencies)
+
+  // Then: ループを避けるため再読み込みしない。
+  assert.equal(reloadedAgain, false)
+  assert.equal(second.reloadCount(), 0)
+})
+
+test('公開中のビルドが実行中と同じ場合は再読み込みしない', async () => {
+  // Given: 実行中と同じビルドが公開されている。
+  const { dependencies, reloadCount } = createReloadDependencies('current-build', new Map())
+
+  // When: チャンク取得失敗で再読み込みを判定する。
+  const reloaded = await reloadWhenNewFrontendIsAvailable(dependencies)
+
+  // Then: 再読み込みしない。
+  assert.equal(reloaded, false)
+  assert.equal(reloadCount(), 0)
+})
+
+test('バージョン確認に失敗した場合は再読み込みしない', async () => {
+  // Given: バージョン確認が失敗する。
+  const { dependencies, reloadCount } = createReloadDependencies('new-build', new Map())
+  const failingDependencies = {
+    ...dependencies,
+    fetchVersion: async () => {
+      throw new Error('network')
+    },
+  }
+
+  // When: チャンク取得失敗で再読み込みを判定する。
+  const reloaded = await reloadWhenNewFrontendIsAvailable(failingDependencies)
+
+  // Then: 再読み込みしない。
+  assert.equal(reloaded, false)
+  assert.equal(reloadCount(), 0)
 })
