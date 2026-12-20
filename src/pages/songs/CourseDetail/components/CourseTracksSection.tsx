@@ -40,7 +40,7 @@ import {
 } from '../../../../constants/courseTracks'
 import { getCoursePickKeys, saveCoursePickKeys } from '../../../../stores/coursePicks'
 import type { CourseDetailDTO, CourseTrackCandidateDTO } from '../../../../types/api'
-import { toChartLevelLabel } from '../../../../utils/chartLevel'
+import { formatChartConstLabel } from '../../../../utils/chartConstFormat'
 import {
   type CourseCandidateDifficulty,
   type CourseCandidateFilter,
@@ -104,7 +104,7 @@ const TRACK_CARD_INNER_LINK_CLASS =
 const formatChartMetaLabel = (chart: CourseTrackCandidateDTO): string => {
   // コース詳細では属性と星数だけで足りるため、ノーツ数は表示しない
   if (chart.difficulty === 'WORLDSEND') return formatCourseWorldsendChart({ ...chart, notes: null })
-  return chart.is_const_unknown ? `Lv.${toChartLevelLabel(chart.const)}` : chart.const.toFixed(1)
+  return formatChartConstLabel(chart)
 }
 
 /**

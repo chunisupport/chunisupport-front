@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { formatChartConst, truncateChartConst } from './chartConstFormat'
+import { formatChartConst, formatChartConstLabel, truncateChartConst } from './chartConstFormat'
 
 test('譜面定数は小数点以下1桁で切り捨てられること', () => {
   // Given
@@ -22,4 +22,18 @@ test('譜面定数を小数点以下1桁の数値へ切り捨てること', () =
 
   // Then
   assert.equal(result, 12.7)
+})
+
+test('定数が判明している譜面は譜面定数を、不明な譜面はレベルを表示すること', () => {
+  // Given
+  const knownChart = { const: 14.5, is_const_unknown: false }
+  const unknownChart = { const: 14.5, is_const_unknown: true }
+
+  // When
+  const knownLabel = formatChartConstLabel(knownChart)
+  const unknownLabel = formatChartConstLabel(unknownChart)
+
+  // Then
+  assert.equal(knownLabel, '14.5')
+  assert.equal(unknownLabel, 'Lv.14+')
 })
