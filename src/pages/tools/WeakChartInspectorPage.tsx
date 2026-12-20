@@ -25,17 +25,17 @@ import {
   saveWeakChartInspectorVersion,
 } from './weakChartInspectorVersionStorage'
 
-/** 版ごとの表示内容。選んだ版だけを読み込むよう遅延 import にする。 */
+/** バージョンごとの表示内容。選んだバージョンだけを読み込むよう遅延 import にする。 */
 const VERSION_VIEWS: Record<WeakChartInspectorVersion, Component> = {
   unified: lazy(() => loadChunkWithFrontendReload(() => import('./UnifiedWeakChartInspector'))),
   legacy: lazy(() => loadChunkWithFrontendReload(() => import('./LegacyWeakChartInspector'))),
 }
 
 /**
- * 苦手譜面インスペクターの見出しと版の切り替えを表示する。
- * 片方の版が読み込みに失敗しても切り替えられるよう、エラー境界は版ごとに作り直す。
+ * 苦手譜面インスペクターの見出しとバージョンの切り替えを表示する。
+ * 片方のバージョンが読み込みに失敗しても切り替えられるよう、エラー境界はバージョンごとに作り直す。
  *
- * @returns 選択中の版の分析結果を含むツール画面。
+ * @returns 選択中のバージョンの分析結果を含むツール画面。
  */
 const WeakChartInspectorPage = (): JSX.Element => {
   const tool = getToolLink(WEAK_CHART_INSPECTOR_PATH)
@@ -43,9 +43,9 @@ const WeakChartInspectorPage = (): JSX.Element => {
   const [version, setVersion] = createSignal(readWeakChartInspectorVersion())
 
   /**
-   * 選択した版へ切り替え、次回の表示でも使えるよう保存する。
+   * 選択したバージョンへ切り替え、次回の表示でも使えるよう保存する。
    *
-   * @param next - 選択した版。
+   * @param next - 選択したバージョン。
    * @returns なし。
    */
   const changeVersion = (next: WeakChartInspectorVersion): void => {

@@ -12,10 +12,10 @@ export type UserRecordQueryRefreshOptions = {
 }
 
 /**
- * 楽曲マスタの変更世代を確認してから、ユーザーの全楽曲レコードを取得する。
- * 変更世代をキーに含めるため、楽曲マスタの更新前に取得したレコードを更新後のマスタと組み合わせない。
- * 変更世代の確認中もレコードの読み込み中として扱い、確認に失敗してもレコードは取得する。
- * 変更世代が変わった場合は、取り直すまでレコードを未取得として扱う。
+ * 楽曲マスタのリビジョンを確認してから、ユーザーの全楽曲レコードを取得する。
+ * リビジョンをキーに含めるため、楽曲マスタの更新前に取得したレコードを更新後のマスタと組み合わせない。
+ * リビジョンの確認中もレコードの読み込み中として扱い、確認に失敗してもレコードは取得する。
+ * リビジョンが変わった場合は、取り直すまでレコードを未取得として扱う。
  *
  * @param username - 対象ユーザー名。取得不要ならnull。
  * @param refreshOptions - 画面ごとに上書きする再取得設定。
@@ -25,16 +25,16 @@ export const createUserRecordQuery = (
   username: Accessor<string | null>,
   refreshOptions?: UserRecordQueryRefreshOptions
 ) => {
-  // 変更世代が変わるとレコードも取り直すため、画面の再取得設定を変更世代の確認にも揃える。
+  // リビジョンが変わるとレコードも取り直すため、画面の再取得設定をリビジョンの確認にも揃える。
   const songsUpdatedAt = createQuery(() => ({
     ...songsUpdatedAtQueryOptions(),
     ...refreshOptions,
     enabled: Boolean(username()),
   }))
   /**
-   * レコードのキーに含める楽曲マスタの変更世代を返す。
-   * 再確認に失敗した場合は、保持している前回の変更世代を使わず null にする。
-   * @returns 変更世代。確認中は undefined、確認に失敗した場合は null。
+   * レコードのキーに含める楽曲マスタのリビジョンを返す。
+   * 再確認に失敗した場合は、保持している前回のリビジョンを使わず null にする。
+   * @returns リビジョン。確認中は undefined、確認に失敗した場合は null。
    */
   const songsRevision = (): number | null | undefined => {
     if (songsUpdatedAt.isPending) return undefined
@@ -46,14 +46,14 @@ export const createUserRecordQuery = (
     ...refreshOptions,
   }))
   /**
-   * 取得対象のユーザーがいて、楽曲マスタの変更世代を確認中か判定する。
-   * @returns 変更世代の確認待ちでレコードを取得できない間は true。
+   * 取得対象のユーザーがいて、楽曲マスタのリビジョンを確認中か判定する。
+   * @returns リビジョンの確認待ちでレコードを取得できない間は true。
    */
   const isResolvingSongsRevision = (): boolean =>
     Boolean(username()) && songsRevision() === undefined
 
   return {
-    /** @returns 現在の変更世代で取得済みの全楽曲レコード。 */
+    /** @returns 現在のリビジョンで取得済みの全楽曲レコード。 */
     get data() {
       return records.data
     },
@@ -73,7 +73,7 @@ export const createUserRecordQuery = (
     get isPending() {
       return records.isPending
     },
-    /** @returns 変更世代の確認中、またはレコードの初回取得中なら true。 */
+    /** @returns リビジョンの確認中、またはレコードの初回取得中なら true。 */
     get isLoading() {
       return records.isLoading || isResolvingSongsRevision()
     },

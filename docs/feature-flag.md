@@ -22,7 +22,7 @@ PUBLIC_APP_ENV=develop
 
 `rsbuild.config.mjs` で必須チェックと値の検証を行います。未設定・不正値の場合、`pnpm build` だけでなく `pnpm dev` / `pnpm start` も失敗します。`NODE_ENV` や Rsbuild のビルドモードとは別の設定であり、本番ビルドでも `PUBLIC_APP_ENV=develop` を指定できます。
 
-ホスティング（Cloudflare Pages 等）の各環境に、配備先に対応する値を設定してからマージしてください。`develop` のまま本番成果物を作る事故は値の検証では防げません。環境ごとに明示設定し、環境別にビルドしてください。
+ホスティング（Cloudflare Pages 等）の各環境に、デプロイ先に対応する値を設定してからマージしてください。`develop` のまま本番用ビルドを作る事故は値の検証では防げません。環境ごとに明示的に設定し、環境別にビルドしてください。
 
 CI は `.env.example` をコピーするため、`develop` としてのみ検証します。導入時には `staging` / `production` を指定した `pnpm build` も確認します。
 
@@ -68,7 +68,7 @@ export const FEATURE_FLAG_DEFINITIONS = {
 `profile_comment` が有効になるビルドは、`PUBLIC_APP_ENV=develop` と `PUBLIC_APP_ENV=staging` です。
 
 - ローカルは `.env` の `PUBLIC_APP_ENV=develop`（`.env.example` と同じ）で有効です。
-- develop プレビューは配備先の `PUBLIC_APP_ENV=develop`、ステージングは `PUBLIC_APP_ENV=staging` で有効です。
+- develop プレビューはデプロイ先の `PUBLIC_APP_ENV=develop`、ステージングは `PUBLIC_APP_ENV=staging` で有効です。
 - 本番（`main` / chunisupport.net）は `PUBLIC_APP_ENV=production` でビルドします。定義の `production` は `false` です。判定は明示的な `true` だけを有効にするため、本番ビルドではオフになります。
 
 ## 利用ルール
@@ -95,11 +95,11 @@ export const FEATURE_FLAG_DEFINITIONS = {
 
 ### API と連動する機能
 
-フロントと API の設定は別成果物であり、自動同期しません。
+フロントと API の設定は別々にビルド・デプロイされるため、自動同期しません。
 
 - 有効化は API → フロントの順に行います。
 - 無効化・ロールバックは原則フロント → API の順に行います。
-- 配信済み・起動中の古いフロントから無効化済み API を呼ぶと 404 が返り得ます。既存のエラー処理で扱ってください。
+- 配信済み・起動中の古いフロントから無効化済み API を呼ぶと 404 が返る可能性があります。既存のエラー処理で扱ってください。
 - フロントのフラグは表示制御のみです。認可・保護は API 側で担保します。
 
 ## 追加・公開・削除の手順

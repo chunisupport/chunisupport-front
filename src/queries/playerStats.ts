@@ -10,11 +10,11 @@ export const playerStatsQueryKeys = {
   all: ['own-player-stats'] as const,
   /** @returns 統計ダッシュボード・UNI埋めマトリクスで共有するqueryキー。 */
   dashboard: () => [...playerStatsQueryKeys.all, 'dashboard'] as const,
-  /** @returns 苦手譜面インスペクター旧版のqueryキー。 */
+  /** @returns 苦手譜面インスペクター（旧バージョン）のqueryキー。 */
   legacyWeakChart: () => [...playerStatsQueryKeys.all, 'legacy-weak-chart'] as const,
 }
 
-/** 苦手譜面インスペクター旧版の表示と集計に必要な取得データ。 */
+/** 苦手譜面インスペクター（旧バージョン）の表示と集計に必要な取得データ。 */
 export type LegacyWeakChartInspectorData = {
   /** ログインユーザーの通常譜面レコード */
   records: PlayerRecordDTO[]
@@ -25,7 +25,7 @@ export type LegacyWeakChartInspectorData = {
 /**
  * ログインユーザーのレコードと理論値OVER POWER対象難易度を取得する。
  *
- * @returns 苦手譜面インスペクター旧版で使用するレコードと対象難易度。
+ * @returns 苦手譜面インスペクター（旧バージョン）で使用するレコードと対象難易度。
  */
 const fetchLegacyWeakChartInspectorData = async (): Promise<LegacyWeakChartInspectorData> => {
   const me = await fetchMe()
@@ -57,11 +57,11 @@ export const ownPlayerStatsQueryOptions = () =>
   })
 
 /**
- * 苦手譜面インスペクター旧版のquery optionsを生成する。
+ * 苦手譜面インスペクター（旧バージョン）のquery optionsを生成する。
  * ログイン中のアカウントに依存するため画面を離れたら保持せず、取得失敗は画面のErrorBoundaryへ渡す。
  * 集計の作り直しを避けるため、フォーカス復帰時は再取得しない。
  *
- * @returns 苦手譜面インスペクター旧版用のquery options。
+ * @returns 苦手譜面インスペクター（旧バージョン）用のquery options。
  */
 export const legacyWeakChartInspectorQueryOptions = () =>
   queryOptions({

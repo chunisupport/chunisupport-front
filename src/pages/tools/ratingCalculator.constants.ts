@@ -73,7 +73,7 @@ export const RATING_CALCULATOR_COPY = {
   bestFloorChipPrefix: 'ベスト枠下限',
   newFloorChipPrefix: '新曲枠下限',
   unreachableScoreMessage: (maxRating: string): string =>
-    `この譜面定数では到達不能（上限 ${maxRating}）`,
+    `この譜面定数では到達不可（上限 ${maxRating}）`,
   framePreviewTitle: '枠入りプレビュー',
   bestFrameLabel: 'ベスト枠 (30曲)',
   newFrameLabel: '新曲枠 (20曲)',
@@ -86,7 +86,7 @@ export const RATING_CALCULATOR_COPY = {
   requiredScoresTableConstHeader: '定数',
   requiredScoresTableScoreHeader: '必要スコア',
   requiredScoresTableRankHeader: 'ランク',
-  unreachableCellLabel: '到達不能',
+  unreachableCellLabel: '到達不可',
   solveTargetButtonLabel: '算出対象にする',
   solvingBadge: '算出中',
   resetToOwnDataButton: '自分の現在値に戻す',
