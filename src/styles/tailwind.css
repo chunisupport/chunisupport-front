@@ -1838,7 +1838,7 @@
       var(--goal-card-drag-ripple-start-delay);
   }
 
-  /* バージョン制覇称号のランク色（SPIRIT=銀 / TRIBUTE=金 / LEGEND=プラチナ / FOREVER=虹） */
+  /* バージョン制覇称号のランク色（SPIRIT=銀 / TRIBUTE=金 / LEGEND=虹 / FOREVER=プラチナ） */
   .version-conquest-title-accent {
     background-color: var(--version-conquest-title-bg);
     background-image: var(--version-conquest-title-image);
@@ -1863,13 +1863,13 @@
     --version-conquest-title-border: var(--cs-color-possession-gold-border);
   }
 
-  .version-conquest-title--legend {
+  .version-conquest-title--forever {
     --version-conquest-title-bg: var(--cs-color-possession-platina-bg);
     --version-conquest-title-image: var(--cs-gradient-possession-platina-bg);
     --version-conquest-title-border: var(--cs-color-possession-platina-border);
   }
 
-  .version-conquest-title--forever {
+  .version-conquest-title--legend {
     --version-conquest-title-bg: var(--cs-color-possession-rainbow-bg);
     --version-conquest-title-image: var(--cs-gradient-possession-rainbow-bg);
     --version-conquest-title-border: var(--cs-color-possession-rainbow-border);
