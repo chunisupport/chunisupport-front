@@ -28,7 +28,7 @@ const BORDER_CALCULATOR_COPY = {
   targetScoreLabel: '目標スコア',
   targetJusticeLabel: '目標JUSTICE数',
   fullComboOnlyLabel: 'FULL COMBO指定（MISSを0に固定）',
-  unreachableMessage: '理論値を超えるため到達不能です。',
+  unreachableMessage: '理論値を超えるため到達できません。',
   noCandidatesMessage: '条件に合う候補はありません。',
   noSongCandidatesMessage: '該当する楽曲はありません。',
   missingChartMessage: '選択した譜面のノーツ数が未登録です。ノーツ数を手入力してください。',

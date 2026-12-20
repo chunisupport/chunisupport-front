@@ -9,9 +9,9 @@ import type { WorldsendSongDTO } from '../../types/api'
 
 type WorldsendSongsResponse = { songs: WorldsendSongDTO[] }
 
-/** WORLD'S END 楽曲一覧と、その一覧が反映済みであることを確認できた変更世代。 */
+/** WORLD'S END 楽曲一覧と、その一覧が反映済みであることを確認できたリビジョン。 */
 type WorldsendSongsWithRevision = WorldsendSongsResponse & {
-  /** 一覧の取得前に確認した変更世代。確認に失敗した場合は undefined。 */
+  /** 一覧の取得前に確認したリビジョン。確認に失敗した場合は undefined。 */
   revision: number | undefined
 }
 
@@ -23,10 +23,10 @@ type FetchWorldsendSongsWithCacheOptions = {
 
 /**
  * WORLD'S END 楽曲一覧を IndexedDB キャッシュ判定付きで取得する。
- * 変更世代の確認とキャッシュ読み込みは並行して行い、変更世代が一致すればキャッシュを返す。
+ * リビジョンの確認とキャッシュ読み込みは並行して行い、リビジョンが一致すればキャッシュを返す。
  *
  * @param options - キャッシュ利用方法。
- * @returns キャッシュ、または API から取得した WORLD'S END 楽曲一覧と、一覧が反映済みの変更世代。
+ * @returns キャッシュ、または API から取得した WORLD'S END 楽曲一覧と、一覧が反映済みのリビジョン。
  */
 export const fetchWorldsendSongsWithCache = async (
   options: FetchWorldsendSongsWithCacheOptions = {}

@@ -229,7 +229,7 @@ export function parseOptionalRangeNumberInput(
  * 範囲の片側入力を更新した次の範囲値を返す。
  *
  * @param current - 現在の範囲値。
- * @param key - 更新対象の範囲端。
+ * @param key - 更新対象（下限または上限）。
  * @param value - 入力欄から受け取った文字列。
  * @param options - 許可範囲、整数指定、小数桁数の設定。
  * @returns 更新後の範囲値。

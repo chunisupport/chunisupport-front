@@ -128,7 +128,7 @@
 
 ### ダイアログ内スクロールコンテナとフォーカスリング
 
-- スクロール領域 (`overflow-y-auto` 等) 内で `w-full` の入力欄・選択カードを使う場合、フォーカスリングは必ず内側に出してください (`ring-inset` / `focus:ring-inset` / `focus-visible:ring-inset` / `focus-within:ring-inset` / `peer-focus-visible:ring-inset`)。外側 (`ring-2` のみ) は上下左右がスクロールポートで切れて見えます。
+- スクロール領域 (`overflow-y-auto` 等) 内で `w-full` の入力欄・選択カードを使う場合、フォーカスリングは必ず内側に出してください (`ring-inset` / `focus:ring-inset` / `focus-visible:ring-inset` / `focus-within:ring-inset` / `peer-focus-visible:ring-inset`)。外側 (`ring-2` のみ) は上下左右がスクロール領域の端で切れて見えます。
 - `pr-1` のみでは右しか逃げず、左・上・下は切れたままになるため、パディングでの回避に頼らないでください。`scrollbar-none` と padding なしの組み合わせは特に切れやすいです。
 - 新規のダイアログ内入力欄は個別に外側リングを書かず、対処済みの共通スタイル (`FILTER_DIALOG_FIELD_FOCUS_CLASS`、`GOAL_FIELD_FOCUS_CLASS`、`AppSelect` / `AppMultiSelect` のトリガー、`SONG_FILTER_INPUT_CLASS` 等) を優先利用してください。
 - ヘッダー/フッター (`shrink-0` + `Dialog.Content` の `p-4` / `p-6` 内) のボタンは切れないため、外側のままで構いません。内側化が必須なのはスクロール領域内 (`min-h-0 flex-1 ... overflow-y-auto` 内) の要素のみです。
@@ -171,7 +171,7 @@
 
 ### プルダウンの色合い
 
-- Kobalte Select の選択肢は、通常時の背景を `bg-surface` 系に揃え、未選択状態専用の背景色を追加しないでください。ライトテーマでは白、ダークテーマでは深緑の面に見えるように、Select.Content やダイアログ背景と同じトーンを維持してください。
+- Kobalte Select の選択肢は、通常時の背景を `bg-surface` 系に揃え、未選択状態専用の背景色を追加しないでください。ライトテーマでは白、ダークテーマでは深緑の背景に見えるように、Select.Content やダイアログ背景と同じトーンを維持してください。
 - 選択肢の hover / highlighted / selected 状態は、OVER POWERページの集計軸セレクトと同じく `hover:bg-success-bg data-[highlighted]:bg-success-bg data-[selected]:bg-success-bg` を基準にしてください。
 
 ### Kobalte Select の配置間隔

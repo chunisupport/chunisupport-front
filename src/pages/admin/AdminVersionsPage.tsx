@@ -278,10 +278,10 @@ const AdminVersionsPage = (): JSX.Element => {
   })
 
   /**
-   * 指定バージョンが削除可能な最新版か判定する。
+   * 指定バージョンが削除可能な最新バージョンか判定する。
    *
    * @param version - 判定対象のバージョン。
-   * @returns 最新版の場合は true。
+   * @returns 最新バージョンの場合は true。
    */
   const canDeleteVersion = (version: VersionDTO): boolean => version.id === latestVersionId()
 
