@@ -85,10 +85,11 @@ import {
   WEAK_CHART_INSPECTOR_PATH,
   WORLDSEND_SONGS_PATH,
 } from './constants/routes'
+import { STAFF_ROLES } from './constants/staffRoles'
 import {
-  ADMIN_ONLY_TOOL_LOCK_LABEL,
   DISABLED_TOOL_BADGE_TEXT,
   isToolLinkListed,
+  RESTRICTED_TOOL_LOCK_LABEL,
   TOOL_CATEGORIES,
   TOOL_LINKS,
   type ToolLink,
@@ -100,6 +101,7 @@ import { useRobotsMeta } from './hooks/useRobotsMeta'
 import NotFoundPage from './pages/NotFoundPage'
 import { currentAuthResolutionQueryOptions } from './queries/authResolution'
 import { authSession, getAuthenticatedUser } from './stores/authSession'
+import type { AccountType } from './types/api'
 import { resolveHomeView } from './usecases/auth/resolveHomeView'
 import { loadChunkWithFrontendReload } from './utils/frontendVersion'
 
@@ -211,6 +213,28 @@ const withAuth = <P extends object>(Component: Component<P> & { preload?: () => 
       <RequireAuth>
         <Component {...props} />
       </RequireAuth>
+    ),
+    { preload: Component.preload }
+  )
+}
+
+/**
+ * 指定された画面のコード先読みを維持し、アカウント種別 guard の許可分岐内に表示する。
+ *
+ * @typeParam P - 対象画面の props 型。
+ * @param allowedRoles - 表示を許可するアカウント種別。
+ * @param Component - アカウント種別を要求する画面。
+ * @returns アカウント種別 guard を付与した route component。
+ */
+const withRole = <P extends object>(
+  allowedRoles: AccountType[],
+  Component: Component<P> & { preload?: () => void }
+) => {
+  return Object.assign(
+    (props: P) => (
+      <RequireRole allowedRoles={allowedRoles}>
+        <Component {...props} />
+      </RequireRole>
     ),
     { preload: Component.preload }
   )
@@ -426,7 +450,7 @@ const ToolCardContent = (props: { tool: ToolLink }) => {
       <SelectableCardLink
         href={props.tool.href}
         disabled={props.tool.disabled}
-        class={`min-h-24 items-center font-sans ${props.tool.adminOnly === true ? 'pr-8' : ''}`}
+        class={`min-h-24 items-center font-sans ${props.tool.allowedRoles ? 'pr-8' : ''}`}
         icon={
           <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-muted">
             <ToolCardIcon icon={props.tool.icon} disabled={props.tool.disabled} />
@@ -442,12 +466,12 @@ const ToolCardContent = (props: { tool: ToolLink }) => {
           </span>
         </Show>
       </SelectableCardLink>
-      <Show when={props.tool.adminOnly === true}>
+      <Show when={props.tool.allowedRoles}>
         <span
           class="pointer-events-none absolute top-2 right-2 text-text-muted"
           role="img"
-          aria-label={ADMIN_ONLY_TOOL_LOCK_LABEL}
-          title={ADMIN_ONLY_TOOL_LOCK_LABEL}
+          aria-label={RESTRICTED_TOOL_LOCK_LABEL}
+          title={RESTRICTED_TOOL_LOCK_LABEL}
         >
           <Lock class="h-4 w-4" aria-hidden="true" />
         </span>
@@ -458,7 +482,7 @@ const ToolCardContent = (props: { tool: ToolLink }) => {
 
 /**
  * ツールを分類ごとの見出しとカード一覧で表示する。
- * ADMIN 限定ツールは管理者以外の一覧から除外する。
+ * 利用できるアカウント種別を限定したツールは、対象外のユーザーの一覧から除外する。
  * @returns 分類ごとにまとめたツールページ。
  */
 const ToolsPage = () => {
@@ -816,7 +840,7 @@ const App = () => {
       />
       <Route
         path={RATING_CALCULATOR_PATH}
-        component={withNavBar(withRouteLoadBoundary(RatingCalculatorPage))}
+        component={withNavBar(withRole(STAFF_ROLES, withRouteLoadBoundary(RatingCalculatorPage)))}
       />
       <Route
         path={CHART_CONSTANT_CALCULATOR_PATH}
@@ -868,7 +892,9 @@ const App = () => {
       />
       <Route
         path={VERSION_CONQUEST_PATH}
-        component={withNavBar(withPlayerData(withRouteLoadBoundary(VersionConquestPage)))}
+        component={withNavBar(
+          withRole(STAFF_ROLES, withPlayerData(withRouteLoadBoundary(VersionConquestPage)))
+        )}
       />
       <Route
         path={LOCKED_SONG_DISCOVERY_PATH}
