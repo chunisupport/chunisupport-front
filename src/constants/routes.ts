@@ -9,7 +9,6 @@ export const USERS_PATH = '/users'
 export const USER_PLAY_HISTORY_PATH = `${USERS_PATH}/:username/play-history`
 export const REGISTER_PATH = '/register'
 export const REGISTER_SCORE_PATH = '/register-score'
-export const REGISTER_SCORE_TEMP_PATH = '/register-score-temp'
 /** 保存済みの最新スコア更新結果画面のパス */
 export const LATEST_SCORE_UPDATE_PATH = '/latest-score-update'
 /** 配信中のお知らせ一覧画面のパス */

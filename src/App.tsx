@@ -76,7 +76,6 @@ import {
   RATING_CALCULATOR_PATH,
   RATING_THEORETICAL_CHECKER_PATH,
   REGISTER_SCORE_PATH,
-  REGISTER_SCORE_TEMP_PATH,
   SONGS_PATH,
   STAFF_LOGIN_PATH,
   TOOLS_PATH,
@@ -135,9 +134,6 @@ const FriendVsPage = lazy(() => import('./pages/tools/FriendVsPage'))
 
 const RegisterScorePage = lazy(() => import('./pages/register-score/RegisterScorePage'))
 const LatestScoreUpdatePage = lazy(() => import('./pages/register-score/LatestScoreUpdatePage'))
-const RegisterScoreTempPage = lazy(
-  () => import('./pages/register-score-temp/RegisterScoreTempPage')
-)
 
 const OverPowerCalculatorPage = lazy(() => import('./pages/tools/OverPowerCalculatorPage'))
 const RatingCalculatorPage = lazy(() => import('./pages/tools/RatingCalculatorPage'))
@@ -510,7 +506,6 @@ const LoadableAdminPreviewsPage = withRouteLoadBoundary(AdminPreviewsPage)
 const LoadableEditorPage = withRouteLoadBoundary(EditorPage)
 const LoadableEditorSongsPage = withRouteLoadBoundary(EditorSongsPage)
 const LoadableEditorCoursesPage = withRouteLoadBoundary(EditorCoursesPage)
-const LoadableRegisterScoreTempPage = withRouteLoadBoundary(RegisterScoreTempPage)
 const LoadableUserPlayHistoryPage = withRouteLoadBoundary(UserPlayHistoryPage)
 
 /**
@@ -701,17 +696,6 @@ const GuardedAdminPreviewsPage = () => (
 )
 
 /**
- * ADMIN 権限を要求してスコア登録の一時検証画面を表示する。
- *
- * @returns 権限制御と route module 読み込み境界を付与した一時検証画面。
- */
-const GuardedRegisterScoreTempPage = () => (
-  <RequireRole allowedRoles={['ADMIN']}>
-    <LoadableRegisterScoreTempPage />
-  </RequireRole>
-)
-
-/**
  * ルートのコードを状態確認と並列に取得し、API可用性ゲートと共通トースト領域で包む。
  * 楽曲一覧のスクロール復元のため、直近の遷移種別も記録する。
  *
@@ -821,7 +805,6 @@ const App = () => {
         path={LATEST_SCORE_UPDATE_PATH}
         component={withNavBar(withPlayerData(withRouteLoadBoundary(LatestScoreUpdatePage)))}
       />
-      <Route path={REGISTER_SCORE_TEMP_PATH} component={withNavBar(GuardedRegisterScoreTempPage)} />
       <Route path={TOOLS_PATH} component={withNavBar(ToolsPage)} />
       <Route
         path={FRIEND_VS_PATH}
