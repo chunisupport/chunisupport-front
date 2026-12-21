@@ -5,6 +5,13 @@ import Lock from 'lucide-solid/icons/lock'
 import { createSignal, createUniqueId, For, Match, Show, Switch } from 'solid-js'
 import { LoadError, Loading } from '../../../components'
 import { AppTabContent, UnderlineTabs } from '../../../components/common/AppTabs'
+import AdminRankingLink from '../../../components/common/ranking/AdminRankingLink'
+import {
+  buildAdminPlayerRankingPath,
+  PLAYER_RANK_METRIC_QUERY,
+  type PlayerRankMetric,
+  parsePlayerRankMetric,
+} from '../../../constants/routes'
 import { createAppMainScrollOffsetRestoreEffect } from '../../../hooks/useAppMainScrollRestoration'
 import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { myRankNeighborsQueryOptions } from '../../../queries/users'
@@ -18,7 +25,7 @@ import { getRankingOrdinalSuffix } from '../../../utils/rankingPosition'
 import { getPlayerRatingDifference } from '../../../utils/ratingFormat'
 import { getScoreDifferenceClass } from '../../../utils/scoreDifference'
 import { buildUserProfilePagePath } from '../../../utils/userProfileRoute'
-import { PLAYER_RANK_COPY, PLAYER_RANK_TABS, type PlayerRankMetric } from './constants'
+import { PLAYER_RANK_COPY, PLAYER_RANK_TABS } from './constants'
 
 type Props = { username: string }
 type RankPanelProps = Props & {
@@ -247,8 +254,7 @@ const PlayerRank = (props: Props) => {
   const navigate = useNavigate()
   const headingId = createUniqueId()
   const queryParams = () => new URLSearchParams(location.search)
-  const metric = (): PlayerRankMetric =>
-    queryParams().get('metric') === 'overpower' ? 'overpower' : 'rating'
+  const metric = (): PlayerRankMetric => parsePlayerRankMetric(location.search)
   const [scrollRequest, setScrollRequest] = createSignal<{
     metric: PlayerRankMetric
     offset: number
@@ -259,8 +265,8 @@ const PlayerRank = (props: Props) => {
     if (next === metric()) return
     setScrollRequest({ metric: next, offset: scrollRequest()?.offset ?? getAppMainScrollTop() })
     const params = queryParams()
-    if (next === 'overpower') params.set('metric', next)
-    else params.delete('metric')
+    if (next === 'overpower') params.set(PLAYER_RANK_METRIC_QUERY, next)
+    else params.delete(PLAYER_RANK_METRIC_QUERY)
     const query = params.toString()
     const search = query ? `?${query}` : ''
     navigate(buildCurrentPath({ pathname: location.pathname, search, hash: location.hash }), {
@@ -304,6 +310,7 @@ const PlayerRank = (props: Props) => {
           )}
         </For>
       </UnderlineTabs>
+      <AdminRankingLink href={buildAdminPlayerRankingPath(metric())} />
     </div>
   )
 }

@@ -1,10 +1,12 @@
 import { keepPreviousData, queryOptions, skipToken } from '@tanstack/solid-query'
 import { fetchAdminChartRanking } from '../api/adminChartRankings'
+import { fetchAdminPlayerRanking } from '../api/adminPlayerRankings'
 import { fetchAdminHonors, fetchHonorTypes } from '../api/honors'
 import { fetchApiVersion } from '../api/root'
 import { fetchAllSongs, fetchWorldsendSongs } from '../api/songs'
 import { fetchAdminUserPermissions, fetchAdminUserStatistics, fetchAdminUsers } from '../api/users'
 import { fetchAdminVersions } from '../api/versions'
+import type { PlayerRankMetric } from '../constants/routes'
 import { fetchRatingImagePreviewUser } from '../usecases/admin/fetchRatingImagePreviewUser'
 
 /**
@@ -23,6 +25,13 @@ export const adminQueryKeys = {
    */
   chartRanking: (displayId: string, difficulty: string | undefined) =>
     [...adminQueryKeys.all, 'chart-ranking', displayId, difficulty ?? 'worldsend'] as const,
+  /**
+   * プレイヤー順位ランキングのqueryキーを生成する。
+   * @param metric - 表示する指標。
+   * @returns プレイヤー順位ランキングのqueryキー。
+   */
+  playerRanking: (metric: PlayerRankMetric) =>
+    [...adminQueryKeys.all, 'player-ranking', metric] as const,
   /** @returns 譜面データ充足状況の集計元のqueryキー。 */
   dataCoverageSongs: () => [...adminQueryKeys.all, 'data-coverage-songs'] as const,
   /** @returns バージョン一覧のqueryキー。 */
@@ -76,6 +85,19 @@ export const adminChartRankingQueryOptions = (displayId: string, difficulty: str
   queryOptions({
     queryKey: adminQueryKeys.chartRanking(displayId, difficulty),
     queryFn: ({ signal }) => fetchAdminChartRanking({ displayId, difficulty, signal }),
+    refetchOnWindowFocus: false,
+  })
+
+/**
+ * 管理者向けプレイヤー順位ランキングのquery optionsを生成する。
+ *
+ * @param metric - 表示する指標。
+ * @returns 計算レートまたは計算OVER POWERの上位ランキングのquery options。
+ */
+export const adminPlayerRankingQueryOptions = (metric: PlayerRankMetric) =>
+  queryOptions({
+    queryKey: adminQueryKeys.playerRanking(metric),
+    queryFn: ({ signal }) => fetchAdminPlayerRanking(metric, signal),
     refetchOnWindowFocus: false,
   })
 
