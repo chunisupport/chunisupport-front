@@ -1573,6 +1573,11 @@ export interface MyOverPowerNeighborsDTO {
   below: OverPowerNeighborDTO[]
 }
 
+/** 管理者向けの計算レートまたは計算OVER POWERの上位ランキング。全行に名前を含む。 */
+export interface AdminPlayerRankingResponseDTO {
+  ranking: Array<RatingNeighborDTO | OverPowerNeighborDTO>
+}
+
 export interface UserProfileDTO {
   username: string
   player: PlayerDTO | null

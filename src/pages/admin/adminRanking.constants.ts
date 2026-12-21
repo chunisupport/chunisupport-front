@@ -2,6 +2,8 @@
 export const ADMIN_RANKING_COPY = {
   chartTitle: '譜面ランキング',
   courseTitle: 'コースランキング',
+  ratingTitle: '計算レートランキング',
+  overPowerTitle: '計算OVER POWERランキング',
   total: '登録者数',
   empty: 'ランキングデータがありません。',
   chartTableCaption: '譜面スコアランキング',
@@ -11,6 +13,9 @@ export const ADMIN_RANKING_COPY = {
   scoreColumn: 'スコア',
   ratingColumn: '単曲レート',
   overpowerColumn: 'OVER POWER',
+  calculatedRatingColumn: 'RATING',
+  bestAverageColumn: 'BEST',
+  newAverageColumn: 'NEW',
   overpowerPercentColumn: 'OP達成率',
   lampColumn: 'ランプ',
   updatedAtColumn: '更新日時',

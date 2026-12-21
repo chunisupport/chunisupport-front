@@ -50,6 +50,7 @@ import {
   ADMIN_DATA_COVERAGE_PATH,
   ADMIN_MAINTENANCE_PATH,
   ADMIN_PATH,
+  ADMIN_PLAYER_RANKING_PATH,
   ADMIN_PREVIEWS_PATH,
   ADMIN_VERSIONS_PATH,
   ADMIN_WORLDSEND_CHART_RANKING_PATH,
@@ -160,6 +161,7 @@ const AdminPage = lazy(() => import('./pages/admin/AdminPage'))
 const AdminDataCoveragePage = lazy(() => import('./pages/admin/AdminDataCoveragePage'))
 const AdminChartRankingPage = lazy(() => import('./pages/admin/AdminChartRankingPage'))
 const AdminCourseRankingPage = lazy(() => import('./pages/admin/AdminCourseRankingPage'))
+const AdminPlayerRankingPage = lazy(() => import('./pages/admin/AdminPlayerRankingPage'))
 const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'))
 const AdminSongsPage = lazy(() => import('./pages/admin/AdminSongsPage'))
 const AdminCoursesPage = lazy(() => import('./pages/admin/AdminCoursesPage'))
@@ -518,6 +520,7 @@ const LoadableAdminPage = withRouteLoadBoundary(AdminPage)
 const LoadableAdminDataCoveragePage = withRouteLoadBoundary(AdminDataCoveragePage)
 const LoadableAdminChartRankingPage = withRouteLoadBoundary(AdminChartRankingPage)
 const LoadableAdminCourseRankingPage = withRouteLoadBoundary(AdminCourseRankingPage)
+const LoadableAdminPlayerRankingPage = withRouteLoadBoundary(AdminPlayerRankingPage)
 const LoadableAdminUsersPage = withRouteLoadBoundary(AdminUsersPage)
 const LoadableAdminSongsPage = withRouteLoadBoundary(AdminSongsPage)
 const LoadableAdminCoursesPage = withRouteLoadBoundary(AdminCoursesPage)
@@ -584,6 +587,17 @@ const GuardedAdminChartRankingPage = () => (
 const GuardedAdminCourseRankingPage = () => (
   <RequireRole allowedRoles={['ADMIN']}>
     <LoadableAdminCourseRankingPage />
+  </RequireRole>
+)
+
+/**
+ * ADMIN 権限を要求してプレイヤー順位ランキング画面を表示する。
+ *
+ * @returns 権限制御と読み込み境界を備えたプレイヤー順位ランキング画面。
+ */
+const GuardedAdminPlayerRankingPage = () => (
+  <RequireRole allowedRoles={['ADMIN']}>
+    <LoadableAdminPlayerRankingPage />
   </RequireRole>
 )
 
@@ -908,6 +922,10 @@ const App = () => {
       <Route
         path={ADMIN_COURSE_RANKING_PATH}
         component={withNavBar(GuardedAdminCourseRankingPage)}
+      />
+      <Route
+        path={ADMIN_PLAYER_RANKING_PATH}
+        component={withNavBar(GuardedAdminPlayerRankingPage)}
       />
       <Route
         path={ADMIN_WORLDSEND_CHART_RANKING_PATH}

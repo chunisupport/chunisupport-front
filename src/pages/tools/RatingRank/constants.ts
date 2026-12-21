@@ -1,3 +1,5 @@
+import type { PlayerRankMetric } from '../../../constants/routes'
+
 /** 計算レート・計算OVER POWER順位ページの表示文言。 */
 export const PLAYER_RANK_COPY = {
   title: 'プレイヤー順位',
@@ -21,6 +23,4 @@ export const PLAYER_RANK_COPY = {
 export const PLAYER_RANK_TABS = [
   { value: 'rating', label: PLAYER_RANK_COPY.rating },
   { value: 'overpower', label: PLAYER_RANK_COPY.overPower },
-] as const
-
-export type PlayerRankMetric = (typeof PLAYER_RANK_TABS)[number]['value']
+] as const satisfies readonly { value: PlayerRankMetric; label: string }[]
