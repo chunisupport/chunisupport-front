@@ -83,7 +83,7 @@ export const FRIEND_VS_SORT_OPTIONS: readonly {
   value: FriendVsSortKey | 'default'
   label: string
 }[] = [
-  { value: 'default', label: '標準順' },
+  { value: 'default', label: 'デフォルト' },
   { value: 'title', label: '楽曲名' },
   { value: 'const', label: FRIEND_VS_COPY.constant },
   { value: 'selfScore', label: '自分のスコア' },

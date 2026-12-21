@@ -310,7 +310,7 @@ const CandidateBrowser = (props: {
     filter().scoreMax !== ''
   const filterLabel = () => (filterChanged() ? COPY.candidateFilterActive : COPY.candidateFilter)
   const [sortDialogOpen, setSortDialogOpen] = createSignal(false)
-  /** @returns 標準順以外で並べ替えているか。 */
+  /** @returns デフォルト以外の順で並べ替えているか。 */
   const sortChanged = () => sort().key !== 'default'
   /** @returns 並び替えボタンの操作名。 */
   const sortLabel = () => (sortChanged() ? COPY.candidateSortActive : COPY.candidateSort)

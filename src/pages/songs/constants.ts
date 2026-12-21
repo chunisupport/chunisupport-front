@@ -41,7 +41,7 @@ export const COURSE_PAGE_COPY = {
     candidateSortActive: '並び替え適用中',
     candidateSortKey: '並び順',
     candidateSortDirection: '方向',
-    candidateSortDefault: '標準',
+    candidateSortDefault: 'デフォルト',
     candidateSortTitle: '曲名',
     candidateSortConst: '定数',
     candidateSortScore: 'スコア',

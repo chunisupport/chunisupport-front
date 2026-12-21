@@ -78,8 +78,8 @@ const FriendVsPage = (): JSX.Element => {
   /**
    * カードと表で共通の並び替え状態を変更する。
    *
-   * @param key - 並び替える項目。null は標準順。
-   * @param direction - 昇順または降順。null は標準順。
+   * @param key - 並び替える項目。null はデフォルトの並び。
+   * @param direction - 昇順または降順。null はデフォルトの並び。
    * @returns なし。
    */
   const handleSortChange = (key: FriendVsSortKey | null, direction: SortDirection | null): void => {

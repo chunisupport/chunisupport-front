@@ -10,7 +10,7 @@ export const SONG_CARD_COPY = {
   empty: '表示できる楽曲がありません。',
   sortKeyLabel: 'ソート',
   sortDirectionLabel: '並び順',
-  sortDefault: '標準',
+  sortDefault: 'デフォルト',
   sortTitle: 'タイトル',
   sortArtist: 'アーティスト',
   sortGenre: 'ジャンル',
