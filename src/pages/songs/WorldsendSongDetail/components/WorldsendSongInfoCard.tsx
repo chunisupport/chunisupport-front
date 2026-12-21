@@ -13,6 +13,7 @@ import { canEditSongMaster } from '../../../../utils/songEditorRole'
 import SongMasterEditButton from '../../components/SongMasterEditButton'
 import SongMetaCardLayout from '../../components/SongMetaCardLayout'
 import SongMetaEditDialog from '../../components/SongMetaEditDialog'
+import SongReportAction from '../../components/SongReportAction'
 import WorldsendChartMetaEditDialog from '../../components/WorldsendChartMetaEditDialog'
 import { SONG_EDIT_COPY } from '../../songEditConstants'
 import {
@@ -169,6 +170,20 @@ const WorldsendSongInfoCard = (props: Props) => {
               </tbody>
             </table>
           </div>
+          <Show when={canEdit()}>
+            <SongReportAction
+              songId={props.song.id}
+              isWorldsend
+              title={props.song.title}
+              charts={[
+                {
+                  difficulty: 'WORLDSEND',
+                  notes: props.song.charts.WORLDSEND?.notes ?? null,
+                  notesDesigner: props.song.charts.WORLDSEND?.notes_designer ?? null,
+                },
+              ]}
+            />
+          </Show>
         </div>
       </SongMetaCardLayout>
 

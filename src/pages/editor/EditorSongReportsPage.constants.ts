@@ -1,0 +1,20 @@
+/** 楽曲データ報告の審査画面に表示する文言 */
+export const EDITOR_SONG_REPORTS_COPY = {
+  pageTitle: 'データ報告の審査',
+  songHeading: '楽曲',
+  difficultyHeading: '譜面',
+  fieldHeading: '項目',
+  reportedValueHeading: '報告時の値',
+  currentValueHeading: '現在の値',
+  proposedValueHeading: '提案値',
+  createdAtHeading: '報告日時',
+  actionsHeading: '操作',
+  emptyValue: '-',
+  empty: '未処理の報告はありません。',
+  staleTitle: '報告後に値が変わっています',
+  acceptButton: '採用',
+  rejectButton: '却下',
+  acceptSuccess: '報告を採用しました。',
+  rejectSuccess: '報告を却下しました。',
+  actionError: '報告の処理に失敗しました。',
+} as const

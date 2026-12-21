@@ -2137,3 +2137,49 @@ export interface ApiTokenRenameRequest {
   /** 前後空白を除いて1〜50文字の新しい表示名 */
   name: string
 }
+
+/** 楽曲・譜面データの報告で指定できる項目。`title` は楽曲単位、それ以外は譜面単位。 */
+export type SongReportField = 'title' | 'notes' | 'notes_designer'
+
+/** 通常楽曲への報告リクエスト。`difficulty` は譜面の項目でだけ指定する。 */
+export interface SongReportRequestDTO {
+  field: SongReportField
+  difficulty?: PlayerDataDifficulty
+  /** 提案値。ノーツ数も文字列で送る */
+  value: string
+}
+
+/** WORLD'S END楽曲への報告リクエスト。1曲1譜面のため難易度を持たない。 */
+export interface WorldsendSongReportRequestDTO {
+  field: SongReportField
+  value: string
+}
+
+/** 受け付けた報告のID */
+export interface SongReportCreatedResponseDTO {
+  id: string
+}
+
+/** 審査画面に表示する未処理の報告 */
+export interface SongReportDTO {
+  id: string
+  song: {
+    id: string
+    title: string
+    is_worldsend: boolean
+  }
+  /** 通常譜面は難易度名、WORLD'S END譜面は `WORLDSEND`、楽曲の項目は null */
+  difficulty: string | null
+  field: SongReportField
+  /** 報告時点の登録値。null は未登録 */
+  reported_value: string | null
+  /** 現在の登録値。null は未登録 */
+  current_value: string | null
+  proposed_value: string
+  created_at: string
+}
+
+/** 未処理の報告一覧のレスポンス */
+export interface SongReportsResponseDTO {
+  reports: SongReportDTO[]
+}

@@ -3,7 +3,12 @@ import { updateSongs } from '../../../../api/songs'
 import { showSuccessToast } from '../../../../components/common/AppToast'
 import { DifficultyBadge } from '../../../../components/common/DifficultyBadge'
 import { authSession } from '../../../../stores/authSession'
-import type { MasterItemDTO, SongDTO, UpdateChartRequestDTO } from '../../../../types/api'
+import type {
+  MasterItemDTO,
+  PlayerDataDifficulty,
+  SongDTO,
+  UpdateChartRequestDTO,
+} from '../../../../types/api'
 import { formatChartConst } from '../../../../utils/chartConstFormat'
 import { toUserFriendlyErrorMessage } from '../../../../utils/errorMessage'
 import { canEditSongMaster } from '../../../../utils/songEditorRole'
@@ -11,6 +16,7 @@ import ChartMetaEditDialog from '../../components/ChartMetaEditDialog'
 import SongMasterEditButton from '../../components/SongMasterEditButton'
 import SongMetaCardLayout, { type SongMetaInfoItem } from '../../components/SongMetaCardLayout'
 import SongMetaEditDialog from '../../components/SongMetaEditDialog'
+import SongReportAction from '../../components/SongReportAction'
 import { SONG_EDIT_COPY } from '../../songEditConstants'
 import {
   buildChartMetaUpdateRequest,
@@ -64,6 +70,25 @@ const SongInfoCard = (props: Props) => {
     const trimmed = notesDesigner?.trim()
     return trimmed ? trimmed : '-'
   }
+
+  /**
+   * 報告ダイアログで選べる譜面を、譜面が存在する難易度だけに絞って返す。
+   *
+   * @returns 報告対象にできる譜面の一覧。
+   */
+  const reportCharts = () =>
+    props.availableDifficulties.flatMap((difficulty) => {
+      const chart = props.song.charts[difficulty.label as keyof typeof props.song.charts]
+      return chart
+        ? [
+            {
+              difficulty: difficulty.label as PlayerDataDifficulty,
+              notes: chart.notes,
+              notesDesigner: chart.notes_designer ?? null,
+            },
+          ]
+        : []
+    })
 
   const songInfoItems = (): SongMetaInfoItem[] => [
     { label: 'GENRE', value: props.song.genre },
@@ -211,6 +236,14 @@ const SongInfoCard = (props: Props) => {
               </tbody>
             </table>
           </div>
+          <Show when={canEdit()}>
+            <SongReportAction
+              songId={props.song.id}
+              isWorldsend={false}
+              title={props.song.title}
+              charts={reportCharts()}
+            />
+          </Show>
         </div>
       </SongMetaCardLayout>
 

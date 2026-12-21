@@ -21,6 +21,8 @@ type NormalizedTextFieldProps = {
   labelClass: string
   /** 入力欄のクラス */
   inputClass: string
+  /** 未入力時に表示するプレースホルダー */
+  placeholder?: string
   /** フォーカス時に入力値を全選択するか */
   selectOnFocus?: boolean
   /** 入力を無効にするか */
@@ -51,6 +53,7 @@ export const NormalizedTextField = (props: NormalizedTextFieldProps): JSX.Elemen
       <TextField.Input
         inputMode={props.inputMode}
         autocomplete="off"
+        placeholder={props.placeholder}
         class={props.inputClass}
         onFocus={(event) => {
           if (props.selectOnFocus) event.currentTarget.select()

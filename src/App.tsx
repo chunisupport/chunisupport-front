@@ -62,6 +62,7 @@ import {
   DASHBOARD_PATH,
   EDITOR_COURSES_PATH,
   EDITOR_PATH,
+  EDITOR_SONG_REPORTS_PATH,
   EDITOR_SONGS_PATH,
   FRIEND_VS_PATH,
   FRIENDS_PATH,
@@ -170,6 +171,7 @@ const AdminBatchPage = lazy(() => import('./pages/admin/AdminBatchPage'))
 const AdminPreviewsPage = lazy(() => import('./pages/admin/AdminPreviewsPage'))
 const EditorPage = lazy(() => import('./pages/editor/EditorPage'))
 const EditorSongsPage = lazy(() => import('./pages/editor/EditorSongsPage'))
+const EditorSongReportsPage = lazy(() => import('./pages/editor/EditorSongReportsPage'))
 const EditorCoursesPage = lazy(() => import('./pages/editor/EditorCoursesPage'))
 
 /**
@@ -516,6 +518,7 @@ const LoadableAdminBatchPage = withRouteLoadBoundary(AdminBatchPage)
 const LoadableAdminPreviewsPage = withRouteLoadBoundary(AdminPreviewsPage)
 const LoadableEditorPage = withRouteLoadBoundary(EditorPage)
 const LoadableEditorSongsPage = withRouteLoadBoundary(EditorSongsPage)
+const LoadableEditorSongReportsPage = withRouteLoadBoundary(EditorSongReportsPage)
 const LoadableEditorCoursesPage = withRouteLoadBoundary(EditorCoursesPage)
 const LoadableUserPlayHistoryPage = withRouteLoadBoundary(UserPlayHistoryPage)
 
@@ -626,6 +629,17 @@ const GuardedAdminCoursesPage = () => (
 const GuardedEditorSongsPage = () => (
   <RequireRole allowedRoles={['EDITOR']}>
     <LoadableEditorSongsPage />
+  </RequireRole>
+)
+
+/**
+ * ADMIN または EDITOR 権限を要求して楽曲データ報告の審査画面を表示する。
+ *
+ * @returns 権限制御済みの報告審査画面。
+ */
+const GuardedEditorSongReportsPage = () => (
+  <RequireRole allowedRoles={['ADMIN', 'EDITOR']}>
+    <LoadableEditorSongReportsPage />
   </RequireRole>
 )
 
@@ -946,6 +960,7 @@ const App = () => {
       <Route path={EDITOR_PATH} component={withNavBar(GuardedEditorPage)} />
       <Route path={EDITOR_SONGS_PATH} component={withNavBar(GuardedEditorSongsPage)} />
       <Route path={EDITOR_COURSES_PATH} component={withNavBar(GuardedEditorCoursesPage)} />
+      <Route path={EDITOR_SONG_REPORTS_PATH} component={withNavBar(GuardedEditorSongReportsPage)} />
 
       {/* 404 */}
       <Route path="*" component={NotFoundPage} />

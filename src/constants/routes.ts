@@ -58,6 +58,8 @@ export const EDITOR_PATH = '/editor'
 export const EDITOR_SONGS_PATH = `${EDITOR_PATH}/songs`
 /** EDITOR向けコース編集画面のパス */
 export const EDITOR_COURSES_PATH = `${EDITOR_PATH}/courses`
+/** EDITOR向け楽曲データ報告の審査画面のパス */
+export const EDITOR_SONG_REPORTS_PATH = `${EDITOR_PATH}/song-reports`
 /** ADMIN向け管理メニューのパス */
 export const ADMIN_PATH = '/admin'
 /** スタッフ向けデータ充足状況画面のパス */

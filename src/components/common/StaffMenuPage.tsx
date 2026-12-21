@@ -3,6 +3,7 @@ import CalendarRange from 'lucide-solid/icons/calendar-range'
 import ChartPie from 'lucide-solid/icons/chart-pie'
 import DatabaseZap from 'lucide-solid/icons/database-zap'
 import Music from 'lucide-solid/icons/eighth-notes'
+import Flag from 'lucide-solid/icons/flag'
 import ImageDown from 'lucide-solid/icons/image-down'
 import Megaphone from 'lucide-solid/icons/megaphone'
 import Route from 'lucide-solid/icons/route'
@@ -25,6 +26,7 @@ export type StaffMenuLinkIcon =
   | 'batch'
   | 'ratingImage'
   | 'announcements'
+  | 'reports'
 
 export type StaffMenuLink = {
   /** 遷移先のアプリ内パス */
@@ -80,6 +82,8 @@ const StaffMenuCardIcon = (props: { icon: StaffMenuLinkIcon }) => {
       return <ImageDown class={STAFF_MENU_ICON_CLASS} aria-hidden="true" />
     case 'announcements':
       return <Megaphone class={STAFF_MENU_ICON_CLASS} aria-hidden="true" />
+    case 'reports':
+      return <Flag class={STAFF_MENU_ICON_CLASS} aria-hidden="true" />
   }
 }
 
