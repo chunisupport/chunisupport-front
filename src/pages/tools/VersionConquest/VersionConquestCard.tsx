@@ -234,11 +234,12 @@ const VersionConquestCardBody = (
           {(difficulty) => {
             const diffProgress = () => props.progress.byDifficulty[difficulty]
             const diffConquered = () => isVersionConquered(diffProgress())
+            const fillPercent = () => (diffProgress().count / diffProgress().total) * FULL_PERCENT
 
             return (
               <Show when={diffProgress().total > 0}>
                 <span
-                  class={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-xs ${
+                  class={`relative flex items-center justify-between gap-1.5 overflow-hidden rounded-md border px-2 py-1 text-xs ${
                     diffConquered()
                       ? celebrated()
                         ? 'border-action-primary-border/40 bg-surface/50'
@@ -246,10 +247,18 @@ const VersionConquestCardBody = (
                       : 'border-border bg-surface'
                   }`}
                 >
-                  <span class={`${DIFFICULTY_CHIP_CLASS} ${difficultyBadgeClass(difficulty)}`}>
+                  {/* セル自体を難易度色で達成率まで塗り、進捗バーにする */}
+                  <span
+                    class={`absolute inset-y-0 left-0 opacity-30 ${difficultyBadgeClass(difficulty)}`}
+                    style={{ width: `${fillPercent()}%` }}
+                    aria-hidden="true"
+                  />
+                  <span
+                    class={`relative ${DIFFICULTY_CHIP_CLASS} ${difficultyBadgeClass(difficulty)}`}
+                  >
                     {DIFFICULTY_SHORT_NAME_MAP[difficulty]}
                   </span>
-                  <span class="flex items-center gap-1">
+                  <span class="relative flex items-center gap-1">
                     <Show when={diffConquered()}>
                       <Check class="h-3 w-3 shrink-0 text-action-primary" aria-hidden="true" />
                     </Show>
