@@ -22,6 +22,8 @@ export const FEATURE_FLAG_DEFINITIONS = {
    * develop と staging で有効。production は false とし、本番ビルドでは無効。
    */
   profile_comment: { develop: true, staging: true, production: false },
+  /** レコード一覧のソート・列設定ボタンへのラベル表示。production は false とし、本番ビルドでは従来のアイコンだけのボタンにする。 */
+  record_toolbar_labels: { develop: true, staging: true, production: false },
 } as const satisfies Record<string, FeatureFlagDefinition>
 
 /** 登録済みの機能名。定義が0件の場合は never。 */
