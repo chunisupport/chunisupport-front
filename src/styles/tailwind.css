@@ -1612,6 +1612,9 @@
   }
 
   .rating-image-v2-title {
+    /* overflow:hidden で g などの下端が切れないよう、余白を足して同量のマイナスマージンで相殺する */
+    margin-block: -0.15em;
+    padding-block: 0.15em;
     overflow: hidden;
     font-family: var(--font-sans);
     font-size: 18px;
