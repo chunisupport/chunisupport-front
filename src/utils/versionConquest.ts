@@ -1,6 +1,8 @@
-import { PLAYER_DATA_DIFFICULTY_ORDER } from '../constants/difficulty'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
+import type { FilterState } from '../types/recordFilter'
+import { FULL_CHAIN_UNACHIEVED_FILTERS } from './goalLamp'
 import { hasPlayerStatsAchievement } from './playerStatsDashboard'
+import { resolveUnachievedFilter } from './unachievedRecordFilter'
 
 /** バージョン制覇の対象難易度（ULTIMA・WORLD'S END は対象外） */
 export const VERSION_CONQUEST_DIFFICULTIES = [
@@ -42,19 +44,51 @@ export const isVersionConquestTitleAchieved = (
   }
 }
 
+/**
+ * 称号の取得条件を満たしていない譜面を絞り込む部分フィルターを作る。
+ * isVersionConquestTitleAchieved の否定と同じ譜面（未プレイを含む）に一致させる。
+ *
+ * @param title - 絞り込む称号。
+ * @returns スコア上限、コンボランプまたはチェインランプを指定した部分フィルター。
+ */
+const resolveVersionConquestUnachievedFilter = (
+  title: VersionConquestTitle
+): Partial<FilterState> => {
+  switch (title) {
+    case 'spirit':
+      return resolveUnachievedFilter('s')
+    case 'tribute':
+      return resolveUnachievedFilter('sss')
+    case 'legend':
+      return resolveUnachievedFilter('aj')
+    case 'forever':
+      return { chain_lamp: [...FULL_CHAIN_UNACHIEVED_FILTERS.GOLD] }
+  }
+}
+
+/**
+ * バージョン内で称号の取得条件を満たしていない BASIC〜MASTER の譜面を表示する通常レコード用フィルターを作る。
+ *
+ * @param defaultFilter - マスタデータを反映した通常レコードの既定フィルター。
+ * @param version - 絞り込む追加バージョン名。
+ * @param title - 未達成を判定する称号。
+ * @returns バージョン・難易度・未達成条件を反映した通常レコードフィルター。
+ */
+export const buildVersionConquestRecordFilter = (
+  defaultFilter: FilterState,
+  version: string,
+  title: VersionConquestTitle
+): FilterState => ({
+  ...defaultFilter,
+  difficulties: [...VERSION_CONQUEST_DIFFICULTIES],
+  versions: [version],
+  ...resolveVersionConquestUnachievedFilter(title),
+})
+
 /** 達成件数と総数 */
 export type VersionConquestCount = {
   count: number
   total: number
-}
-
-/** 未達成の譜面が残る楽曲1曲分 */
-export type VersionConquestRemainingSong = {
-  /** 楽曲表示ID */
-  id: string
-  title: string
-  /** 称号の取得条件を満たしていない譜面（難易度順） */
-  charts: PlayerRecordDTO[]
 }
 
 /** バージョン1件分の制覇状況 */
@@ -63,8 +97,6 @@ export type VersionConquestProgress = VersionConquestCount & {
   version: string
   /** 難易度ごとの達成件数と総数 */
   byDifficulty: Record<VersionConquestDifficulty, VersionConquestCount>
-  /** 未達成の譜面が残る楽曲（レコードの並び順） */
-  remainingSongs: VersionConquestRemainingSong[]
 }
 
 /** 対象難易度か判定するための Set */
@@ -113,11 +145,9 @@ export const buildVersionConquestProgress = (
         count: 0,
         total: 0,
         byDifficulty: createEmptyDifficultyCounts(),
-        remainingSongs: [],
       },
     ])
   )
-  const remainingSongById = new Map<string, VersionConquestRemainingSong>()
 
   for (const record of records) {
     const difficulty = record.difficulty.toUpperCase() as PlayerDataDifficulty
@@ -126,31 +156,11 @@ export const buildVersionConquestProgress = (
     const progress = version === undefined ? undefined : progressByVersion.get(version)
     if (!progress) continue
 
-    const achieved = isVersionConquestTitleAchieved(record, title)
     progress.total += 1
     progress.byDifficulty[difficulty].total += 1
-    if (achieved) {
-      progress.count += 1
-      progress.byDifficulty[difficulty].count += 1
-      continue
-    }
-
-    const remainingSong = remainingSongById.get(record.id)
-    if (remainingSong) {
-      remainingSong.charts.push(record)
-      continue
-    }
-    const nextSong = { id: record.id, title: record.title, charts: [record] }
-    remainingSongById.set(record.id, nextSong)
-    progress.remainingSongs.push(nextSong)
-  }
-
-  for (const song of remainingSongById.values()) {
-    song.charts.sort(
-      (left, right) =>
-        PLAYER_DATA_DIFFICULTY_ORDER[left.difficulty.toUpperCase() as PlayerDataDifficulty] -
-        PLAYER_DATA_DIFFICULTY_ORDER[right.difficulty.toUpperCase() as PlayerDataDifficulty]
-    )
+    if (!isVersionConquestTitleAchieved(record, title)) continue
+    progress.count += 1
+    progress.byDifficulty[difficulty].count += 1
   }
 
   return [...progressByVersion.values()].filter((progress) => progress.total > 0)

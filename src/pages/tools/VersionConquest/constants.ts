@@ -13,10 +13,7 @@ export const VERSION_CONQUEST_COPY = {
   allConqueredLabel: 'すべてのバージョンを制覇済み',
   progressSuffix: ' 進捗',
   remainingPrefix: '残 ',
-  remainingHeading: '未達成',
-  songUnit: '曲',
-  chartUnit: '譜面',
-  unplayedScore: '-',
+  recordNavigationError: 'レコード画面へ移動できませんでした。',
 } as const
 
 /** バージョン制覇の称号では初代を ORIGIN と呼ぶため、この画面だけ表示名を置き換える */
