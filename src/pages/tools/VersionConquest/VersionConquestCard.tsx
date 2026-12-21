@@ -118,7 +118,7 @@ const TitleBadges = (props: {
         const selectedRingClass = () =>
           isSelected()
             ? `ring-2 ring-action-primary ring-offset-1 ${
-                props.cardConquered ? 'ring-offset-success-bg' : 'ring-offset-surface'
+                props.cardConquered ? 'ring-offset-action-primary-muted' : 'ring-offset-surface'
               }`
             : ''
 
@@ -175,7 +175,7 @@ const VersionConquestCardBody = (
         <span class="flex min-w-0 items-center gap-2">
           <span class="truncate font-sans text-base font-bold text-text">{versionName()}</span>
           <Show when={celebrated()}>
-            <CircleCheck class="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <CircleCheck class="h-4 w-4 shrink-0 text-action-primary" aria-hidden="true" />
           </Show>
         </span>
         <span class="flex shrink-0 items-center gap-2">
@@ -183,7 +183,7 @@ const VersionConquestCardBody = (
             when={props.navigable}
             fallback={
               <Show when={celebrated()}>
-                <span class="rounded-full border border-success-border bg-surface/70 px-2 py-0.5 text-xs font-semibold text-success">
+                <span class="rounded-full border border-action-primary-border bg-surface px-2 py-0.5 text-xs font-semibold text-action-primary">
                   {VERSION_CONQUEST_COPY.conqueredLabel}
                 </span>
               </Show>
@@ -241,7 +241,7 @@ const VersionConquestCardBody = (
                   class={`flex items-center justify-between gap-1.5 rounded-md border px-2 py-1 text-xs ${
                     diffConquered()
                       ? celebrated()
-                        ? 'border-success-border/40 bg-surface/50'
+                        ? 'border-action-primary-border/40 bg-surface/50'
                         : 'border-transparent bg-surface-muted/60'
                       : 'border-border bg-surface'
                   }`}
@@ -251,7 +251,7 @@ const VersionConquestCardBody = (
                   </span>
                   <span class="flex items-center gap-1">
                     <Show when={diffConquered()}>
-                      <Check class="h-3 w-3 shrink-0 text-success" aria-hidden="true" />
+                      <Check class="h-3 w-3 shrink-0 text-action-primary" aria-hidden="true" />
                     </Show>
                     <CountText
                       count={diffProgress().count}
@@ -290,7 +290,7 @@ export const VersionConquestCard = (
         class={`overflow-hidden rounded-xl border p-4 shadow-sm ${
           props.current
             ? 'border-border bg-surface opacity-60'
-            : 'border-success-border bg-success-bg'
+            : 'border-action-primary-border bg-action-primary-muted'
         }`}
       >
         <VersionConquestCardBody

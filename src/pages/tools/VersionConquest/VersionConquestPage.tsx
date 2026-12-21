@@ -100,7 +100,7 @@ const TitleSelectorCard = (props: {
             </span>
           </span>
           <Show when={allConquered()}>
-            <CircleCheck class="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+            <CircleCheck class="mt-0.5 h-4 w-4 shrink-0 text-action-primary" aria-hidden="true" />
           </Show>
         </span>
 
@@ -341,8 +341,8 @@ const VersionConquestPage: Component = () => {
               <Show
                 when={visibleProgresses().length > 0}
                 fallback={
-                  <div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-success-border bg-success-bg/60 px-4 py-8 text-center shadow-sm">
-                    <CircleCheck class="h-8 w-8 text-success" aria-hidden="true" />
+                  <div class="flex flex-col items-center justify-center gap-2 rounded-xl border border-action-primary-border bg-action-primary-muted px-4 py-8 text-center shadow-sm">
+                    <CircleCheck class="h-8 w-8 text-action-primary" aria-hidden="true" />
                     <p class="font-sans text-sm font-semibold text-text">
                       {VERSION_CONQUEST_COPY.allConqueredLabel}
                     </p>
