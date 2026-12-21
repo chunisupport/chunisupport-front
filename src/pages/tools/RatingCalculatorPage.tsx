@@ -506,8 +506,8 @@ const SingleRatingTabPanel: Component<{
             onClick={toggleCalculationDirection}
             class={`inline-flex h-12 w-12 items-center justify-center rounded-full border-2 shadow-sm transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
               source() === 'score'
-                ? 'border-success/50 bg-success-bg text-success hover:bg-success/20'
-                : 'border-action-primary/50 bg-action-primary/15 text-action-primary hover:bg-action-primary/25'
+                ? 'border-success/50 bg-success-bg text-success hover:bg-success-bg-hover'
+                : 'border-action-primary/50 bg-action-primary-muted text-action-primary hover:bg-select-selected-hover-bg'
             }`}
           >
             <ArrowRight

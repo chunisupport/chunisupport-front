@@ -34,9 +34,11 @@ import { useDocumentTitle } from '../../../hooks/useDocumentTitle'
 import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
 import { ownPlayerStatsQueryOptions } from '../../../queries/playerStats'
 import { userLockedSongsQueryOptions } from '../../../queries/users'
-import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
-import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
+import {
+  openStandardRecordWithFilter,
+  STANDARD_RECORD_SORT_QUERIES,
+} from '../../../usecases/records/openStandardRecordWithFilter'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
 import { excludeLockedSongRecords } from '../../../utils/lockedSongRecords'
 import { formatInteger } from '../../../utils/numberFormat'
@@ -56,8 +58,6 @@ import {
   type UniFillMatrixGridCell,
   type UniFillMatrixHeader,
 } from '../../../utils/uniFillMatrix'
-import { buildUserProfilePagePath } from '../../../utils/userProfileRoute'
-import { scrollToUserProfileContent } from '../../../utils/userProfileScroll'
 import {
   formatUniFillMatrixCaption,
   getUniFillMatrixDimensionName,
@@ -72,7 +72,6 @@ import {
   UNI_FILL_MATRIX_IMAGE_PIXEL_RATIO,
   UNI_FILL_MATRIX_LEVEL_CONST_AXIS_OPTIONS,
   UNI_FILL_MATRIX_LINE_HEADER_WEIGHT,
-  UNI_FILL_MATRIX_RECORD_SORT_QUERY,
   UNI_FILL_MATRIX_REMAINING_PERCENT_COLUMN_MIN_SPACING,
   type UniFillMatrixAchievementOption,
   type UniFillMatrixDifficultyOption,
@@ -492,12 +491,12 @@ const UniFillMatrixPage: Component = () => {
         achievement: achievement().value,
         excludeLockedSongs: lockedSongsExcluded(),
       })
-      await saveStandardRecordFilterSetting(filter)
-      publishStandardRecordFilter(username, filter)
-      navigate(
-        `${buildUserProfilePagePath(username, 'record_normal')}?${UNI_FILL_MATRIX_RECORD_SORT_QUERY}`
-      )
-      scrollToUserProfileContent()
+      await openStandardRecordWithFilter({
+        navigate,
+        username,
+        filter,
+        sortQuery: STANDARD_RECORD_SORT_QUERIES.scoreDesc,
+      })
     } catch (error) {
       setRecordNavigationError(
         toUserFriendlyErrorMessage(error, UNI_FILL_MATRIX_COPY.recordNavigationError)

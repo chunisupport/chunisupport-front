@@ -17,10 +17,8 @@ import { LOCKED_SONG_CALCULATION_EXCLUSION_LABEL } from '../../../constants/lock
 import { genresQueryOptions, versionsQueryOptions } from '../../../queries/masterData'
 import { nameFoldersQueryOptions } from '../../../queries/nameFolders'
 import { userLockedSongsQueryOptions, userQueryKeys } from '../../../queries/users'
-import { saveStandardRecordFilterSetting } from '../../../repositories/viewSettingsRepository'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
-import { publishStandardRecordFilter } from '../../../stores/standardRecordNavigation'
 import type {
   PlayerDTO,
   PlayerLockedSongRequest,
@@ -43,15 +41,14 @@ import type {
   OverPowerAggregationTarget,
   OverPowerSummaryRow,
 } from '../../../usecases/overpower/types'
+import {
+  openStandardRecordWithFilter,
+  STANDARD_RECORD_SORT_QUERIES,
+} from '../../../usecases/records/openStandardRecordWithFilter'
 import { toUserFriendlyErrorMessage } from '../../../utils/errorMessage'
 import { captureOffscreenRenderedImage } from '../../../utils/offscreenImageCapture'
 import { buildDefaultFilter } from '../../../utils/recordFilterDefaults'
-import {
-  buildUserOverPowerPagePath,
-  buildUserProfilePagePath,
-  type OverPowerSubPage,
-} from '../../../utils/userProfileRoute'
-import { scrollToUserProfileContent } from '../../../utils/userProfileScroll'
+import { buildUserOverPowerPagePath, type OverPowerSubPage } from '../../../utils/userProfileRoute'
 import LowLevelRowsToggle from './components/LowLevelRowsToggle'
 import { OverPowerImageSheet } from './components/OverPowerImageSheet'
 import { OverPowerSummaryGraph } from './components/OverPowerSummaryGraph'
@@ -335,12 +332,12 @@ const UserOverPower: Component<Props> = (props) => {
         aggregationTarget: aggregationTarget(),
         excludeLockedSongs: excludeLockedSongs(),
       })
-      await saveStandardRecordFilterSetting(filter)
-      publishStandardRecordFilter(props.username, filter)
-      navigate(
-        `${buildUserProfilePagePath(props.username, 'record_normal')}?sortcol=overpower&sortorder=desc`
-      )
-      scrollToUserProfileContent()
+      await openStandardRecordWithFilter({
+        navigate,
+        username: props.username,
+        filter,
+        sortQuery: STANDARD_RECORD_SORT_QUERIES.overPowerDesc,
+      })
     } catch (error) {
       setRecordNavigationError(
         toUserFriendlyErrorMessage(error, OVER_POWER_RECORD_NAVIGATION_ERROR_MESSAGE)

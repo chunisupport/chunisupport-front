@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
+import { buildDefaultFilter } from './recordFilterDefaults'
+import { SCORE_RANK_MIN_SCORES } from './scoreRank'
 import {
   buildVersionConquestProgress,
+  buildVersionConquestRecordFilter,
   collectConqueredVersions,
   countConqueredVersions,
   isVersionConquered,
@@ -86,25 +89,26 @@ test('BASIC〜MASTERだけを追加バージョンごとに集計し、ULTIMAと
   })
 })
 
-test('未達成の譜面を楽曲ごとにまとめ、難易度順に並べること', () => {
-  // Given: 難易度が逆順に並んだレコード
-  const records = [
-    createRecord('a', 'MASTER', 0),
-    createRecord('a', 'BASIC', 0),
-    createRecord('b', 'EXPERT', 1_009_000),
-  ]
+test('バージョンとBASIC〜MASTERに絞り、称号ごとの未達成条件を指定したレコードフィルターを作ること', () => {
+  // Given
+  const defaultFilter = buildDefaultFilter()
 
   // When
-  const [air] = buildVersionConquestProgress(records, versionBySongId, 'spirit', ['AIR'])
+  const spirit = buildVersionConquestRecordFilter(defaultFilter, 'AIR', 'spirit')
+  const tribute = buildVersionConquestRecordFilter(defaultFilter, 'AIR', 'tribute')
+  const legend = buildVersionConquestRecordFilter(defaultFilter, 'AIR', 'legend')
+  const forever = buildVersionConquestRecordFilter(defaultFilter, 'AIR', 'forever')
 
   // Then
-  assert.deepEqual(
-    air.remainingSongs.map((song) => ({
-      id: song.id,
-      difficulties: song.charts.map((chart) => chart.difficulty),
-    })),
-    [{ id: 'a', difficulties: ['BASIC', 'MASTER'] }]
-  )
+  assert.deepEqual(spirit.versions, ['AIR'])
+  assert.deepEqual(spirit.difficulties, ['BASIC', 'ADVANCED', 'EXPERT', 'MASTER'])
+  assert.deepEqual(spirit.score, { min: 0, max: SCORE_RANK_MIN_SCORES.S - 1 })
+  assert.deepEqual(tribute.score, { min: 0, max: SCORE_RANK_MIN_SCORES.SSS - 1 })
+  assert.deepEqual(legend.combo_lamp, ['FULL COMBO', null])
+  assert.deepEqual(forever.chain_lamp, [null])
+  assert.deepEqual(forever.score, defaultFilter.score)
+  // 未プレイも未達成として表示するため、未プレイを除外しない
+  assert.equal(spirit.excludeNoPlay, false)
 })
 
 test('全譜面が埋め条件を満たしたバージョンだけを制覇済みとして数えること', () => {

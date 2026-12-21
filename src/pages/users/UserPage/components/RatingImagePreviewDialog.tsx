@@ -29,9 +29,11 @@ import { RatingImageSheet } from './RatingImageSheet'
 import { RatingImageSheetV2 } from './RatingImageSheetV2'
 import { formatRatingImageFilename } from './ratingImageFilename'
 import {
+  readRatingImageOptions,
   readRatingImageV2OptionsOpen,
+  saveRatingImageOptions,
   saveRatingImageV2OptionsOpen,
-} from './ratingImageV2OptionsStorage'
+} from './ratingImageOptionsStorage'
 
 type Props = {
   /** プロフィールURLに使用するユーザー名 */
@@ -44,6 +46,8 @@ type Props = {
   rating: UserRatingDTO
   /** カード背景へジャケット画像を表示するかどうか */
   showJackets: boolean
+  /** ジャケット画像の表示を切り替える。一覧側の表示とも共通 */
+  onShowJacketsChange: (showJackets: boolean) => void
 }
 
 /**
@@ -52,18 +56,24 @@ type Props = {
  * プレビュー表示時点で画像化を行い、表示中の画像と保存する画像を同一のBlobにする。
  * 画像表示により、スマートフォンの長押し保存など標準の画像操作を利用できる。
  *
- * @param props - プレイヤー情報、称号、レーティング枠、ジャケット表示設定。Ver. 2 は NEW! バッジ、ポゼッション色、レベル非表示を切り替えられる。
+ * 画像化設定は localStorage に保存し、次回以降も同じ設定で開く。
+ *
+ * @param props - プレイヤー情報、称号、レーティング枠、ジャケット表示設定とその切り替え処理。Ver. 2 は NEW! バッジ、ポゼッション色、レベル非表示を切り替えられる。
  * @returns 画像化プレビューを開くボタンとダイアログ。
  */
 export const RatingImagePreviewDialog: Component<Props> = (props) => {
   const [imageSheet, setImageSheet] = createSignal<HTMLDivElement>()
+  const savedOptions = readRatingImageOptions()
   const [selectedVersionOption, setSelectedVersionOption] = createSignal(
-    RATING_IMAGE_DEFAULT_VERSION_OPTION
+    RATING_IMAGE_VERSION_OPTIONS.find((option) => option.value === savedOptions.version) ??
+      RATING_IMAGE_DEFAULT_VERSION_OPTION
   )
-  const [showLatestUpdateBadge, setShowLatestUpdateBadge] = createSignal(true)
-  const [applyPossession, setApplyPossession] = createSignal(true)
-  const [hidePlayerLevel, setHidePlayerLevel] = createSignal(false)
-  const [hideClassEmblem, setHideClassEmblem] = createSignal(false)
+  const [showLatestUpdateBadge, setShowLatestUpdateBadge] = createSignal(
+    savedOptions.showLatestUpdateBadge
+  )
+  const [applyPossession, setApplyPossession] = createSignal(savedOptions.applyPossession)
+  const [hidePlayerLevel, setHidePlayerLevel] = createSignal(savedOptions.hidePlayerLevel)
+  const [hideClassEmblem, setHideClassEmblem] = createSignal(savedOptions.hideClassEmblem)
   const [v2OptionsOpen, setV2OptionsOpen] = createSignal(readRatingImageV2OptionsOpen())
 
   const [readyJacketCount, setReadyJacketCount] = createSignal(0)
@@ -267,6 +277,21 @@ export const RatingImagePreviewDialog: Component<Props> = (props) => {
     void preview.share([createRatingImageFile(image.file)])
   }
 
+  // 設定の変更を次回以降も使えるよう保存する。
+  createEffect(
+    on(
+      () => ({
+        version: selectedVersionOption().value,
+        showLatestUpdateBadge: showLatestUpdateBadge(),
+        applyPossession: applyPossession(),
+        hidePlayerLevel: hidePlayerLevel(),
+        hideClassEmblem: hideClassEmblem(),
+      }),
+      saveRatingImageOptions,
+      { defer: true }
+    )
+  )
+
   // 画像内容の変更時はプレビューを破棄し、ジャケット準備完了後に再生成する。
   createEffect(
     on(
@@ -297,20 +322,29 @@ export const RatingImagePreviewDialog: Component<Props> = (props) => {
       closeDisabled={preview.isCloseLocked()}
       controls={
         <>
-          <div class="mt-3 w-36 shrink-0">
-            <AppSelect<RatingImageVersionOption>
-              options={RATING_IMAGE_VERSION_OPTIONS}
-              optionValue="value"
-              optionTextValue="label"
-              value={selectedVersionOption()}
-              onChange={handleVersionChange}
-              label={RATING_IMAGE_COPY.versionLabel}
-              labelVariant="srOnly"
-              formatLabel={(option) => option.label}
-              triggerClass="h-10"
-              itemClass="hover:bg-success-bg data-[highlighted]:bg-success-bg data-[selected]:bg-success-bg"
-              contentZIndexClass="z-70"
+          <div class="mt-3 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <div class="w-36">
+              <AppSelect<RatingImageVersionOption>
+                options={RATING_IMAGE_VERSION_OPTIONS}
+                optionValue="value"
+                optionTextValue="label"
+                value={selectedVersionOption()}
+                onChange={handleVersionChange}
+                label={RATING_IMAGE_COPY.versionLabel}
+                labelVariant="srOnly"
+                formatLabel={(option) => option.label}
+                triggerClass="h-10"
+                itemClass="hover:bg-success-bg data-[highlighted]:bg-success-bg data-[selected]:bg-success-bg"
+                contentZIndexClass="z-70"
+                disabled={preview.isSharing()}
+              />
+            </div>
+            <CheckboxField
+              id="rating-image-show-jackets"
+              checked={props.showJackets}
               disabled={preview.isSharing()}
+              onChange={props.onShowJacketsChange}
+              label={RATING_IMAGE_COPY.showJacketsLabel}
             />
           </div>
 

@@ -160,3 +160,68 @@ test('API接続不能時はメンテナンスと区別した画面を表示す�
   // When & Then: 接続不能画面になる
   assert.equal(resolveAvailabilityView(options), 'unavailable')
 })
+
+test('一般利用者もメンテナンス中・API接続不能時に譜面定数計算機を表示できる', () => {
+  // Given: メンテナンス中と接続不能の状態
+  const states = [maintenanceState, { kind: 'unavailable', retryCount: 1, checkedAt: 1 }] as const
+
+  // When: 表記揺れを含む譜面定数計算機のパスで表示対象を解決する
+  const views = states.flatMap((state) =>
+    ['/tools/chart-constant-calculator', '/TOOLS/chart-constant-calculator/'].map((pathname) =>
+      resolveAvailabilityView({ pathname, state, isBootstrapping: false, accountType: 'PLAYER' })
+    )
+  )
+
+  // Then: すべてAPI非依存ツールとして表示する
+  assert.deepEqual(views, Array(4).fill('apiIndependentTool'))
+})
+
+test('APIを利用するツールはメンテナンス中に表示しない', () => {
+  // Given: APIを利用するボーダー計算機のパス
+  const options = {
+    pathname: '/tools/border-calculator',
+    state: maintenanceState,
+    isBootstrapping: false,
+    accountType: 'PLAYER',
+  } as const
+
+  // When & Then: メンテナンス画面になる
+  assert.equal(resolveAvailabilityView(options), 'maintenance')
+})
+
+test('通常稼働中の譜面定数計算機はアプリ本体として表示する', () => {
+  // Given: 通常稼働中の状態
+  const options = {
+    pathname: '/tools/chart-constant-calculator',
+    state: { kind: 'operational', updatedAt: '', scheduledMaintenance: null, checkedAt: 1 },
+    isBootstrapping: false,
+  } as const
+
+  // When & Then: 共通ナビゲーション付きのアプリ本体になる
+  assert.equal(resolveAvailabilityView(options), 'application')
+})
+
+test('メンテナンス中のスタッフは譜面定数計算機もアプリ本体として表示する', () => {
+  // Given: メンテナンス中の管理者
+  const options = {
+    pathname: '/tools/chart-constant-calculator',
+    state: maintenanceState,
+    isBootstrapping: false,
+    accountType: 'ADMIN',
+  } as const
+
+  // When & Then: 他の画面と同じく共通ナビゲーション付きで表示する
+  assert.equal(resolveAvailabilityView(options), 'application')
+})
+
+test('初回確認中は譜面定数計算機も読み込み画面にする', () => {
+  // Given: 可用性を確認中の状態
+  const options = {
+    pathname: '/tools/chart-constant-calculator',
+    state: { kind: 'checking' },
+    isBootstrapping: true,
+  } as const
+
+  // When & Then: 稼働状況が分かるまでレイアウトを確定しない
+  assert.equal(resolveAvailabilityView(options), 'loading')
+})

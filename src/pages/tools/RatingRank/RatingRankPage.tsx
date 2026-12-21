@@ -192,7 +192,7 @@ const PlayerRankPanel = (props: RankPanelProps) => {
                         const isSelf = () => row === self()
                         return (
                           <tr
-                            classList={{ 'bg-success-bg': isSelf() }}
+                            classList={{ 'bg-action-primary-muted': isSelf() }}
                             aria-current={isSelf() ? 'true' : undefined}
                           >
                             <td class="px-1.5 py-2 sm:px-3 font-jost font-semibold tabular-nums">

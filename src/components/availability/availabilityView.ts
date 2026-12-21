@@ -1,12 +1,21 @@
 import { MAINTENANCE_LOGIN_PATH, STAFF_LOGIN_PATH } from '../../constants/routes'
+import { isApiIndependentToolPath } from '../../constants/tools'
 import type { AuthStatus } from '../../stores/authSession'
 import type { AvailabilityState } from '../../stores/availability'
 import type { AccountType } from '../../types/api'
 import { isMaintenanceStaff } from '../../utils/maintenanceRole'
 import { normalizeRoutePathname } from '../../utils/routePathname'
 
-/** アプリ可用性ゲートが表示する画面種別 */
-export type AvailabilityView = 'application' | 'loading' | 'maintenance' | 'unavailable'
+/**
+ * アプリ可用性ゲートが表示する画面種別。
+ * `apiIndependentTool` はメンテナンス中・API接続不能時に、APIに依存しないツールだけを簡易レイアウトで表示する。
+ */
+export type AvailabilityView =
+  | 'application'
+  | 'apiIndependentTool'
+  | 'loading'
+  | 'maintenance'
+  | 'unavailable'
 
 type ResolveAvailabilityViewOptions = {
   pathname: string
@@ -34,7 +43,7 @@ export const isMaintenanceSessionResolved = (options: ResolveMaintenanceSessionO
  * API可用性、認証復元状態、現在パスから表示対象を決定する。
  *
  * @param options - 現在パス、可用性状態、認証復元中か、アカウント種別。
- * @returns アプリ本体、確認中、メンテナンス、接続不能のいずれか。
+ * @returns アプリ本体、APIに依存しないツール、確認中、メンテナンス、接続不能のいずれか。
  */
 export const resolveAvailabilityView = (
   options: ResolveAvailabilityViewOptions
@@ -49,8 +58,11 @@ export const resolveAvailabilityView = (
   if (options.state.kind === 'operational') {
     return 'application'
   }
-  if (options.state.kind === 'unavailable') {
-    return 'unavailable'
+  if (options.state.kind === 'maintenance' && isMaintenanceStaff(options.accountType)) {
+    return 'application'
   }
-  return isMaintenanceStaff(options.accountType) ? 'application' : 'maintenance'
+  if (isApiIndependentToolPath(pathname)) {
+    return 'apiIndependentTool'
+  }
+  return options.state.kind
 }

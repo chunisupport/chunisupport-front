@@ -57,3 +57,12 @@ export const API_UNAVAILABLE_PAGE_COPY = {
   unchanged: 'まだサービスに接続できません',
   recovered: 'サービスへの接続を確認しました',
 } as const
+
+/** メンテナンス中・API接続不能時にAPI非依存ツールを表示する簡易レイアウトの文言 */
+export const API_INDEPENDENT_TOOL_LAYOUT_COPY = {
+  unavailableStatus: '接続できません',
+  statusLinkLabel: 'サービスの状態を確認',
+} as const
+
+/** メンテナンス画面・接続不能画面に表示する、API非依存ツール一覧の見出し */
+export const API_INDEPENDENT_TOOLS_HEADING = '利用できるツール'

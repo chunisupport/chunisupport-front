@@ -94,6 +94,7 @@ export const RATING_IMAGE_COPY = {
   dialogTitle: 'プレビュー',
   dialogDescription: '長押しまたは右クリックで画像を保存できます。',
   versionLabel: 'デザインバージョン',
+  showJacketsLabel: 'ジャケット画像を表示',
   v2OptionsLegend: '表示設定',
   showLatestUpdateBadgeLabel: 'ラベルを表示',
   applyPossessionLabel: 'ポゼッションを反映',

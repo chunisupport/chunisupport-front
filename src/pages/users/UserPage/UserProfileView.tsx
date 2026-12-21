@@ -39,6 +39,10 @@ import { ProfileAppAnnouncements } from './components/ProfileAppAnnouncements'
 import { ProfileComment } from './components/ProfileComment'
 import { ProfileFriendAction } from './components/ProfileFriendAction'
 import { RatingImagePreviewDialog } from './components/RatingImagePreviewDialog'
+import {
+  readRatingJacketsVisible,
+  saveRatingJacketsVisible,
+} from './components/ratingImageOptionsStorage'
 import { UserRecordPlaceholderCard } from './components/UserRecordPlaceholderCard'
 import type {
   UserPageCourseRecordProfile,
@@ -181,7 +185,7 @@ const RecordList: Component<{
  * @returns ユーザープロフィール画面。
  */
 export const UserProfileView: Component<Props> = (props) => {
-  const [showJackets, setShowJackets] = createSignal(true)
+  const [showJackets, setShowJackets] = createSignal(readRatingJacketsVisible())
   /** @returns レコードのプレイ履歴を閲覧できる場合は true。 */
   const canViewPlayHistory = () =>
     authSession.status === 'authenticated' &&
@@ -402,12 +406,14 @@ export const UserProfileView: Component<Props> = (props) => {
   }
 
   /**
-   * レーティングカードのジャケット画像表示を切り替える。
+   * レーティングカードと画像化のジャケット画像表示を変更し、次回以降も同じ状態になるよう保存する。
    *
-   * @returns ジャケット画像表示の状態を反転する。
+   * @param visible - ジャケット画像を表示する場合は true。
+   * @returns なし。
    */
-  const handleJacketVisibilityToggle = () => {
-    setShowJackets((current) => !current)
+  const handleShowJacketsChange = (visible: boolean): void => {
+    setShowJackets(visible)
+    saveRatingJacketsVisible(visible)
   }
 
   /**
@@ -467,7 +473,7 @@ export const UserProfileView: Component<Props> = (props) => {
               <div class="flex items-center gap-2">
                 <JacketVisibilityToggle
                   showJackets={showJackets()}
-                  onToggle={handleJacketVisibilityToggle}
+                  onToggle={() => handleShowJacketsChange(!showJackets())}
                 />
                 <RatingImagePreviewDialog
                   username={props.username}
@@ -475,6 +481,7 @@ export const UserProfileView: Component<Props> = (props) => {
                   honors={honors()}
                   rating={props.profile.rating}
                   showJackets={showJackets()}
+                  onShowJacketsChange={handleShowJacketsChange}
                 />
               </div>
             }
