@@ -771,3 +771,138 @@ test('OVER POWER合計が上限以内の場合は保存前検証を通過する'
   // Then
   assert.equal(result, undefined)
 })
+
+test('スコア目標で空文字や空白のみの入力はエラーになり、明示的な0は通過する', () => {
+  // Given: スコア件数目標と平均スコア目標
+  for (const achievementType of ['score_count', 'avg_score'] as const) {
+    // When
+    const empty = validateGoalForm({ ...validInput, achievementType, score: '' })
+    const whitespace = validateGoalForm({ ...validInput, achievementType, score: '   ' })
+    const zero = validateGoalForm({ ...validInput, achievementType, score: '0' })
+
+    // Then
+    assert.equal(empty, 'スコアは 0 ～ 1,010,000 の範囲で入力してください。', achievementType)
+    assert.equal(whitespace, 'スコアは 0 ～ 1,010,000 の範囲で入力してください。', achievementType)
+    assert.equal(zero, undefined, achievementType)
+  }
+})
+
+test('単曲レート目標で空白のみの入力はエラーになる', () => {
+  // Given
+  const input = {
+    title: '単曲レート目標',
+    achievementType: 'rating_count' as const,
+    score: '0',
+    rating: '   ',
+    rank: 'S' as const,
+    count: '1',
+    countMode: 'all' as const,
+    total: '0',
+    totalMode: 'number' as const,
+    constRange: { min: 1, max: 16 },
+    allCount: 1,
+    theoreticalTotal: 0,
+  }
+
+  // When
+  const result = validateGoalForm(input)
+
+  // Then
+  assert.match(result ?? '', /単曲レート/)
+})
+
+test('件数目標で空文字や空白のみの入力はエラーになり、remaining/percentの0とallの空文字は通過する', () => {
+  // Given: 対象20譜面に対する数値・残数・割合・全件モード
+  const expectedErrors = {
+    number: '件数は1以上の整数で入力してください。',
+    remaining: '件数は0以上の整数で入力してください。',
+    percent: '割合は0以上の数値で入力してください。',
+  } as const
+
+  // When & Then: number / remaining / percent では空文字・空白のみを拒否する
+  for (const countMode of ['number', 'remaining', 'percent'] as const) {
+    assert.equal(
+      validateGoalForm({ ...validInput, countMode, count: '' }),
+      expectedErrors[countMode],
+      `${countMode}:empty`
+    )
+    assert.equal(
+      validateGoalForm({ ...validInput, countMode, count: '   ' }),
+      expectedErrors[countMode],
+      `${countMode}:whitespace`
+    )
+  }
+
+  // When & Then: 明示的な0は remaining / percent で許可し、all では空文字を許可する
+  assert.equal(validateGoalForm({ ...validInput, countMode: 'remaining', count: '0' }), undefined)
+  assert.equal(validateGoalForm({ ...validInput, countMode: 'percent', count: '0' }), undefined)
+  assert.equal(validateGoalForm({ ...validInput, countMode: 'all', count: '' }), undefined)
+})
+
+test('合計・割合目標で空文字や空白のみの入力はエラーになり、明示的な0とallの空文字は通過する', () => {
+  // Given: total_score / overpower_value の各モードと overpower_percent
+  const errorMessage = '合計/割合の目標値は0以上で入力してください。'
+
+  for (const achievementType of ['total_score', 'overpower_value'] as const) {
+    for (const totalMode of ['number', 'remaining', 'percent'] as const) {
+      // When & Then
+      assert.equal(
+        validateGoalForm({ ...validInput, achievementType, totalMode, total: '' }),
+        errorMessage,
+        `${achievementType}:${totalMode}:empty`
+      )
+      assert.equal(
+        validateGoalForm({ ...validInput, achievementType, totalMode, total: '   ' }),
+        errorMessage,
+        `${achievementType}:${totalMode}:whitespace`
+      )
+      assert.equal(
+        validateGoalForm({ ...validInput, achievementType, totalMode, total: '0' }),
+        undefined,
+        `${achievementType}:${totalMode}:zero`
+      )
+    }
+
+    assert.equal(
+      validateGoalForm({ ...validInput, achievementType, totalMode: 'all', total: '' }),
+      undefined,
+      `${achievementType}:all:empty`
+    )
+  }
+
+  assert.equal(
+    validateGoalForm({
+      ...validInput,
+      achievementType: 'overpower_percent',
+      totalMode: 'number',
+      total: '',
+    }),
+    errorMessage
+  )
+  assert.equal(
+    validateGoalForm({
+      ...validInput,
+      achievementType: 'overpower_percent',
+      totalMode: 'number',
+      total: '   ',
+    }),
+    errorMessage
+  )
+  assert.equal(
+    validateGoalForm({
+      ...validInput,
+      achievementType: 'overpower_percent',
+      totalMode: 'number',
+      total: '0',
+    }),
+    undefined
+  )
+})
+
+test('「任意の数値から」で空白のみの入力はエラーになる', () => {
+  // Given / When
+  const result = validateGoalGaugeStart({ ...gaugeStartInput, gaugeStart: '   ' })
+
+  // Then
+  assert.equal(result, 'ゲージのスタート位置は0以上の整数で入力してください。')
+})

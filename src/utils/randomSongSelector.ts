@@ -175,10 +175,13 @@ export const parseOptionalRandomSongDecimal = (value: string): number | null => 
  * 入力文字列を選曲数へ変換する。
  *
  * @param value - 曲数入力欄の値。
- * @returns 有効な選曲数。無効値の場合は null。
+ * @returns 有効な選曲数。空欄や無効値の場合は null。
  */
 export const parseRandomSongDrawCount = (value: string): number | null => {
-  const parsed = Number(value)
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+
+  const parsed = Number(trimmed)
   if (!Number.isInteger(parsed) || parsed < 1) return null
   return parsed
 }
@@ -186,11 +189,16 @@ export const parseRandomSongDrawCount = (value: string): number | null => {
 /**
  * 倍率入力値を抽選用の数値へ変換する。
  *
+ * 空文字・空白のみの入力が `Number("") === 0` として受理されるのを防ぐため、`null` を返す。
+ *
  * @param value - 倍率入力欄の値。
- * @returns 有効な倍率。無効値の場合は null。
+ * @returns 有効な倍率。空欄や無効値の場合は null。
  */
 export const parseRandomSongWeightValue = (value: string): number | null => {
-  const parsed = Number(value.trim().replace(',', '.'))
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+
+  const parsed = Number(trimmed.replace(',', '.'))
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null
 }
 

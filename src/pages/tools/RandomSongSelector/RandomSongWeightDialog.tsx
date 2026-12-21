@@ -130,7 +130,7 @@ export const RandomSongWeightDialog = (props: RandomSongWeightDialogProps): JSX.
                             label={RANDOM_SONG_SELECTOR_FIELD_LABELS.drawRate}
                             value={weightValue()}
                             placeholder={
-                              weightValue() === ''
+                              props.model.isLevelWeightMixed(option)
                                 ? RANDOM_SONG_SELECTOR_COPY.mixedWeightPlaceholder
                                 : undefined
                             }
