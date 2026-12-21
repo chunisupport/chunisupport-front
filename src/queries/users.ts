@@ -10,6 +10,7 @@ import {
   fetchUserRecord,
   requestUserUpdatedAt,
 } from '../api/users'
+import type { PlayerRankMetric } from '../constants/routes'
 import { appQueryClient } from '../lib/queryClient'
 import type { MyOverPowerNeighborsDTO, MyRatingNeighborsDTO, UserRecordDTO } from '../types/api'
 import { fetchLandingProfile } from '../usecases/auth/fetchLandingProfile'
@@ -131,7 +132,7 @@ export const userQueryKeys = {
  * @param metric - 順位を取得する指標。
  * @returns 近傍順位を取得するquery options。
  */
-export const myRankNeighborsQueryOptions = (username: string, metric: 'rating' | 'overpower') =>
+export const myRankNeighborsQueryOptions = (username: string, metric: PlayerRankMetric) =>
   queryOptions({
     queryKey:
       metric === 'overpower'

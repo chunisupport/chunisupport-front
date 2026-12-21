@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildAdminChartRankingPath,
+  buildAdminPlayerRankingPath,
   buildAdminWorldsendChartRankingPath,
   buildFriendVsPath,
   buildSongChartDetailPath,
@@ -10,6 +11,7 @@ import {
   buildWorldsendSongDetailPath,
   CHART_DETAIL_FROM_SONG_DETAIL_STATE,
   isChartDetailFromSongDetailState,
+  parsePlayerRankMetric,
 } from './routes'
 
 test('フレンドVSパスは比較相手のユーザー名をクエリにエンコードする', () => {
@@ -43,6 +45,24 @@ test("管理者向けWORLD'S END譜面ランキングパスは表示IDをエン�
 
   // Then: 表示IDがパス要素として安全にエンコードされる。
   assert.equal(result, '/admin/chart-rankings/worldsend-songs/WE%2FA%20B')
+})
+
+test('管理者向けプレイヤー順位ランキングパスは計算OVER POWERのときだけ指標をクエリに含める', () => {
+  // When: 両方の指標でパスを生成する。
+  const rating = buildAdminPlayerRankingPath('rating')
+  const overpower = buildAdminPlayerRankingPath('overpower')
+
+  // Then: 既定の計算レートはクエリを省き、生成したクエリから同じ指標を読み取れる。
+  assert.equal(rating, '/admin/player-rankings')
+  assert.equal(overpower, '/admin/player-rankings?metric=overpower')
+  assert.equal(parsePlayerRankMetric(new URL(overpower, 'https://example.com').search), 'overpower')
+})
+
+test('プレイヤー順位の指標は計算OVER POWER以外の指定を計算レートとして読み取る', () => {
+  // When & Then: 未指定や不明な値は既定の計算レートになる。
+  assert.equal(parsePlayerRankMetric(''), 'rating')
+  assert.equal(parsePlayerRankMetric('?metric=unknown'), 'rating')
+  assert.equal(parsePlayerRankMetric('?foo=1&metric=overpower'), 'overpower')
 })
 
 test('通常楽曲詳細パスは表示IDと難易度をエンコードする', () => {

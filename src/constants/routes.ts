@@ -78,6 +78,8 @@ export const ADMIN_BATCH_PATH = `${ADMIN_PATH}/batch`
 export const ADMIN_COURSES_PATH = `${ADMIN_PATH}/courses`
 /** ADMIN向けコースランキング画面のパス */
 export const ADMIN_COURSE_RANKING_PATH = `${ADMIN_PATH}/course-rankings/:displayid`
+/** ADMIN向けプレイヤー順位ランキング画面のパス */
+export const ADMIN_PLAYER_RANKING_PATH = `${ADMIN_PATH}/player-rankings`
 /** ADMIN向けテスト用ページ集のパス。プロフィールカードとレーティング画像DOMの確認タブを持つ */
 export const ADMIN_PREVIEWS_PATH = `${ADMIN_PATH}/previews`
 
@@ -189,3 +191,29 @@ export const buildAdminWorldsendChartRankingPath = (displayId: string): string =
  */
 export const buildAdminCourseRankingPath = (displayId: string): string =>
   ADMIN_COURSE_RANKING_PATH.replace(':displayid', () => encodeURIComponent(displayId))
+
+/** プレイヤー順位で切り替える指標 */
+export type PlayerRankMetric = 'rating' | 'overpower'
+
+/** プレイヤー順位の指標を表すクエリ名。既定の計算レートではクエリを省く。 */
+export const PLAYER_RANK_METRIC_QUERY = 'metric'
+
+/**
+ * URLのクエリ文字列からプレイヤー順位の指標を読み取る。
+ *
+ * @param search - `location.search` 形式のクエリ文字列。
+ * @returns 計算OVER POWERの指定があれば `overpower`、それ以外は `rating`。
+ */
+export const parsePlayerRankMetric = (search: string): PlayerRankMetric =>
+  new URLSearchParams(search).get(PLAYER_RANK_METRIC_QUERY) === 'overpower' ? 'overpower' : 'rating'
+
+/**
+ * 管理者向けプレイヤー順位ランキングのパスを生成する。
+ *
+ * @param metric - 表示する指標。
+ * @returns 指標をクエリに含むプレイヤー順位ランキング画面のパス。
+ */
+export const buildAdminPlayerRankingPath = (metric: PlayerRankMetric): string =>
+  metric === 'overpower'
+    ? `${ADMIN_PLAYER_RANKING_PATH}?${PLAYER_RANK_METRIC_QUERY}=overpower`
+    : ADMIN_PLAYER_RANKING_PATH
