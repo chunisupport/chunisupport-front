@@ -37,7 +37,7 @@ const FriendRankingRow = (props: {
     props.ownScore === undefined ? undefined : props.ownScore - props.entry.score
 
   return (
-    <tr class={props.entry.is_self ? 'bg-action-primary-muted/50' : undefined}>
+    <tr class={props.entry.is_self ? 'bg-action-primary-muted' : undefined}>
       <td class="w-14 px-3 py-3 text-center font-jost text-lg font-semibold tabular-nums sm:w-20 sm:px-4">
         {props.entry.rank}
       </td>
