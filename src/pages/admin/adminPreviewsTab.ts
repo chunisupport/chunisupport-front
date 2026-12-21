@@ -2,7 +2,12 @@ import { ADMIN_PREVIEWS_PATH } from '../../constants/routes'
 import { buildUrlTabPath, resolveUrlTab } from '../../utils/urlTab'
 
 /** テスト用ページ集のタブ */
-export type AdminPreviewsTabValue = 'nameplate' | 'ratingImage' | 'overPowerTier' | 'scoreUpdate'
+export type AdminPreviewsTabValue =
+  | 'nameplate'
+  | 'ratingImage'
+  | 'overPowerTier'
+  | 'scoreUpdate'
+  | 'versionConquest'
 
 /** テスト用ページ集のタブに対応するURLパスセグメント。既定タブはセグメントなし */
 const ADMIN_PREVIEWS_TAB_PATH_SEGMENTS: Record<AdminPreviewsTabValue, string> = {
@@ -10,6 +15,7 @@ const ADMIN_PREVIEWS_TAB_PATH_SEGMENTS: Record<AdminPreviewsTabValue, string> = 
   ratingImage: 'rating-image',
   overPowerTier: 'over-power-tier',
   scoreUpdate: 'score-update',
+  versionConquest: 'version-conquest',
 }
 
 /**

@@ -9,13 +9,14 @@ import AdminOverPowerTierPreviewPanel from './AdminOverPowerTierPreviewPanel'
 import { ADMIN_PREVIEWS_TAB_OPTIONS } from './AdminPreviewsPage.constants'
 import AdminRatingImageDomPreviewPanel from './AdminRatingImageDomPreviewPanel'
 import AdminScoreUpdatePreviewPanel from './AdminScoreUpdatePreviewPanel'
+import AdminVersionConquestPreviewPanel from './AdminVersionConquestPreviewPanel'
 import { buildAdminPreviewsTabPath, resolveAdminPreviewsTab } from './adminPreviewsTab'
 
 /**
  * 表示確認用のテストページをタブでまとめて表示する。
  * 表示中のタブはURLに持たせ、非表示のタブは描画しない。
  *
- * @returns プロフィールカード、レーティング画像DOM、OVER POWER数値色、更新差分の確認タブ。
+ * @returns プロフィールカード、レーティング画像DOM、OVER POWER数値色、更新差分、バージョン制覇カードの確認タブ。
  */
 const AdminPreviewsPage = (): JSX.Element => {
   useDocumentTitle(ADMIN_PREVIEWS_PAGE_TITLE)
@@ -52,6 +53,9 @@ const AdminPreviewsPage = (): JSX.Element => {
         </AppTabContent>
         <AppTabContent value="scoreUpdate">
           <AdminScoreUpdatePreviewPanel />
+        </AppTabContent>
+        <AppTabContent value="versionConquest">
+          <AdminVersionConquestPreviewPanel />
         </AppTabContent>
       </UnderlineTabs>
     </div>

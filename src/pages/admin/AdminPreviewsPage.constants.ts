@@ -7,4 +7,5 @@ export const ADMIN_PREVIEWS_TAB_OPTIONS: readonly AppTabOption<AdminPreviewsTabV
   { value: 'ratingImage', label: 'レーティング画像DOM' },
   { value: 'overPowerTier', label: 'OVER POWER数値色' },
   { value: 'scoreUpdate', label: '更新差分' },
+  { value: 'versionConquest', label: 'バージョン制覇カード' },
 ]
