@@ -35,6 +35,7 @@ import {
   refreshAvailability,
 } from '../../usecases/availability/refreshAvailability'
 import { isMaintenanceSessionResolved, resolveAvailabilityView } from './availabilityView'
+import { AvailabilityViewContext } from './availabilityViewContext'
 
 type ApplicationAvailabilityGateProps = {
   children?: JSX.Element
@@ -59,6 +60,7 @@ const restoreMaintenanceStaffSession = async (): Promise<void> => {
 
 /**
  * アプリ全体をAPI可用性で制御し、メンテナンスと接続不能を専用画面へ切り替える。
+ * APIに依存しないツールは専用画面へ切り替えず、表示種別をコンテキストで route へ渡す。
  *
  * @param props - ルーターが解決したアプリ本体。
  * @returns 現在の可用性とスタッフ認証に対応する画面。
@@ -222,7 +224,12 @@ const ApplicationAvailabilityGate = (props: ApplicationAvailabilityGateProps) =>
 
   return (
     <Switch>
-      <Match when={view() === 'application'}>{props.children}</Match>
+      {/* 表示種別の切り替えで route を作り直さないよう、アプリ本体とAPI非依存ツールを同じ分岐で描画する。 */}
+      <Match when={view() === 'application' || view() === 'apiIndependentTool'}>
+        <AvailabilityViewContext.Provider value={view}>
+          {props.children}
+        </AvailabilityViewContext.Provider>
+      </Match>
       <Match when={view() === 'maintenance'}>
         <MaintenancePage />
       </Match>
