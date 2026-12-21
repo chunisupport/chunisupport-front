@@ -1,11 +1,19 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  RATING_IMAGE_OPTIONS_DEFAULT,
+  RATING_IMAGE_OPTIONS_STORAGE_KEY,
   RATING_IMAGE_V2_OPTIONS_OPEN_DEFAULT,
   RATING_IMAGE_V2_OPTIONS_OPEN_STORAGE_KEY,
+  RATING_JACKETS_VISIBLE_DEFAULT,
+  RATING_JACKETS_VISIBLE_STORAGE_KEY,
+  readRatingImageOptions,
   readRatingImageV2OptionsOpen,
+  readRatingJacketsVisible,
+  saveRatingImageOptions,
   saveRatingImageV2OptionsOpen,
-} from './ratingImageV2OptionsStorage'
+  saveRatingJacketsVisible,
+} from './ratingImageOptionsStorage'
 
 /**
  * テスト中だけ window.localStorage を差し替える。
@@ -126,6 +134,82 @@ test('localStorageへ保存できない場合でも例外を投げないこと',
     () => {
       // When / Then: 例外を投げない。
       assert.doesNotThrow(() => saveRatingImageV2OptionsOpen(true))
+    }
+  )
+})
+
+test('保存済みの画像化設定を読み戻すこと', () => {
+  // Given: キーを区別するメモリ上のStorage。
+  const stored = new Map<string, string>()
+  const options = {
+    version: 'v1',
+    showLatestUpdateBadge: false,
+    applyPossession: false,
+    hidePlayerLevel: true,
+    hideClassEmblem: true,
+  } as const
+
+  withMockedLocalStorage(
+    {
+      getItem: (key) => stored.get(key) ?? null,
+      setItem: (key, value) => {
+        stored.set(key, value)
+      },
+    },
+    () => {
+      // When: 設定を保存し、同じStorageから読み戻す。
+      saveRatingImageOptions(options)
+      const result = readRatingImageOptions()
+
+      // Then: 保存した設定になる。
+      assert.ok(stored.has(RATING_IMAGE_OPTIONS_STORAGE_KEY))
+      assert.deepEqual(result, options)
+    }
+  )
+})
+
+test('画像化設定の未設定・壊れたJSON・不正な項目は既定値で補うこと', () => {
+  // Given: 未設定、壊れたJSON、JSONのnull、型が合わない項目と欠けた項目。
+  const cases: [string | null, object][] = [
+    [null, RATING_IMAGE_OPTIONS_DEFAULT],
+    ['{', RATING_IMAGE_OPTIONS_DEFAULT],
+    ['null', RATING_IMAGE_OPTIONS_DEFAULT],
+    [
+      JSON.stringify({ version: 2, hidePlayerLevel: 'yes', hideClassEmblem: true }),
+      { ...RATING_IMAGE_OPTIONS_DEFAULT, hideClassEmblem: true },
+    ],
+  ]
+
+  for (const [stored, expected] of cases) {
+    withMockedLocalStorage({ getItem: () => stored }, () => {
+      // When: 設定を読み取る。
+      const result = readRatingImageOptions()
+
+      // Then: 正しい項目だけ反映され、残りは既定値になる。
+      assert.deepEqual(result, expected)
+    })
+  }
+})
+
+test('ジャケット画像表示を保存して読み戻し、未設定なら表示にすること', () => {
+  // Given: キーを区別するメモリ上のStorage。
+  const stored = new Map<string, string>()
+  withMockedLocalStorage(
+    {
+      getItem: (key) => stored.get(key) ?? null,
+      setItem: (key, value) => {
+        stored.set(key, value)
+      },
+    },
+    () => {
+      // When: 未設定で読み、非表示を保存して読み戻す。
+      const initial = readRatingJacketsVisible()
+      saveRatingJacketsVisible(false)
+
+      // Then: 未設定は表示、保存後は非表示になる。
+      assert.equal(initial, RATING_JACKETS_VISIBLE_DEFAULT)
+      assert.equal(stored.get(RATING_JACKETS_VISIBLE_STORAGE_KEY), 'false')
+      assert.equal(readRatingJacketsVisible(), false)
     }
   )
 })
