@@ -52,7 +52,7 @@ const TITLE_SELECTOR_CARD_BASE_CLASS =
 
 /** 選択中の称号セレクターカードのクラス */
 const TITLE_SELECTOR_CARD_SELECTED_CLASS =
-  'border-action-primary bg-action-primary-muted shadow-sm ring-1 ring-action-primary'
+  'border-action-primary bg-surface shadow-sm ring-1 ring-action-primary'
 
 /** 未選択の称号セレクターカードのクラス */
 const TITLE_SELECTOR_CARD_DEFAULT_CLASS =
