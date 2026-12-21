@@ -72,7 +72,7 @@ test('候補に含まれる難易度を正規順で重複なく返すこと', ()
 })
 
 test('標準の並びでは条件を満たす候補をAPIの返却順のまま返すこと', () => {
-  // When: 絞り込みなし・標準順で処理する。
+  // When: 絞り込みなし・デフォルトの順で処理する。
   const result = filterAndSortCourseCandidates(candidates, records, allFilter, {
     key: 'default',
     direction: 'asc',
