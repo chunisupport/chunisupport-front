@@ -20,6 +20,7 @@ import {
   hasInvalidRandomSongWeightValue,
   parseOptionalRandomSongDecimal,
   parseRandomSongDrawCount,
+  parseRandomSongWeightValue,
   parseRandomSongWeightValues,
   RANDOM_SONG_OP_TARGET_FILTER,
   resolveRandomSongLevelWeightEnabledState,
@@ -988,4 +989,27 @@ test('乱数が上限でも末尾候補を選んで抽選できること', () =>
     selected.map((candidate) => candidate.song.id),
     ['song-b']
   )
+})
+
+test('倍率入力で空文字・空白のみはnullになり、明示的な0は0として受理されること', () => {
+  // Given / When / Then
+  assert.equal(parseRandomSongWeightValue(''), null)
+  assert.equal(parseRandomSongWeightValue('   '), null)
+  assert.equal(parseRandomSongWeightValue('0'), 0)
+  assert.equal(parseRandomSongWeightValue('0.0'), 0)
+  assert.equal(parseRandomSongWeightValue(' 0 '), 0)
+  assert.equal(parseRandomSongDrawCount(''), null)
+  assert.equal(parseRandomSongDrawCount('   '), null)
+})
+
+test('倍率入力Mapに空文字・空白のみが含まれる場合は無効値として検出し、変換結果から除外すること', () => {
+  // Given
+  const emptyValues = { MASTER: '', ULTIMA: '1' }
+  const whitespaceValues = { MASTER: '   ', ULTIMA: '0' }
+
+  // When & Then
+  assert.equal(hasInvalidRandomSongWeightValue(emptyValues), true)
+  assert.equal(hasInvalidRandomSongWeightValue(whitespaceValues), true)
+  assert.deepEqual(parseRandomSongWeightValues(emptyValues), { ULTIMA: 1 })
+  assert.deepEqual(parseRandomSongWeightValues(whitespaceValues), { ULTIMA: 0 })
 })

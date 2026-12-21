@@ -1,4 +1,8 @@
-import { SCORE_THEORETICAL_MAX, THEORETICAL_OVER_POWER_TARGET_FILTER } from '../constants/chart'
+import {
+  SCORE_MIN,
+  SCORE_THEORETICAL_MAX,
+  THEORETICAL_OVER_POWER_TARGET_FILTER,
+} from '../constants/chart'
 import type { PlayerDataDifficulty, PlayerRecordDTO } from '../types/api'
 import { truncateChartConst } from './chartConstFormat'
 import { comparePlayerDataDifficulty } from './difficultyUtils'
@@ -184,4 +188,53 @@ export const sortWeakChartOutliers = (
       return comparison === 0 ? left.index - right.index : comparison * direction
     })
     .map(({ outlier }) => outlier)
+}
+
+/** 旧苦手譜面インスペクターのスコア範囲入力の検証エラー種別 */
+export type WeakChartScoreRangeError = 'invalid' | 'reversed'
+
+/** 旧苦手譜面インスペクターのスコア範囲入力の検証結果 */
+export type WeakChartScoreRangeValidation =
+  | { valid: true; min: number; max: number; error: null }
+  | { valid: false; min: null; max: null; error: WeakChartScoreRangeError }
+
+/**
+ * 旧苦手譜面インスペクターのスコア入力文字列を検証して整数へ変換する。
+ *
+ * 空文字・空白のみは 0 として扱わず null を返す。
+ *
+ * @param value - スコア入力欄の文字列。
+ * @returns 0 ～ 1,010,000 の整数。空欄や範囲外・小数・非数値の場合は null。
+ */
+export const parseWeakChartScoreInput = (value: string): number | null => {
+  const trimmed = value.trim()
+  if (trimmed === '') return null
+
+  const parsed = Number(trimmed)
+  if (!Number.isInteger(parsed) || parsed < SCORE_MIN || parsed > SCORE_THEORETICAL_MAX) {
+    return null
+  }
+  return parsed
+}
+
+/**
+ * 旧苦手譜面インスペクターのスコア最小値・最大値の入力を検証する。
+ *
+ * @param minInput - スコア最小値の入力文字列。
+ * @param maxInput - スコア最大値の入力文字列。
+ * @returns 有効なら数値化した範囲、空欄・不正値・範囲逆転ならエラー種別。
+ */
+export const validateWeakChartScoreRange = (
+  minInput: string,
+  maxInput: string
+): WeakChartScoreRangeValidation => {
+  const min = parseWeakChartScoreInput(minInput)
+  const max = parseWeakChartScoreInput(maxInput)
+  if (min === null || max === null) {
+    return { valid: false, min: null, max: null, error: 'invalid' }
+  }
+  if (min > max) {
+    return { valid: false, min: null, max: null, error: 'reversed' }
+  }
+  return { valid: true, min, max, error: null }
 }

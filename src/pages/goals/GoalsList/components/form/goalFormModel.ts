@@ -166,13 +166,18 @@ export const canApplyGaugeStartToPercentage = (type: GoalAchievementType): boole
   type !== 'avg_score'
 
 /**
- * 「任意の数値から」の入力値を数値へ変換する。
+ * 目標フォームの数値入力欄の文字列を数値へ変換する。
+ *
+ * 空文字・空白のみの入力が `Number("") === 0` として受理されるのを防ぐため、`NaN` を返す。
  *
  * @param value - 入力欄の文字列。
- * @returns 入力された数値。空欄や数値として解釈できない場合は NaN。
+ * @returns 入力された数値。未指定・空欄・空白のみ・数値として解釈できない場合は NaN。
  */
-const parseGoalGaugeStart = (value: string): number =>
-  value.trim() === '' ? Number.NaN : Number(value)
+export const parseGoalNumericInput = (value: string | undefined): number => {
+  if (value === undefined) return Number.NaN
+  const trimmed = value.trim()
+  return trimmed === '' ? Number.NaN : Number(trimmed)
+}
 
 /**
  * 現在値を、目標種別で保存できる桁数のスタート位置へ変換する。
@@ -199,7 +204,7 @@ export const resolveGoalFormGaugeStart = (input: GoalFormGaugeStartValueInput): 
     case 'current':
       return resolveGoalGaugeStartFromCurrent(input.current, input.achievementType)
     case 'custom':
-      return parseGoalGaugeStart(input.gaugeStart)
+      return parseGoalNumericInput(input.gaugeStart)
   }
 }
 
@@ -591,7 +596,11 @@ export const buildGoalFormAchievementParams = (
   input: GoalFormAchievementParamsInput
 ): GoalAchievementParams => {
   const parsedScore =
-    input.achievementType === 'rank_count' ? getRankGoalScore(input.rank) : Number(input.score)
+    input.achievementType === 'rank_count'
+      ? getRankGoalScore(input.rank)
+      : parseGoalNumericInput(input.score)
+  const parsedRating = parseGoalNumericInput(input.rating)
+  const parsedTotal = parseGoalNumericInput(input.total)
   const targetCountParam = buildGoalTargetParam(input.countMode, input.count, 'count')
   const targetTotalParam = buildGoalTargetParam(input.totalMode, input.total, 'total')
 
@@ -602,7 +611,7 @@ export const buildGoalFormAchievementParams = (
       }
     : input.achievementType === 'rating_count'
       ? {
-          rating: Number.isFinite(Number(input.rating)) ? Number(input.rating) : 0,
+          rating: Number.isFinite(parsedRating) ? parsedRating : 0,
           ...targetCountParam,
         }
       : input.achievementType === 'avg_score'
@@ -626,5 +635,5 @@ export const buildGoalFormAchievementParams = (
                 ? targetCountParam
                 : canUseDynamicTotalTarget(input.achievementType)
                   ? targetTotalParam
-                  : { total: Number.isFinite(Number(input.total)) ? Number(input.total) : 0 }
+                  : { total: Number.isFinite(parsedTotal) ? parsedTotal : 0 }
 }
