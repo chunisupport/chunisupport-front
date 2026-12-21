@@ -124,9 +124,6 @@ export const formatUniFillMatrixCaption = (
   return `縦軸が${verticalName}、横軸が${horizontalName}の達成状況`
 }
 
-/** 通常レコード画面へ遷移するときの並び順クエリ（スコア降順） */
-export const UNI_FILL_MATRIX_RECORD_SORT_QUERY = 'sortcol=score&sortorder=desc'
-
 /** 難易度選択肢1件分の値と表示名 */
 export type UniFillMatrixDifficultyOption = {
   value: UniFillMatrixDifficulty
