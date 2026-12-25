@@ -2,13 +2,25 @@ import assert from 'node:assert/strict'
 import { afterEach, beforeEach, test } from 'node:test'
 import { QueryObserver } from '@tanstack/solid-query'
 import { appQueryClient } from '../../../lib/queryClient'
-import { userLockedSongsQueryOptions, userQueryKeys } from '../../../queries/users'
 import { installFetchRecorder, loadTestModule } from '../../../test/setupTestEnvironment'
 
 beforeEach(() => appQueryClient.clear())
 afterEach(() => appQueryClient.clear())
 
 type LockedSong = { id: string; title: string; is_ultima: boolean }
+
+/**
+ * テスト用環境を準備してから、保存処理と未解禁楽曲queryを読み込む。
+ * @returns 保存処理と未解禁楽曲queryのモジュール。
+ */
+const loadModules = () =>
+  loadTestModule(
+    async () => ({
+      ...(await import('./saveSongLockedSetting.ts')),
+      ...(await import('../../../queries/users.ts')),
+    }),
+    { authenticate: true }
+  )
 
 for (const { label, isUltima } of [
   { label: '通常', isUltima: false },
@@ -35,10 +47,8 @@ for (const { label, isUltima } of [
       }
       return new Response(null, { status: 204 })
     })
-    const { saveSongLockedSetting } = await loadTestModule(
-      () => import('./saveSongLockedSetting.ts'),
-      { authenticate: true }
-    )
+    const { saveSongLockedSetting, userLockedSongsQueryOptions, userQueryKeys } =
+      await loadModules()
     const options = userLockedSongsQueryOptions('alice', 'alice')
     const records = new QueryObserver(appQueryClient, options)
     const relatedView = new QueryObserver(appQueryClient, options)
@@ -86,10 +96,7 @@ test('保存前に始まった未解禁楽曲一覧の応答を保存後の画�
     items = [{ ...JSON.parse(String(init?.body)), title: 'Song' }]
     return new Response(null, { status: 204 })
   })
-  const { saveSongLockedSetting } = await loadTestModule(
-    () => import('./saveSongLockedSetting.ts'),
-    { authenticate: true }
-  )
+  const { saveSongLockedSetting, userLockedSongsQueryOptions } = await loadModules()
   const records = new QueryObserver(appQueryClient, userLockedSongsQueryOptions('alice', 'alice'))
   t.after(records.subscribe(() => undefined))
   while (listFetches === 0) await new Promise((resolve) => setImmediate(resolve))
