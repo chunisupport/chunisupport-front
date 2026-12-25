@@ -186,6 +186,8 @@ export const landingProfileQueryOptions = (username: string) =>
 /**
  * 同じプロフィール内のタブで未解禁楽曲の取得結果を共有する。
  * 非公開プロフィールの閲覧権限が異なるため、閲覧者ごとに分ける。
+ * タブは初めて選択したときに購読を始めるため、先に開いたタブの取得結果があれば再取得しない。
+ * 設定の保存で無効化された結果と、取得に失敗した結果は購読開始時に取得し直す。
  *
  * @param username - 未解禁設定の所有者。
  * @param viewer - 閲覧者のユーザー名。未ログイン時は null。
@@ -195,6 +197,7 @@ export const userLockedSongsQueryOptions = (username: string, viewer: string | n
   queryOptions({
     queryKey: [...userQueryKeys.lockedSongs(username), viewer] as const,
     queryFn: ({ signal }) => fetchUserLockedSongs(username, signal),
+    refetchOnMount: (query) => query.state.isInvalidated,
     gcTime: 0,
     networkMode: 'always',
     retry: false,

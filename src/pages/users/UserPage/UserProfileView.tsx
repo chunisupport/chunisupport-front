@@ -218,12 +218,13 @@ export const UserProfileView: Component<Props> = (props) => {
   const [standardReady, setStandardReady] = createSignal(false)
   const [worldsendReady, setWorldsendReady] = createSignal(false)
   const [courseReady, setCourseReady] = createSignal(false)
+  const [overPowerReady, setOverPowerReady] = createSignal(false)
   const [pendingSubTabScrollOffset, setPendingSubTabScrollOffset] = createSignal<number>()
   /** タブ一覧の本来の上端。固定表示が始まるスクロール位置の算出に使う */
   let tabsAnchor!: HTMLDivElement
   /**
    * 表示中タブのコンテンツがスクロール復元可能かを返す。
-   * レコードは非同期設定の復元と仮想テーブルの描画完了を待つ。
+   * レコードは非同期設定の復元と仮想テーブルの描画完了、OVER POWERは集計の表示を待つ。
    *
    * @returns 表示中タブの描画が完了していれば true。
    */
@@ -238,8 +239,8 @@ export const UserProfileView: Component<Props> = (props) => {
         return worldsendReady()
       case 'record_course':
         return courseReady()
-      default:
-        return false
+      case 'overpower':
+        return overPowerReady()
     }
   }
   useAppMainScrollRestoration(isSelectedTabReady)
@@ -596,6 +597,7 @@ export const UserProfileView: Component<Props> = (props) => {
                     player={playerInfo()}
                     selectedSubPage={props.selectedOverPowerSubPage}
                     username={props.username}
+                    onReadyChange={setOverPowerReady}
                     onLockedSongsSaved={props.onLockedSongsSaved}
                   />
                 )}

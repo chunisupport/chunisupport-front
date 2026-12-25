@@ -42,6 +42,41 @@ test('同じプロフィールの未解禁楽曲を共有し、保存後の無�
   assert.equal(appQueryClient.getQueryData(otherViewer.queryKey), undefined)
 })
 
+test('未解禁楽曲は後から開いたタブで再取得せず、取得失敗後に開いたタブでは取得し直す', async (t) => {
+  // Given: 最初の取得だけ失敗する。
+  let shouldFail = true
+  const calls = installFetchRecorder(() =>
+    shouldFail ? Response.json({}, { status: 500 }) : Response.json({ items: [] })
+  )
+  const { userLockedSongsQueryOptions } = await loadUsersApi()
+  const options = userLockedSongsQueryOptions('alice', null)
+  /** @returns 新しく開いたタブの購読。 */
+  const openTab = () => {
+    const observer = new QueryObserver(appQueryClient, options)
+    t.after(observer.subscribe(() => undefined))
+    return observer
+  }
+  /** @returns 進行中の取得の完了。 */
+  const waitForFetch = () => appQueryClient.query(options).catch(() => undefined)
+  openTab()
+  await waitForFetch()
+  const failedCallCount = calls.length
+
+  // When: 失敗後に2つ目のタブを開く。
+  shouldFail = false
+  const second = openTab()
+  assert.equal(second.getCurrentResult().fetchStatus, 'fetching')
+  await waitForFetch()
+
+  // Then: 取得し直した結果を、その後に開いたタブは再取得せずに使う。
+  const succeededCallCount = calls.length
+  assert.ok(succeededCallCount > failedCallCount)
+  const third = openTab()
+  assert.equal(third.getCurrentResult().fetchStatus, 'idle')
+  assert.deepEqual(third.getCurrentResult().data, { items: [] })
+  assert.equal(calls.length, succeededCallCount)
+})
+
 test('fetchUserUpdatedAtは同じユーザーへの同時呼び出しを1リクエストにまとめること', async () => {
   // Given
   const responseBody = { updated_at: '2026-07-06T00:00:00Z', stats_revision: 1 }
