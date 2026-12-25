@@ -135,13 +135,16 @@ export const createWorldsendSongManagement = (
   }
 
   /**
-   * WORLD'S END 楽曲追加後に管理一覧を差し替え、公開キャッシュを無効化する。
+   * WORLD'S END 楽曲追加後に公開キャッシュを無効化し、管理一覧を差し替える。
+   * 管理一覧の再取得に失敗しても公開側へ追加を反映するため、結果を待たずに先に無効化する。
    * 再取得中も取得済みの一覧を表示し続ける。
    * 追加前に始まった初回取得の結果を採用しないよう、進行中の取得を取り消してから取り直す。
    *
    * @returns 再取得処理完了後に解決される Promise。
    */
   const refreshSongData = async (): Promise<void> => {
+    invalidatePublicSongs()
+
     try {
       await queryClient.cancelQueries({
         queryKey: managedWorldsendSongsQueryOptions().queryKey,
@@ -153,10 +156,7 @@ export const createWorldsendSongManagement = (
       )
     } catch (error) {
       showErrorToast(toUserFriendlyErrorMessage(error, SONG_DATA_REFRESH_ERROR_MESSAGE))
-      return
     }
-
-    invalidatePublicSongs()
   }
 
   /**
