@@ -15,6 +15,7 @@ import {
 } from './constants'
 import { createRegisterScoreAggregateSectionState } from './createRegisterScoreAggregateSectionState'
 import { createRegisterScoreChangeListState } from './createRegisterScoreChangeListState'
+import type { RegisterScoreSongIndexes } from './createRegisterScoreSongIndexes'
 import { RegisterScoreAggregateSummary } from './RegisterScoreAggregateSummary'
 import {
   RegisterScoreCourseChangesSection,
@@ -37,7 +38,6 @@ import {
 } from './registerScoreImageCapture'
 import { formatRegisterScoreImageFilename } from './registerScoreImageFiles'
 import {
-  indexSongsByOfficialIdx,
   resolveRegisterScoreChartLevel,
   resolveRegisterScoreCourseTitle,
   resolveRegisterScoreSongMetrics,
@@ -56,6 +56,8 @@ import { resolveReportMasterState } from './reportMasterState'
 type RegisterScoreResultViewProps = {
   /** 表示用に正規化した登録結果 */
   result: NormalizedPlayerDataUpdateResult
+  /** 更新の切り替えをまたいで共有する楽曲の索引 */
+  songIndexes: RegisterScoreSongIndexes
 }
 
 /**
@@ -64,7 +66,7 @@ type RegisterScoreResultViewProps = {
  * 表示設定の状態を生成し、表示設定・縮小表示枠・画像化する原寸レポートを組み立てる。
  * 集計行以外の表示設定は変更のたびに保存し、次回以降の更新差分でも引き継ぐ。
  *
- * @param props - 登録結果。
+ * @param props - 登録結果と楽曲の索引。
  * @returns 登録結果パネル。
  */
 export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => {
@@ -84,14 +86,6 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
       songs.worldsendSongsResponse.state,
       courses.isFetching ? 'pending' : courses.status
     )
-  // errored の Resource.latest は例外を投げるため、結果表示と再試行導線を残す。
-  const standard = () =>
-    songs.songsResponse.error ? [] : (songs.songsResponse.latest?.songs ?? [])
-  const worldsend = () =>
-    songs.worldsendSongsResponse.error ? [] : (songs.worldsendSongsResponse.latest?.songs ?? [])
-  // 楽曲カードの並び替えで使うため、changeList より前に作る。
-  const standardSongsByIdx = createMemo(() => indexSongsByOfficialIdx(standard()))
-  const worldsendSongsByIdx = createMemo(() => indexSongsByOfficialIdx(worldsend()))
   /** 失敗した補助データだけを再取得し、登録の確定処理は再実行しない。 */
   const retryMasters = () => {
     requestChangedSongMasters(props.result, songs)
@@ -101,7 +95,7 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
   const changeList = createRegisterScoreChangeListState({
     changes: () => props.result.changes,
     resolveSongSortValues: (change) =>
-      resolveRegisterScoreSongSortValues(change, standardSongsByIdx()),
+      resolveRegisterScoreSongSortValues(change, props.songIndexes.standardSongsByIdx()),
     initialSortSettings: storedPreferences.sortSettings,
     initialHideLampOnlyChanges: storedPreferences.hideLampOnlyChanges,
   })
@@ -198,13 +192,21 @@ export const RegisterScoreResultView = (props: RegisterScoreResultViewProps) => 
             <RegisterScoreSongChangesSection
               changes={changeList.songChanges()}
               resolveSongTitle={(change) =>
-                resolveRegisterScoreSongTitle(change, standardSongsByIdx(), worldsendSongsByIdx())
+                resolveRegisterScoreSongTitle(
+                  change,
+                  props.songIndexes.standardSongsByIdx(),
+                  props.songIndexes.worldsendSongsByIdx()
+                )
               }
               resolveChartLevel={(change) =>
-                resolveRegisterScoreChartLevel(change, standardSongsByIdx(), worldsendSongsByIdx())
+                resolveRegisterScoreChartLevel(
+                  change,
+                  props.songIndexes.standardSongsByIdx(),
+                  props.songIndexes.worldsendSongsByIdx()
+                )
               }
               resolveSongMetrics={(change) =>
-                resolveRegisterScoreSongMetrics(change, standardSongsByIdx())
+                resolveRegisterScoreSongMetrics(change, props.songIndexes.standardSongsByIdx())
               }
               emptyMessage={
                 changeList.hideLampOnlyChanges()

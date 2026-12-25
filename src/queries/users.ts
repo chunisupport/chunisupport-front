@@ -186,6 +186,8 @@ export const landingProfileQueryOptions = (username: string) =>
 /**
  * 同じプロフィール内のタブで未解禁楽曲の取得結果を共有する。
  * 非公開プロフィールの閲覧権限が異なるため、閲覧者ごとに分ける。
+ * タブは初めて選択したときに購読を始めるため、先に開いたタブの取得結果があれば再取得しない。
+ * 設定の保存で無効化された結果と、取得に失敗した結果は購読開始時に取得し直す。
  *
  * @param username - 未解禁設定の所有者。
  * @param viewer - 閲覧者のユーザー名。未ログイン時は null。
@@ -195,10 +197,26 @@ export const userLockedSongsQueryOptions = (username: string, viewer: string | n
   queryOptions({
     queryKey: [...userQueryKeys.lockedSongs(username), viewer] as const,
     queryFn: ({ signal }) => fetchUserLockedSongs(username, signal),
+    refetchOnMount: (query) => query.state.isInvalidated,
     gcTime: 0,
     networkMode: 'always',
     retry: false,
   })
+
+/**
+ * 保存前の応答を破棄し、本人の未解禁楽曲一覧を次回の取得で更新する。
+ * @param username - 未解禁設定を変更した本人のユーザー名。
+ * @returns 無効化と、購読中の場合は再取得の完了を表すPromise。
+ */
+export const invalidateOwnLockedSongsQuery = async (username: string): Promise<void> => {
+  // 楽曲詳細のボタンは保存結果を自分で反映するため、一覧のキーだけを対象にする。
+  const queryFilter = {
+    queryKey: userLockedSongsQueryOptions(username, username).queryKey,
+    exact: true,
+  }
+  await appQueryClient.cancelQueries(queryFilter)
+  await appQueryClient.invalidateQueries(queryFilter)
+}
 
 /**
  * ユーザーのお気に入り楽曲を取得するquery optionsを生成する。

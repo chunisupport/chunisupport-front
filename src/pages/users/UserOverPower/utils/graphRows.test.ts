@@ -3,8 +3,8 @@ import test from 'node:test'
 
 import type { PlayerRecordDTO, SongDTO } from '../../../../types/api'
 import { buildOverPowerSummary } from '../../../../usecases/overpower/overpowerSummary'
-import type { OverPowerSummaryRow } from '../../../../usecases/overpower/types'
-import { buildChartRecordsBySummaryTab, buildGraphRows } from './graphRows.ts'
+import type { OverPowerChartEntry, OverPowerSummaryRow } from '../../../../usecases/overpower/types'
+import { buildGraphRows, groupChartRecordsByAxis } from './graphRows.ts'
 
 /**
  * OVER POWERグラフ行テストで使う楽曲DTOを生成する。
@@ -102,7 +102,7 @@ test('buildGraphRows はスコア帯とコンボ帯の件数をサマリー行�
 test('譜面単位グラフはレコードがない未プレイ譜面をOTHERへ集計する', () => {
   // Given
   const song = createSong({ id: 'unplayed', genre: 'POPS' })
-  const groups = buildChartRecordsBySummaryTab([
+  const entries: OverPowerChartEntry[] = [
     {
       song,
       difficulty: 'MASTER',
@@ -113,14 +113,62 @@ test('譜面単位グラフはレコードがない未プレイ譜面をOTHERへ
       versionName: 'VERSE',
       record: null,
     },
-  ])
+  ]
 
   // When
-  const [result] = buildGraphRows([summaryRow], groups.difficulties)
+  const [result] = buildGraphRows(
+    [{ ...summaryRow, id: 'all', label: 'ALL' }],
+    groupChartRecordsByAxis(entries, 'all')
+  )
 
   // Then
   assert.equal(result?.scoreBands.find((band) => band.label === 'OTHER')?.count, 1)
   assert.equal(result?.comboBands.find((band) => band.label === 'OTHER')?.count, 1)
+})
+
+test('指定した集計軸だけで未プレイを含むレコードを分類する', () => {
+  // Given: ジャンル・レベル・バージョンが異なる譜面がある。
+  const played = createRecord({ id: 'song-a' })
+  const base = {
+    difficulty: 'MASTER',
+    chartConst: 15,
+    maxChartOverPower: 90,
+    isMaxChartOverPowerUnknown: false,
+  } as const
+  const entries: OverPowerChartEntry[] = [
+    {
+      ...base,
+      song: createSong({ id: 'song-a', genre: 'POPS' }),
+      level: '15',
+      versionName: 'VERSE',
+      record: played,
+    },
+    {
+      ...base,
+      song: createSong({ id: 'song-b', genre: 'ORIGINAL' }),
+      level: '14+',
+      versionName: 'VERSE',
+      record: null,
+    },
+  ]
+
+  // When & Then
+  assert.deepEqual([...groupChartRecordsByAxis(entries, 'all')], [['all', [played, null]]])
+  assert.deepEqual(
+    [...groupChartRecordsByAxis(entries, 'genres')],
+    [
+      ['POPS', [played]],
+      ['ORIGINAL', [null]],
+    ]
+  )
+  assert.deepEqual(
+    [...groupChartRecordsByAxis(entries, 'levels')],
+    [
+      ['15', [played]],
+      ['14+', [null]],
+    ]
+  )
+  assert.deepEqual([...groupChartRecordsByAxis(entries, 'versions')], [['VERSE', [played, null]]])
 })
 
 test('不明ジャンルとバージョンのグラフ内訳はサマリー件数と一致する', () => {
@@ -131,8 +179,8 @@ test('不明ジャンルとバージョンのグラフ内訳はサマリー件�
   ]
   const records = [createRecord({ id: 'explicit-unknown', combo_lamp: 'ALL JUSTICE' })]
   const summary = buildOverPowerSummary(songs, records, [], [])
-  const groups = buildChartRecordsBySummaryTab(
-    songs.map((song) => ({
+  const entries = songs.map(
+    (song): OverPowerChartEntry => ({
       song,
       difficulty: 'MASTER',
       chartConst: 15,
@@ -141,13 +189,13 @@ test('不明ジャンルとバージョンのグラフ内訳はサマリー件�
       level: '15',
       versionName: '',
       record: records.find((record) => record.id === song.id) ?? null,
-    }))
+    })
   )
 
   // When
   const rows = [
-    ...buildGraphRows(summary.genres, groups.genres),
-    ...buildGraphRows(summary.versions, groups.versions),
+    ...buildGraphRows(summary.genres, groupChartRecordsByAxis(entries, 'genres')),
+    ...buildGraphRows(summary.versions, groupChartRecordsByAxis(entries, 'versions')),
   ]
 
   // Then
