@@ -5,7 +5,15 @@ import ImageDown from 'lucide-solid/icons/image-down'
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
 import Table2 from 'lucide-solid/icons/table-2'
 import type { Component } from 'solid-js'
-import { createMemo, createSignal, ErrorBoundary, onMount, Show } from 'solid-js'
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  ErrorBoundary,
+  onCleanup,
+  onMount,
+  Show,
+} from 'solid-js'
 import { updateMyLockedSongsBatch } from '../../../api/users'
 import { LoadError, Loading } from '../../../components'
 import { AppButton, getAppButtonClass } from '../../../components/common/AppButton'
@@ -73,11 +81,7 @@ import type {
   OverPowerSummaryTab,
   OverPowerSummaryViewMode,
 } from './types'
-import {
-  buildChartRecordsBySummaryTab,
-  buildGraphRows,
-  type RecordsBySummaryTab,
-} from './utils/graphRows'
+import { buildGraphRows, groupChartRecordsByAxis } from './utils/graphRows'
 import { formatOverPowerImageFilename } from './utils/overPowerImageFilename'
 
 type Props = {
@@ -86,6 +90,8 @@ type Props = {
   player: PlayerDTO
   selectedSubPage: OverPowerSubPage
   username: string
+  /** 集計の表示完了をスクロール復元のために親へ通知する */
+  onReadyChange: (ready: boolean) => void
   /** 保存したユーザーのプロフィールカードを最新のOP・OP%へ更新する */
   onLockedSongsSaved: (username: string) => Promise<void>
 }
@@ -93,7 +99,7 @@ type Props = {
 /**
  * ユーザーのOVERPOWERサマリーと分布グラフを表示する。
  *
- * @param props - レコード、プレイヤー情報、選択中サブページ、表示対象ユーザー名。
+ * @param props - レコード、プレイヤー情報、選択中サブページ、表示対象ユーザー名、表示完了と設定保存の通知先。
  * @returns OVER POWER タブの表示要素。
  */
 const UserOverPower: Component<Props> = (props) => {
@@ -177,6 +183,9 @@ const UserOverPower: Component<Props> = (props) => {
       : buildOverPowerSummaryFromChartEntries(filteredChartEntries(), versions.versions, genreItems)
   })
 
+  createEffect(() => props.onReadyChange(summary() !== undefined))
+  onCleanup(() => props.onReadyChange(false))
+
   const highLevelRows = createMemo(() => summary()?.levels.filter((row) => !row.isLowLevel) ?? [])
   const lowLevelRows = createMemo(() => summary()?.levels.filter((row) => row.isLowLevel) ?? [])
   const displayedLevelRows = createMemo(() =>
@@ -185,41 +194,35 @@ const UserOverPower: Component<Props> = (props) => {
   const lowLevelChartCount = createMemo(() =>
     lowLevelRows().reduce((sum, row) => sum + row.count, 0)
   )
-  const graphRecordsByTab = createMemo<RecordsBySummaryTab | undefined>(() => {
-    return buildChartRecordsBySummaryTab(filteredChartEntries())
-  })
+  const isGraphView = () => summaryViewMode() === 'graph'
+  /** 全体カードの集計行。グラフ表示中だけ計算する */
   const allGraphRows = createMemo<OverPowerGraphRow[]>(() => {
     const currentSummary = summary()
-    const recordGroups = graphRecordsByTab()
-    if (!currentSummary || !recordGroups) return []
-    return buildGraphRows([currentSummary.all], recordGroups.all)
+    if (!isGraphView() || !currentSummary) return []
+    return buildGraphRows(
+      [currentSummary.all],
+      groupChartRecordsByAxis(filteredChartEntries(), 'all')
+    )
   })
-  const genreGraphRows = createMemo<OverPowerGraphRow[]>(() => {
+  /** 選択中の表示軸のレコード分類。グラフ表示中だけ計算し、低レベル帯の開閉では再利用する */
+  const selectedTabGraphRecords = createMemo(() =>
+    isGraphView()
+      ? groupChartRecordsByAxis(filteredChartEntries(), selectedSummaryTab())
+      : undefined
+  )
+  /** 選択中の表示軸のカードの集計行。表示していない軸は計算しない */
+  const selectedTabGraphRows = createMemo<OverPowerGraphRow[]>(() => {
     const currentSummary = summary()
-    const recordGroups = graphRecordsByTab()
-    if (!currentSummary || !recordGroups) return []
-    return buildGraphRows(currentSummary.genres, recordGroups.genres)
-  })
-  const levelGraphRows = createMemo<OverPowerGraphRow[]>(() => {
-    const recordGroups = graphRecordsByTab()
-    if (!recordGroups) return []
-    return buildGraphRows(displayedLevelRows(), recordGroups.levels)
-  })
-  const versionGraphRows = createMemo<OverPowerGraphRow[]>(() => {
-    const currentSummary = summary()
-    const recordGroups = graphRecordsByTab()
-    if (!currentSummary || !recordGroups) return []
-    return buildGraphRows(currentSummary.versions, recordGroups.versions)
+    const records = selectedTabGraphRecords()
+    if (!currentSummary || !records) return []
+    const tab = selectedSummaryTab()
+    return buildGraphRows(tab === 'levels' ? displayedLevelRows() : currentSummary[tab], records)
   })
   /** 画面に表示中のカードの集計行。全体カードの後に選択中の表示軸のカードを並べる */
-  const displayedGraphRows = createMemo<OverPowerGraphRow[]>(() => {
-    const tabRows: Record<OverPowerSummaryTab, OverPowerGraphRow[]> = {
-      genres: genreGraphRows(),
-      levels: levelGraphRows(),
-      versions: versionGraphRows(),
-    }
-    return [...allGraphRows(), ...tabRows[selectedSummaryTab()]]
-  })
+  const displayedGraphRows = (): OverPowerGraphRow[] => [
+    ...allGraphRows(),
+    ...selectedTabGraphRows(),
+  ]
   const selectedSummaryOption = createMemo(
     () =>
       OVER_POWER_SUMMARY_OPTIONS.find((option) => option.value === selectedSummaryTab()) ??
@@ -462,7 +465,7 @@ const UserOverPower: Component<Props> = (props) => {
                     <SingleImagePreviewDialog
                       captureImage={captureOverPowerImage}
                       createFilename={createOverPowerImageFilename}
-                      disabled={summaryViewMode() === 'table' || displayedGraphRows().length === 0}
+                      disabled={displayedGraphRows().length === 0}
                       triggerClass={getAppButtonClass({
                         variant: 'surface',
                         size: 'sm',
@@ -510,7 +513,7 @@ const UserOverPower: Component<Props> = (props) => {
 
               <div class="mt-4">
                 <Show
-                  when={summaryViewMode() === 'graph'}
+                  when={isGraphView()}
                   fallback={
                     <OverPowerSummaryTable
                       rows={[currentSummary().all]}
@@ -529,7 +532,7 @@ const UserOverPower: Component<Props> = (props) => {
               <Show when={selectedSummaryTab() === 'genres'}>
                 <div class="mt-4">
                   <Show
-                    when={summaryViewMode() === 'graph'}
+                    when={isGraphView()}
                     fallback={
                       <OverPowerSummaryTable
                         rows={currentSummary().genres}
@@ -539,7 +542,7 @@ const UserOverPower: Component<Props> = (props) => {
                     }
                   >
                     <OverPowerSummaryGraph
-                      rows={genreGraphRows()}
+                      rows={selectedTabGraphRows()}
                       onOpenRecords={(row) => void handleOpenRecords(row, true)}
                     />
                   </Show>
@@ -558,7 +561,7 @@ const UserOverPower: Component<Props> = (props) => {
                     </div>
                   </Show>
                   <Show
-                    when={summaryViewMode() === 'graph'}
+                    when={isGraphView()}
                     fallback={
                       <div id="over-power-low-level-summary">
                         <OverPowerSummaryTable
@@ -571,7 +574,7 @@ const UserOverPower: Component<Props> = (props) => {
                   >
                     <div id="over-power-low-level-summary">
                       <OverPowerSummaryGraph
-                        rows={levelGraphRows()}
+                        rows={selectedTabGraphRows()}
                         onOpenRecords={(row) => void handleOpenRecords(row, true)}
                       />
                     </div>
@@ -582,7 +585,7 @@ const UserOverPower: Component<Props> = (props) => {
               <Show when={selectedSummaryTab() === 'versions'}>
                 <div class="mt-4">
                   <Show
-                    when={summaryViewMode() === 'graph'}
+                    when={isGraphView()}
                     fallback={
                       <OverPowerSummaryTable
                         rows={currentSummary().versions}
@@ -592,7 +595,7 @@ const UserOverPower: Component<Props> = (props) => {
                     }
                   >
                     <OverPowerSummaryGraph
-                      rows={versionGraphRows()}
+                      rows={selectedTabGraphRows()}
                       onOpenRecords={(row) => void handleOpenRecords(row, true)}
                     />
                   </Show>
