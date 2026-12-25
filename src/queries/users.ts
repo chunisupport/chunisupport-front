@@ -201,6 +201,21 @@ export const userLockedSongsQueryOptions = (username: string, viewer: string | n
   })
 
 /**
+ * 保存前の応答を破棄し、本人の未解禁楽曲一覧を次回の取得で更新する。
+ * @param username - 未解禁設定を変更した本人のユーザー名。
+ * @returns 無効化と、購読中の場合は再取得の完了を表すPromise。
+ */
+export const invalidateOwnLockedSongsQuery = async (username: string): Promise<void> => {
+  // 楽曲詳細のボタンは保存結果を自分で反映するため、一覧のキーだけを対象にする。
+  const queryFilter = {
+    queryKey: userLockedSongsQueryOptions(username, username).queryKey,
+    exact: true,
+  }
+  await appQueryClient.cancelQueries(queryFilter)
+  await appQueryClient.invalidateQueries(queryFilter)
+}
+
+/**
  * ユーザーのお気に入り楽曲を取得するquery optionsを生成する。
  * @param username - お気に入りの所有者。取得不要なら null。
  * @param viewer - 閲覧者。未ログイン時は null。
