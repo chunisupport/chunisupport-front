@@ -1,12 +1,13 @@
 import LockKeyhole from 'lucide-solid/icons/lock-keyhole'
 import LockKeyholeOpen from 'lucide-solid/icons/lock-keyhole-open'
 import { Show } from 'solid-js'
-import { addMyLockedSong, deleteMyLockedSong, fetchUserLockedSongs } from '../../../api/users'
+import { fetchUserLockedSongs } from '../../../api/users'
 import { userQueryKeys } from '../../../queries/users'
 import { authSession } from '../../../stores/authSession'
 import { SONG_DETAIL_LOCKED_COPY } from '../constants'
 import { createSongDetailSetting } from './createSongDetailSetting'
 import SongSettingButton from './SongSettingButton'
+import { saveSongLockedSetting } from './saveSongLockedSetting'
 
 type Props = {
   songId: string
@@ -33,15 +34,7 @@ const SongLockedButtons = (props: Props) => {
         ultima: response.items.some((item) => item.id === songId && item.is_ultima),
       }
     },
-    save: async (current, next, { songId }) => {
-      for (const isUltima of [false, true]) {
-        const key = isUltima ? 'ultima' : 'normal'
-        if (current[key] === next[key]) continue
-        const request = { id: songId, is_ultima: isUltima }
-        if (next[key]) await addMyLockedSong(request)
-        else await deleteMyLockedSong(request)
-      }
-    },
+    save: saveSongLockedSetting,
     loadError: SONG_DETAIL_LOCKED_COPY.loadError,
     saveError: SONG_DETAIL_LOCKED_COPY.saveError,
   })
