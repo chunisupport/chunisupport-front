@@ -2,7 +2,7 @@ import type { SongReportField } from '../../types/api'
 
 /** 楽曲・譜面データの報告UIで使用する表示文言 */
 export const SONG_REPORT_COPY = {
-  openButton: '報告',
+  openButton: 'データの誤りを報告',
   dialogTitle: 'データを報告',
   closeButton: '閉じる',
   fieldLabel: '報告する項目',
