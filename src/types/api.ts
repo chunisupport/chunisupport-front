@@ -2169,7 +2169,7 @@ export interface SongReportDTO {
     is_worldsend: boolean
   }
   /** 通常譜面は難易度名、WORLD'S END譜面は `WORLDSEND`、楽曲の項目は null */
-  difficulty: string | null
+  difficulty: CourseChartDifficulty | null
   field: SongReportField
   /** 報告時点の登録値。null は未登録 */
   reported_value: string | null

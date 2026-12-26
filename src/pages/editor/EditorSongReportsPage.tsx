@@ -1,9 +1,14 @@
 import { A } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
+import Check from 'lucide-solid/icons/check'
+import Trash from 'lucide-solid/icons/trash'
 import { createSignal, For, Show } from 'solid-js'
+import { unwrap } from 'solid-js/store'
 import { LoadError, Loading } from '../../components'
-import { AppButton } from '../../components/common/AppButton'
+import { AppConfirmDialog } from '../../components/common/AppConfirmDialog'
 import { showSuccessToast } from '../../components/common/AppToast'
+import { AppTooltipIconButton } from '../../components/common/AppTooltipIconButton'
+import { CourseChartDifficultyBadge } from '../../components/common/course/CourseChartDifficultyBadge'
 import { buildSongDetailPath, buildWorldsendSongDetailPath } from '../../constants/routes'
 import { SONG_REPORT_FIELD_LABELS } from '../../constants/songReport'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
@@ -15,7 +20,10 @@ import {
 import type { SongReportDTO } from '../../types/api'
 import { toUserFriendlyErrorMessage } from '../../utils/errorMessage'
 import { formatJstDateTimeMinute } from '../../utils/jstDateTime'
-import { EDITOR_SONG_REPORTS_COPY } from './EditorSongReportsPage.constants'
+import {
+  EDITOR_SONG_REPORTS_COPY,
+  formatRejectTargetMessage,
+} from './EditorSongReportsPage.constants'
 
 /** 審査テーブルのセル共通クラス */
 const cellClass = 'px-3 py-2 whitespace-nowrap'
@@ -32,6 +40,7 @@ const EditorSongReportsPage = () => {
   const reports = createQuery(songReportsQueryOptions)
   const [busyId, setBusyId] = createSignal<string | null>(null)
   const [rowError, setRowError] = createSignal<{ id: string; message: string } | null>(null)
+  const [rejectTarget, setRejectTarget] = createSignal<SongReportDTO | null>(null)
 
   /**
    * 報告を採用または却下する。失敗した場合は対象行にエラーを表示する。
@@ -59,6 +68,18 @@ const EditorSongReportsPage = () => {
     } finally {
       setBusyId(null)
     }
+  }
+
+  /**
+   * 確認ダイアログの対象を却下し、成否にかかわらずダイアログを閉じる。
+   *
+   * @returns なし。
+   */
+  const confirmReject = async (): Promise<void> => {
+    const target = rejectTarget()
+    if (!target) return
+    await handleAction(target, false)
+    setRejectTarget(null)
   }
 
   return (
@@ -106,7 +127,14 @@ const EditorSongReportsPage = () => {
                             </A>
                           </td>
                           <td class={cellClass}>
-                            {report.difficulty ?? EDITOR_SONG_REPORTS_COPY.emptyValue}
+                            <Show
+                              when={report.difficulty}
+                              fallback={EDITOR_SONG_REPORTS_COPY.emptyValue}
+                            >
+                              {(difficulty) => (
+                                <CourseChartDifficultyBadge difficulty={difficulty()} />
+                              )}
+                            </Show>
                           </td>
                           <td class={cellClass}>{SONG_REPORT_FIELD_LABELS[report.field]}</td>
                           <td class={`${cellClass} font-sans`}>
@@ -121,22 +149,23 @@ const EditorSongReportsPage = () => {
                           <td class={cellClass}>{formatJstDateTimeMinute(report.created_at)}</td>
                           <td class={cellClass}>
                             <div class="flex gap-2">
-                              <AppButton
-                                size="xs"
-                                variant="primary"
+                              <AppTooltipIconButton
+                                tone="primary"
+                                label={EDITOR_SONG_REPORTS_COPY.acceptButton}
                                 disabled={busyId() !== null}
                                 onClick={() => handleAction(report, true)}
                               >
-                                {EDITOR_SONG_REPORTS_COPY.acceptButton}
-                              </AppButton>
-                              <AppButton
-                                size="xs"
-                                variant="dangerOutline"
+                                <Check class="h-4 w-4" aria-hidden="true" />
+                              </AppTooltipIconButton>
+                              <AppTooltipIconButton
+                                tone="danger"
+                                label={EDITOR_SONG_REPORTS_COPY.rejectButton}
                                 disabled={busyId() !== null}
-                                onClick={() => handleAction(report, false)}
+                                // 確認中の再取得で対象が別の報告に変わらないよう、複製を保持する。
+                                onClick={() => setRejectTarget(structuredClone(unwrap(report)))}
                               >
-                                {EDITOR_SONG_REPORTS_COPY.rejectButton}
-                              </AppButton>
+                                <Trash class="h-4 w-4" aria-hidden="true" />
+                              </AppTooltipIconButton>
                             </div>
                             <Show when={rowError()?.id === report.id}>
                               <p class="mt-1 text-xs text-danger" role="alert">
@@ -154,6 +183,26 @@ const EditorSongReportsPage = () => {
           </Show>
         </Show>
       </Show>
+      <AppConfirmDialog
+        open={rejectTarget() !== null}
+        onOpenChange={(open) => {
+          if (!open) setRejectTarget(null)
+        }}
+        title={EDITOR_SONG_REPORTS_COPY.rejectDialogTitle}
+        description={
+          <Show when={rejectTarget()}>{(target) => formatRejectTargetMessage(target())}</Show>
+        }
+        cancelLabel={EDITOR_SONG_REPORTS_COPY.rejectDialogCancel}
+        confirmLabel={
+          busyId() !== null
+            ? EDITOR_SONG_REPORTS_COPY.rejecting
+            : EDITOR_SONG_REPORTS_COPY.rejectButton
+        }
+        confirmVariant="danger"
+        pending={busyId() !== null}
+        class="font-sans"
+        onConfirm={() => void confirmReject()}
+      />
     </main>
   )
 }
