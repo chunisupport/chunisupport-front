@@ -24,7 +24,7 @@ const GoalDeleteDialog: Component<GoalDeleteDialogProps> = (props) => {
         <AlertDialog.Overlay class="fixed inset-0 bg-overlay z-40" />
         <AlertDialog.Content class="fixed left-1/2 top-1/2 z-50 w-[90vw] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-lg bg-surface p-6 shadow-lg">
           <AlertDialog.Title class="text-lg font-bold">目標を削除しますか？</AlertDialog.Title>
-          <AlertDialog.Description class="mt-2 text-sm text-text-muted">
+          <AlertDialog.Description class="mt-2 wrap-break-word text-sm text-text-muted">
             「{props.goal?.title ?? 'この目標'}」を削除します。この操作は取り消せません。
           </AlertDialog.Description>
 

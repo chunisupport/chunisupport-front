@@ -28,7 +28,7 @@ export const AppDialogHeader: Component<AppDialogHeaderProps> = (props) => (
       <Dialog.Title class="text-lg font-bold text-text">{props.title}</Dialog.Title>
       <Show when={props.description}>
         {(description) => (
-          <Dialog.Description class="mt-1 text-sm text-text-muted">
+          <Dialog.Description class="mt-1 wrap-break-word text-sm text-text-muted">
             {description()}
           </Dialog.Description>
         )}
