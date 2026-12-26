@@ -182,7 +182,7 @@ const WorldsendFilterSelectionPanel: Component<WorldsendFilterSelectionPanelProp
   }
 
   return (
-    <div class="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto">
+    <div class="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden">
       <MultiSelectFilterSection
         title="属性"
         options={props.defaultFilter.attributes}

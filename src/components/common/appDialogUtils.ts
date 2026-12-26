@@ -108,9 +108,9 @@ const HEIGHT_CLASS: Record<AppDialogHeight, string> = {
 }
 
 const SCROLL_CLASS: Record<Exclude<AppDialogScroll, 'none'>, string> = {
-  fill: 'min-h-0 flex-1 basis-0 overflow-y-auto',
-  grow: 'min-h-0 flex-1 overflow-y-auto',
-  cap: 'min-h-0 overflow-y-auto',
+  fill: 'min-h-0 flex-1 basis-0 overflow-y-auto overflow-x-hidden',
+  grow: 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden',
+  cap: 'min-h-0 overflow-y-auto overflow-x-hidden',
 }
 
 const SURFACE_CLASS = 'rounded-lg bg-surface shadow-lg'

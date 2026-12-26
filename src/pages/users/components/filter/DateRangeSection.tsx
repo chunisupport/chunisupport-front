@@ -27,6 +27,7 @@ const DateRangeSection: Component<DateRangeSectionProps> = (props) => (
   <div>
     <div class="mb-1 text-sm font-medium">最終更新日</div>
     <RangeControlRow
+      stackOnMobile
       start={
         <input
           type="date"

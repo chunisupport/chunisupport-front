@@ -411,7 +411,7 @@ const FilterSelectionPanel: Component<FilterSelectionPanelProps> = (props) => {
   }
 
   return (
-    <div class="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto">
+    <div class="scrollbar-none min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden">
       <Show when={props.editingFilterName != null}>
         <div>
           <span class="block text-sm font-medium mb-1">フィルター名</span>
