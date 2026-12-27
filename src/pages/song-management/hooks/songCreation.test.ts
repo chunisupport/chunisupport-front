@@ -61,4 +61,84 @@ for (const kind of ['Standard', 'Worldsend']) {
       assert.equal(management.creating(), false)
     `)
   })
+
+  test(`${kind}楽曲の追加後に管理一覧の再取得が失敗しても公開一覧を更新すること`, async () => {
+    setupTestEnvironment()
+    await runSolidBrowserScript(`
+      import assert from 'node:assert/strict'
+      import { registerHooks } from 'node:module'
+      import { createQueryRoot } from './src/test/createQueryRoot.ts'
+
+      // UIのトーストだけを記録用に置き換え、公開一覧の更新までは実際のhookとstoreを通す。
+      globalThis.toasts = { error: [], success: [] }
+      registerHooks({
+        resolve(specifier, context, nextResolve) {
+          if (specifier.endsWith('/common/AppToast')) {
+            return {
+              url: 'data:text/javascript,export const showErrorToast = (m) => toasts.error.push(m); export const showSuccessToast = (m) => toasts.success.push(m);',
+              shortCircuit: true,
+            }
+          }
+          return nextResolve(specifier, context)
+        },
+      })
+      const { create${kind}SongManagement } =
+        await import('./src/pages/song-management/hooks/create${kind}SongManagement.ts')
+      const { useSongsData } = await import('./src/stores/songsData.ts')
+      const waitUntil = async (predicate) => {
+        const deadline = performance.now() + 5000
+        while (!predicate()) {
+          if (performance.now() > deadline) assert.fail('公開一覧の状態が確定しない')
+          await new Promise((resolve) => setTimeout(resolve, 0))
+        }
+      }
+
+      // Given: 公開一覧を取得済みで、追加は成功するが以降の管理一覧の取得は失敗する。
+      const publicPath = ${JSON.stringify(kind === 'Standard' ? '/internal/songs' : '/internal/worldsend-songs')}
+      let created = false
+      let managedFailures = 0
+      globalThis.fetch = async (input, init) => {
+        const url = String(input)
+        if (init?.method === 'POST') {
+          created = true
+          return new Response(null, { status: 204 })
+        }
+        if (url.endsWith('/updated-at')) {
+          return Response.json({ updated_at: null, revision: created ? 2 : 1 })
+        }
+        if (url.endsWith(publicPath)) {
+          return Response.json({ songs: created ? [{ title: '新曲' }] : [] })
+        }
+        if (created) {
+          managedFailures++
+          return Response.json({}, { status: 500 })
+        }
+        return Response.json({ songs: [] })
+      }
+      const store = useSongsData()
+      store.${kind === 'Standard' ? 'ensureSongsLoaded' : 'ensureWorldsendSongsLoaded'}()
+      const publicSongs = store.${kind === 'Standard' ? 'songsResponse' : 'worldsendSongsResponse'}
+      await waitUntil(() => publicSongs.state === 'ready')
+      assert.deepEqual(publicSongs().songs, [])
+      const management = createQueryRoot(() => create${kind}SongManagement(
+        () => ({ genres: [{ id: 1, name: 'ORIGINAL' }], difficulties: [] }),
+        () => []
+      ))
+      management.updateCreateDraftField('official_idx', '1234')
+      management.updateCreateDraftField('title', '新曲')
+      management.updateCreateDraftField('artist', 'artist')
+      management.updateCreateDraftField('genre_id', 1)
+
+      // When: 楽曲を追加する。
+      await management.create()
+
+      // Then: 管理一覧の取得失敗を通知しつつ、公開一覧には追加した楽曲を反映する。
+      assert.equal(created, true)
+      assert.ok(managedFailures > 0)
+      assert.equal(toasts.success.length, 1)
+      assert.equal(toasts.error.length, 1)
+      await waitUntil(() => publicSongs().songs.length === 1)
+      assert.deepEqual(publicSongs().songs, [{ title: '新曲' }])
+    `)
+  })
 }

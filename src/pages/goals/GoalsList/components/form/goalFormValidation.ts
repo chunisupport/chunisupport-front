@@ -24,6 +24,7 @@ import {
   getGoalGaugeStartDecimalPlaces,
   getRankGoalScore,
   isCountAchievementType,
+  parseGoalNumericInput,
   type RankGoalValue,
   resolveGoalFormGaugeStart,
 } from './goalFormModel'
@@ -71,13 +72,15 @@ export const validateGoalForm = (input: GoalFormValidationInput): string | undef
   }
 
   const parsedScore =
-    input.achievementType === 'rank_count' ? getRankGoalScore(input.rank) : Number(input.score)
-  const parsedCount = Number(input.count)
-  const parsedRating = Number(input.rating)
+    input.achievementType === 'rank_count'
+      ? getRankGoalScore(input.rank)
+      : parseGoalNumericInput(input.score)
+  const parsedCount = parseGoalNumericInput(input.count)
+  const parsedRating = parseGoalNumericInput(input.rating)
   const parsedTotal =
     canUseDynamicTotalTarget(input.achievementType) && input.totalMode === 'all'
       ? input.theoreticalTotal
-      : Number(input.total)
+      : parseGoalNumericInput(input.total)
   const isCountType = isCountAchievementType(input.achievementType)
 
   if (

@@ -5,7 +5,9 @@ import { toggleOverPowerTargetDifficulty } from './overPowerTargetDifficultyTogg
 import {
   filterWeakChartAggregationRecords,
   inspectWeakCharts,
+  parseWeakChartScoreInput,
   sortWeakChartOutliers,
+  validateWeakChartScoreRange,
   WEAK_CHART_OP_TARGET_FILTER,
 } from './weakChartInspector'
 
@@ -434,4 +436,78 @@ test('ソートキーまたは方向の片方だけ未指定なら元の並び�
     directionMissing.map(({ record }) => record.score),
     [980000, 1000000]
   )
+})
+
+test('旧苦手譜面インスペクターのスコア入力は空文字・空白・不正値を拒否し、0と理論値を含む整数を受理すること', () => {
+  // Given / When / Then: 空欄・空白・負数・上限超過・小数・小数点のみ・非数値は null
+  for (const invalid of ['', '   ', '-1', '1010001', '1000000.5', '.', 'abc']) {
+    assert.equal(parseWeakChartScoreInput(invalid), null, invalid)
+  }
+
+  // Given / When / Then: 0 ～ 1,010,000 の整数（前後空白あり含む）は数値へ変換される
+  assert.equal(parseWeakChartScoreInput('0'), 0)
+  assert.equal(parseWeakChartScoreInput(' 0 '), 0)
+  assert.equal(parseWeakChartScoreInput('1010000'), 1010000)
+})
+
+test('旧苦手譜面インスペクターのスコア範囲検証は空欄・不正値・範囲逆転を検出し、有効な範囲を返すこと', () => {
+  // Given / When / Then: 空欄・空白・不正値は invalid
+  assert.deepEqual(validateWeakChartScoreRange('', '1010000'), {
+    valid: false,
+    min: null,
+    max: null,
+    error: 'invalid',
+  })
+  assert.deepEqual(validateWeakChartScoreRange('0', '   '), {
+    valid: false,
+    min: null,
+    max: null,
+    error: 'invalid',
+  })
+  assert.deepEqual(validateWeakChartScoreRange('1000000.5', '1010000'), {
+    valid: false,
+    min: null,
+    max: null,
+    error: 'invalid',
+  })
+  assert.deepEqual(validateWeakChartScoreRange('abc', '1010000'), {
+    valid: false,
+    min: null,
+    max: null,
+    error: 'invalid',
+  })
+
+  // Given / When / Then: 最小値が最大値を超える場合は reversed
+  assert.deepEqual(validateWeakChartScoreRange('1005000', '1000000'), {
+    valid: false,
+    min: null,
+    max: null,
+    error: 'reversed',
+  })
+  assert.deepEqual(validateWeakChartScoreRange('1000000', '0'), {
+    valid: false,
+    min: null,
+    max: null,
+    error: 'reversed',
+  })
+
+  // Given / When / Then: min <= max の明示的な0・全範囲・通常範囲は valid
+  assert.deepEqual(validateWeakChartScoreRange('0', '0'), {
+    valid: true,
+    min: 0,
+    max: 0,
+    error: null,
+  })
+  assert.deepEqual(validateWeakChartScoreRange('0', '1010000'), {
+    valid: true,
+    min: 0,
+    max: 1010000,
+    error: null,
+  })
+  assert.deepEqual(validateWeakChartScoreRange('1000000', '1010000'), {
+    valid: true,
+    min: 1000000,
+    max: 1010000,
+    error: null,
+  })
 })

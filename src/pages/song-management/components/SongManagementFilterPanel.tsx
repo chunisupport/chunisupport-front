@@ -200,6 +200,7 @@ export default function SongManagementFilterPanel(props: Props) {
         <fieldset class="min-w-0">
           <legend class="mb-1 text-sm font-medium">{LABELS.release}</legend>
           <RangeControlRow
+            stackOnMobile
             start={
               <DateEndpoint
                 label={LABELS.releaseMin}

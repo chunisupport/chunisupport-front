@@ -13,6 +13,8 @@ import { canEditSongMaster } from '../../../../utils/songEditorRole'
 import SongMasterEditButton from '../../components/SongMasterEditButton'
 import SongMetaCardLayout from '../../components/SongMetaCardLayout'
 import SongMetaEditDialog from '../../components/SongMetaEditDialog'
+import SongReportAction from '../../components/SongReportAction'
+import SongReportCellValue from '../../components/SongReportCellValue'
 import WorldsendChartMetaEditDialog from '../../components/WorldsendChartMetaEditDialog'
 import { SONG_EDIT_COPY } from '../../songEditConstants'
 import {
@@ -20,6 +22,7 @@ import {
   buildWorldsendSongMetaUpdateRequest,
   type SongMetaEditValues,
 } from '../../utils/songMetaEdit'
+import type { SongReportChartTarget, SongReportTarget } from '../../utils/songReport'
 import { getWorldsendChartRows, getWorldsendSongInfoItems } from '../../worldsendDetailModel'
 
 const badgeClass = '[background:var(--cs-color-worldsend-label-bg)] text-worldsend-label-text'
@@ -47,6 +50,7 @@ const WorldsendSongInfoCard = (props: Props) => {
   const [savingChart, setSavingChart] = createSignal(false)
   const [songFormError, setSongFormError] = createSignal('')
   const [chartFormError, setChartFormError] = createSignal('')
+  const [reportTarget, setReportTarget] = createSignal<SongReportTarget | null>(null)
 
   createEffect(() => {
     if (!songDialogOpen()) return
@@ -55,6 +59,24 @@ const WorldsendSongInfoCard = (props: Props) => {
 
   const canEdit = () =>
     authSession.status === 'authenticated' && canEditSongMaster(authSession.user?.account_type)
+
+  /**
+   * 報告ダイアログで対象にする WORLD'S END 譜面を返す。
+   *
+   * @returns 報告対象にできる譜面。譜面がない場合は空の一覧。
+   */
+  const reportCharts = (): SongReportChartTarget[] => {
+    const chart = props.song.charts.WORLDSEND
+    return chart
+      ? [
+          {
+            difficulty: 'WORLDSEND',
+            notes: chart.notes,
+            notesDesigner: chart.notes_designer ?? null,
+          },
+        ]
+      : []
+  }
 
   /**
    * 楽曲情報の編集結果を保存する。
@@ -117,58 +139,90 @@ const WorldsendSongInfoCard = (props: Props) => {
           ) : undefined
         }
       >
-        <div class="relative rounded-md border border-border bg-surface p-4">
+        <div class="min-w-0">
+          <div class="relative rounded-md border border-border bg-surface p-4">
+            <Show when={canEdit()}>
+              <SongMasterEditButton
+                ariaLabel={SONG_EDIT_COPY.editChartAriaLabel}
+                onClick={() => {
+                  setChartFormError('')
+                  setChartDialogOpen(true)
+                }}
+              />
+            </Show>
+            <div class="overflow-x-auto">
+              <table class="min-w-full table-auto text-sm">
+                <thead class="bg-surface-muted text-left">
+                  <tr>
+                    <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}></th>
+                    <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}></th>
+                    <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}>
+                      LEVEL
+                    </th>
+                    <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}>
+                      NOTES
+                    </th>
+                    <th class="px-3 py-2 font-medium text-text-muted whitespace-nowrap">
+                      NOTES DESIGNER
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={getWorldsendChartRows(props.song)}>
+                    {(chart) => (
+                      <tr class="border-t border-border">
+                        <td class={`${fixedCellClass} ${fixedColumnClass}`}>
+                          <div
+                            class={`rounded px-3 py-1 text-center text-xs font-semibold tracking-wide whitespace-nowrap ${badgeClass}`}
+                          >
+                            {chart.label}
+                          </div>
+                        </td>
+                        <td class={`${fixedCellClass} ${fixedColumnClass}`}>
+                          <span class="block whitespace-nowrap font-bold">{chart.attribute}</span>
+                        </td>
+                        <td class={`${fixedCellClass} ${fixedColumnClass}`}>
+                          <span class="block whitespace-nowrap">{chart.level}</span>
+                        </td>
+                        <td class={`${fixedCellClass} ${fixedColumnClass}`}>
+                          <SongReportCellValue
+                            chart={reportCharts()[0]}
+                            field="notes"
+                            enabled={canEdit()}
+                            onReport={setReportTarget}
+                          >
+                            <span class="block whitespace-nowrap">{chart.notes}</span>
+                          </SongReportCellValue>
+                        </td>
+                        <td class="px-3 py-2 text-text">
+                          <SongReportCellValue
+                            chart={reportCharts()[0]}
+                            field="notes_designer"
+                            enabled={canEdit()}
+                            onReport={setReportTarget}
+                          >
+                            <span class="font-sans block whitespace-nowrap">
+                              {chart.notesDesigner}
+                            </span>
+                          </SongReportCellValue>
+                        </td>
+                      </tr>
+                    )}
+                  </For>
+                </tbody>
+              </table>
+            </div>
+          </div>
           <Show when={canEdit()}>
-            <SongMasterEditButton
-              ariaLabel={SONG_EDIT_COPY.editChartAriaLabel}
-              onClick={() => {
-                setChartFormError('')
-                setChartDialogOpen(true)
-              }}
+            <SongReportAction
+              songId={props.song.id}
+              isWorldsend
+              title={props.song.title}
+              charts={reportCharts()}
+              target={reportTarget()}
+              onTargetChange={setReportTarget}
             />
           </Show>
-          <div class="overflow-x-auto">
-            <table class="min-w-full table-auto text-sm">
-              <thead class="bg-surface-muted text-left">
-                <tr>
-                  <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}></th>
-                  <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}></th>
-                  <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}>LEVEL</th>
-                  <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}>NOTES</th>
-                  <th class="px-3 py-2 font-medium text-text-muted whitespace-nowrap">
-                    NOTES DESIGNER
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={getWorldsendChartRows(props.song)}>
-                  {(chart) => (
-                    <tr class="border-t border-border">
-                      <td class={`${fixedCellClass} ${fixedColumnClass}`}>
-                        <div
-                          class={`rounded px-3 py-1 text-center text-xs font-semibold tracking-wide whitespace-nowrap ${badgeClass}`}
-                        >
-                          {chart.label}
-                        </div>
-                      </td>
-                      <td class={`${fixedCellClass} ${fixedColumnClass}`}>
-                        <span class="block whitespace-nowrap font-bold">{chart.attribute}</span>
-                      </td>
-                      <td class={`${fixedCellClass} ${fixedColumnClass}`}>
-                        <span class="block whitespace-nowrap">{chart.level}</span>
-                      </td>
-                      <td class={`${fixedCellClass} ${fixedColumnClass}`}>
-                        <span class="block whitespace-nowrap">{chart.notes}</span>
-                      </td>
-                      <td class="px-3 py-2 text-text">
-                        <span class="font-sans block whitespace-nowrap">{chart.notesDesigner}</span>
-                      </td>
-                    </tr>
-                  )}
-                </For>
-              </tbody>
-            </table>
-          </div>
         </div>
       </SongMetaCardLayout>
 

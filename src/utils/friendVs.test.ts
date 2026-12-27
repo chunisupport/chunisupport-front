@@ -5,9 +5,12 @@ import type {
   WorldsendFriendScoreComparisonItemDTO,
 } from '../types/api'
 import {
+  createDefaultFriendVsFilter,
+  type FriendVsFilter,
   filterFriendVsItems,
   getFriendVsChartDisplay,
   getFriendVsSongPath,
+  isFriendVsFilterActive,
   sortFriendVsItems,
   summarizeFriendVsMatches,
 } from './friendVs'
@@ -59,19 +62,35 @@ test('未挑戦の同点を除き、双方が挑戦した譜面だけを絞り�
 
   // When & Then: 未挑戦の同点は対戦結果に含めない。
   assert.deepEqual(
-    filterFriendVsItems(items, 'DRAW', false).map((row) => row.song.id),
+    filterFriendVsItems(items, {
+      ...createDefaultFriendVsFilter(),
+      result: 'DRAW',
+      excludeUnplayed: false,
+    }).map((row) => row.song.id),
     []
   )
   assert.deepEqual(
-    filterFriendVsItems(items, 'SELF_WIN', false).map((row) => row.song.id),
+    filterFriendVsItems(items, {
+      ...createDefaultFriendVsFilter(),
+      result: 'SELF_WIN',
+      excludeUnplayed: false,
+    }).map((row) => row.song.id),
     []
   )
   assert.deepEqual(
-    filterFriendVsItems(items, 'ALL', true).map((row) => row.song.id),
+    filterFriendVsItems(items, {
+      ...createDefaultFriendVsFilter(),
+      result: 'ALL',
+      excludeUnplayed: true,
+    }).map((row) => row.song.id),
     ['both']
   )
   assert.deepEqual(
-    filterFriendVsItems(items, 'ALL', false).map((row) => row.song.id),
+    filterFriendVsItems(items, {
+      ...createDefaultFriendVsFilter(),
+      result: 'ALL',
+      excludeUnplayed: false,
+    }).map((row) => row.song.id),
     ['unplayed', 'one', 'both']
   )
 })
@@ -94,7 +113,11 @@ for (const { label, filter, expectedIds } of [
       ]
 
       // When: 勝敗を指定して比較行を絞り込む。
-      const result = filterFriendVsItems(items, filter, excludeUnplayed)
+      const result = filterFriendVsItems(items, {
+        ...createDefaultFriendVsFilter(),
+        result: filter,
+        excludeUnplayed,
+      })
 
       // Then: 指定した勝敗の対戦済み行が残り、それ以外は含まれない。
       assert.deepEqual(
@@ -298,7 +321,110 @@ test("WORLD'S ENDの星数・属性と楽曲リンクを使い、星数順に並
     ['known', 'missing']
   )
   assert.deepEqual(
-    filterFriendVsItems([missing, known], 'ALL', true).map((row) => row.song.id),
+    filterFriendVsItems([missing, known], {
+      ...createDefaultFriendVsFilter(),
+      result: 'ALL',
+      excludeUnplayed: true,
+    }).map((row) => row.song.id),
     ['known']
   )
+})
+
+for (const { label, changes, expectedIds } of [
+  {
+    label: 'スコア差（両端を含み、未プレイを除く）',
+    changes: { scoreDifference: { min: '-100', max: '0' } },
+    expectedIds: ['close', 'draw'],
+  },
+  {
+    label: 'スコア差の片側だけ',
+    changes: { scoreDifference: { min: '', max: '-100' } },
+    expectedIds: ['far', 'close'],
+  },
+  {
+    label: '入力途中のマイナスだけなら未指定',
+    changes: { scoreDifference: { min: '-', max: '' } },
+    expectedIds: ['far', 'close', 'draw', 'friendOnly', 'unplayed'],
+  },
+  {
+    label: '自分のスコア（未プレイは0点）',
+    changes: { selfScore: { min: '', max: '0' } },
+    expectedIds: ['friendOnly', 'unplayed'],
+  },
+  {
+    label: '双方のスコアの組み合わせ',
+    changes: { selfScore: { min: '', max: '999' }, friendScore: { min: '1000', max: '' } },
+    expectedIds: ['far', 'close', 'friendOnly'],
+  },
+  {
+    label: '譜面定数',
+    changes: { constRange: { min: 14.5, max: 15 } },
+    expectedIds: ['draw'],
+  },
+  { label: 'ジャンル', changes: { genres: ['ORIGINAL'] }, expectedIds: ['far'] },
+  { label: 'バージョン', changes: { versions: ['CHUNITHM'] }, expectedIds: ['far'] },
+  { label: '楽曲名順', changes: { nameFolders: ['A'] }, expectedIds: ['far'] },
+] satisfies { label: string; changes: Partial<FriendVsFilter>; expectedIds: string[] }[]) {
+  test(`${label}で比較行を絞り込む`, () => {
+    // Given: 相手が1000点で、差・定数・属性・プレイ状態の異なる比較行。
+    const row = (id: string, self: number | null, friend: number | null) => {
+      const base = item(id, (self ?? 0) - (friend ?? 0), self !== null, friend !== null)
+      base.self.score = self ?? 0
+      base.friend.score = friend ?? 0
+      return base
+    }
+    const items = [
+      row('far', 500, 1000),
+      row('close', 900, 1000),
+      row('draw', 1000, 1000),
+      row('friendOnly', null, 1000),
+      row('unplayed', null, null),
+    ]
+    items[2].chart.const = 14.5
+    const attributes = new Map([
+      ['far', { genre: 'ORIGINAL', version: 'CHUNITHM', nameFolder: 'A' }],
+    ])
+
+    // When
+    const result = filterFriendVsItems(
+      items,
+      { ...createDefaultFriendVsFilter(), ...changes },
+      '',
+      attributes
+    )
+
+    // Then
+    assert.deepEqual(
+      result.map((entry) => entry.song.id),
+      expectedIds
+    )
+  })
+}
+
+test("曲名検索はアーティストにも一致し、定数条件はWORLD'S ENDに適用しない", () => {
+  // Given
+  const base = item('we', 0, true, true)
+  const worldsend: WorldsendFriendScoreComparisonItemDTO = {
+    ...base,
+    song: { id: 'we', title: '空', artist: 'Composer', reading: 'ソラ' },
+    chart: { level_star: 4, attribute: '蔵' },
+  }
+  const filter = { ...createDefaultFriendVsFilter(), constRange: { min: 15, max: 15 } }
+
+  // When & Then
+  assert.equal(filterFriendVsItems([worldsend], filter, 'composer').length, 1)
+  assert.equal(filterFriendVsItems([worldsend], filter, 'そら').length, 1)
+  assert.equal(filterFriendVsItems([worldsend], filter, 'other').length, 0)
+})
+
+test('初期条件は未適用、対戦条件または楽曲条件の指定で適用中と判定する', () => {
+  // Given
+  const base = createDefaultFriendVsFilter()
+
+  // When & Then
+  assert.equal(isFriendVsFilterActive(base), false)
+  assert.equal(isFriendVsFilterActive({ ...base, scoreDifference: { min: '-', max: '' } }), false)
+  assert.equal(isFriendVsFilterActive({ ...base, scoreDifference: { min: '-1', max: '' } }), true)
+  assert.equal(isFriendVsFilterActive({ ...base, result: 'DRAW' }), true)
+  assert.equal(isFriendVsFilterActive({ ...base, genres: ['ORIGINAL'] }), true)
 })

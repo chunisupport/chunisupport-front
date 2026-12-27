@@ -89,7 +89,7 @@ export const AppConfirmDialog = (props: AppConfirmDialogProps): JSX.Element => {
           </AlertDialog.Title>
 
           <div class="min-h-0 overflow-y-auto">
-            <AlertDialog.Description class="mt-2 text-sm text-text-muted">
+            <AlertDialog.Description class="mt-2 wrap-break-word text-sm text-text-muted">
               {props.description}
             </AlertDialog.Description>
             {props.children}

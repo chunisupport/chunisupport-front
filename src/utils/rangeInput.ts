@@ -13,6 +13,9 @@ import { MAX_SCORE } from './scoreRank'
 const DECIMAL_BASE = 10
 const DECIMAL_RANGE_INPUT_PATTERN = /^\d*(?:\.\d*)?$/
 const INTEGER_RANGE_INPUT_PATTERN = /^\d*$/
+const SIGNED_INTEGER_INPUT_PATTERN = /^-?\d*$/
+/** IME で入力されやすい、NFKC では半角にならないマイナス相当の文字 */
+const IME_MINUS_PATTERN = /[−ー‐–]/g
 const HUNDREDTHS_INPUT_PATTERN = /^\d*(?:\.\d{0,2})?$/
 const HUNDREDTHS_DECIMAL_PLACES = 2
 
@@ -136,6 +139,19 @@ export const normalizeScoreRangeInput = (value: string): string | null => {
   const halfWidthValue = toHalfWidthNumberInput(value)
   if (!INTEGER_RANGE_INPUT_PATTERN.test(halfWidthValue)) return null
   return clampNumericInput(halfWidthValue, SCORE_MIN, MAX_SCORE)
+}
+
+/**
+ * スコア差入力を、符号付き整数だけ許可して有効な範囲へ収める。
+ * 全角数字と全角マイナス・長音符は半角へ変換し、入力途中の「-」は保つ。
+ *
+ * @param value - 入力欄から受け取った文字列。
+ * @returns 入力を受け入れる場合は正規化後の文字列。不正な文字列の場合は null。
+ */
+export const normalizeScoreDifferenceInput = (value: string): string | null => {
+  const halfWidthValue = toHalfWidthNumberInput(value).replace(IME_MINUS_PATTERN, '-')
+  if (!SIGNED_INTEGER_INPUT_PATTERN.test(halfWidthValue)) return null
+  return clampNumericInput(halfWidthValue, -MAX_SCORE, MAX_SCORE)
 }
 
 /**

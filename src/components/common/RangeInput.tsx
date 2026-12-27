@@ -19,11 +19,17 @@ const RANGE_SEPARATOR_SYMBOL = '～'
 /** 範囲入力の左右フィールド配置に使う共通グリッドクラス */
 const RANGE_CONTROL_ROW_CLASS = 'grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-end gap-2'
 
+/** 狭い画面では縦積みし、sm 以上で横並びにする範囲入力用グリッドクラス */
+const STACKED_RANGE_CONTROL_ROW_CLASS =
+  'grid grid-cols-1 gap-1 sm:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] sm:items-end sm:gap-2'
+
 type RangeControlRowProps = {
   /** 左側に表示する範囲開始フィールド */
   start: JSX.Element
   /** 右側に表示する範囲終了フィールド */
   end: JSX.Element
+  /** 狭い画面で開始・終了フィールドを縦積みするか（日付入力など固有幅が広い要素向け） */
+  stackOnMobile?: boolean
   /** 追加で適用する Tailwind クラス */
   class?: string
 }
@@ -111,10 +117,15 @@ export type SelectRangeInputProps<T> = Pick<
 /**
  * 範囲入力の左右フィールドをつなぐ区切り記号を表示する。
  *
+ * @param props - 狭い画面で縦積みする際の高さ調整フラグ。
  * @returns 範囲を表す装飾記号。
  */
-export const RangeSeparator = (): JSX.Element => (
-  <div class="flex h-10 shrink-0 items-center justify-center self-end text-lg font-medium leading-none text-text-muted">
+export const RangeSeparator = (props?: { compactOnMobile?: boolean }): JSX.Element => (
+  <div
+    class={`flex shrink-0 items-center justify-center self-end text-lg font-medium leading-none text-text-muted ${
+      props?.compactOnMobile ? 'h-5 sm:h-10' : 'h-10'
+    }`}
+  >
     <span aria-hidden="true">{RANGE_SEPARATOR_SYMBOL}</span>
     <span class="sr-only">{RANGE_SEPARATOR_LABEL}</span>
   </div>
@@ -123,13 +134,15 @@ export const RangeSeparator = (): JSX.Element => (
 /**
  * 範囲入力の左右フィールドと区切り記号を同じレイアウトで表示する。
  *
- * @param props - 左右フィールドと追加クラス。
- * @returns 範囲入力用の横並びレイアウト。
+ * @param props - 左右フィールド、狭い画面での縦積み指定、追加クラス。
+ * @returns 範囲入力用のレイアウト。
  */
 export const RangeControlRow = (props: RangeControlRowProps): JSX.Element => (
-  <div class={`${RANGE_CONTROL_ROW_CLASS} ${props.class ?? ''}`}>
+  <div
+    class={`${props.stackOnMobile ? STACKED_RANGE_CONTROL_ROW_CLASS : RANGE_CONTROL_ROW_CLASS} ${props.class ?? ''}`}
+  >
     <div class="min-w-0">{props.start}</div>
-    <RangeSeparator />
+    <RangeSeparator compactOnMobile={props.stackOnMobile} />
     <div class="min-w-0">{props.end}</div>
   </div>
 )

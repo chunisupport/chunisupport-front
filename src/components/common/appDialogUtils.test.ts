@@ -212,7 +212,7 @@ test('縦位置だけ中央の入れ子ダイアログはシート枠になり�
   assert.match(content, /max-h-\[80dvh\]/)
   assert.match(content, /z-70/)
   assert.match(content, /sm:max-w-md/)
-  assert.equal(body, 'min-h-0 flex-1 overflow-y-auto space-y-5 pr-1 text-sm')
+  assert.equal(body, 'min-h-0 flex-1 overflow-y-auto overflow-x-hidden space-y-5 pr-1 text-sm')
 })
 
 test('高いフィルター枠と固定高さの枠は、それぞれの高さクラスを維持する', () => {
@@ -260,7 +260,7 @@ test('本文クラスはスクロール方法ごとに分かれ、none ではラ
   const none = appDialogBodyClass('none', 'mt-4')
 
   // Then: fill は残り高さを取り、cap は内容高、none はクラスを返さない
-  assert.equal(fill, 'min-h-0 flex-1 basis-0 overflow-y-auto mt-4 space-y-5')
-  assert.equal(cap, 'min-h-0 overflow-y-auto mt-4 space-y-5')
+  assert.equal(fill, 'min-h-0 flex-1 basis-0 overflow-y-auto overflow-x-hidden mt-4 space-y-5')
+  assert.equal(cap, 'min-h-0 overflow-y-auto overflow-x-hidden mt-4 space-y-5')
   assert.equal(none, undefined)
 })

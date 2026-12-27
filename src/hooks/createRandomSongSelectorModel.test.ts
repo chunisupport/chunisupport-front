@@ -292,3 +292,62 @@ assert.equal(stored.has(storageKey), false)
 cleared.dispose()
 `)
 })
+
+test('空欄や空白のみの倍率は無効値として扱い、明示的な0倍や無効化中の空欄は許容する', async () => {
+  await runModelTest(`
+// Given: 既定のランダム選曲モデル。
+const { model, dispose } = setup()
+model.basic.setCount('1')
+
+// When: 難易度倍率を空欄・空白のみにする。
+for (const invalidValue of ['', '   ']) {
+  model.weights.handleDifficultyWeightChange('MASTER', invalidValue)
+  model.handleDraw()
+
+  // Then: 無効値エラーとなり出現割合は「-」、抽選されない。
+  assert.equal(model.validationMessage(), messages.invalidWeightMessage)
+  assert.equal(model.weights.difficultyWeightPercentLabel('MASTER'), '-')
+  assert.deepEqual(model.results.results(), [])
+}
+
+// When: 難易度倍率を戻し、有効な定数倍率を空欄・空白のみにする。
+model.weights.handleDifficultyWeightChange('MASTER', '1')
+for (const invalidValue of ['', '   ']) {
+  model.weights.handleConstWeightChange('13.7', invalidValue)
+  model.handleDraw()
+
+  // Then: 無効値エラーとなり出現割合は「-」、抽選されない。
+  assert.equal(model.validationMessage(), messages.invalidWeightMessage)
+  assert.equal(model.weights.constWeightPercentLabel('13.7'), '-')
+  assert.deepEqual(model.results.results(), [])
+}
+
+// When: 同じ定数のチェックを外して抽選対象外にする。
+model.weights.handleConstWeightChange('13.7', '')
+model.weights.handleConstWeightEnabledChange('13.7', false)
+
+// Then: 無効化中は空欄のままでもエラーにならない。
+assert.equal(model.validationMessage(), null)
+
+// When: 有効へ戻し、レベル一括入力を空欄にする。
+model.weights.handleConstWeightEnabledChange('13.7', true)
+const levelOption = model.weights.completeLevelWeightOptions().find((option) => option.levelLabel === '13+')
+assert.ok(levelOption)
+model.weights.handleLevelWeightChange(levelOption, '')
+
+// Then: 混在扱いにはならず、エラーと「-」表示になる。
+assert.equal(model.weights.isLevelWeightMixed(levelOption), false)
+assert.equal(model.validationMessage(), messages.invalidWeightMessage)
+assert.equal(model.weights.levelWeightPercentLabel(levelOption), '-')
+
+// When: 明示的な0を入力して抽選する。
+model.weights.handleConstWeightChange('13.7', '0')
+model.handleDraw()
+
+// Then: エラーにならず割合は「0%」、対象外としてもう片方の譜面が抽選される。
+assert.equal(model.validationMessage(), null)
+assert.equal(model.weights.constWeightPercentLabel('13.7'), '0%')
+assert.deepEqual(model.results.results().map(createRandomSongCandidateKey), ['song-b:MASTER'])
+dispose()
+`)
+})

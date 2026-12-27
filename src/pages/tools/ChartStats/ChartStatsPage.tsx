@@ -7,6 +7,7 @@ import {
   SegmentedToggleGroup,
   UnderlineTabs,
 } from '../../../components/common/AppTabs'
+import { ChartAttributeFilterPanel } from '../../../components/common/ChartAttributeFilterPanel'
 import { CheckboxField } from '../../../components/common/CheckboxField'
 import { SearchTextField } from '../../../components/common/SearchTextField'
 import { CHART_STATS_PATH } from '../../../constants/routes'
@@ -30,9 +31,9 @@ import {
   buildChartStatsAttributesBySongId,
   createDefaultChartStatsAttributeFilter,
   filterChartStats,
+  isChartStatsAttributeFilterActive,
 } from '../../../utils/chartStats'
 import { ChartStatsDownloadDialog } from './ChartStatsDownloadDialog'
-import { ChartStatsFilterPanel } from './ChartStatsFilterPanel'
 import { ChartStatsGraphTable } from './ChartStatsGraphTable'
 import { ChartStatsTable } from './ChartStatsTable'
 import { formatChartStatsGeneratedAt } from './chartStatsDisplay'
@@ -182,10 +183,12 @@ const ChartStatsContent = (props: {
             active={searchQuery().length > 0}
             onChange={setSearchQuery}
           />
-          <ChartStatsFilterPanel
+          <ChartAttributeFilterPanel
             idPrefix="chart-stats"
             filters={attributeFilter()}
             onChange={setAttributeFilter}
+            createDefault={createDefaultChartStatsAttributeFilter}
+            isActive={isChartStatsAttributeFilterActive}
             genres={genreOptions()}
             versions={versionOptions()}
             nameFolders={nameFolders() ?? []}

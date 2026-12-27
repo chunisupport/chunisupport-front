@@ -21,6 +21,10 @@ export const FRIEND_VS_COPY = {
   selectPrompt: '比較するフレンドを選択してください。',
   loadingFriends: 'フレンド一覧を読み込んでいます',
   loadingComparison: 'スコアを比較しています',
+  filterSelfScore: '自分のスコア',
+  filterFriendScore: 'フレンドのスコア',
+  searchLabel: '楽曲検索',
+  searchPlaceholder: '曲名・アーティスト・読み',
   emptyCharts: '対象の譜面はありません。',
   resultTitle: '対戦結果',
   matchedCharts: '対戦数',
@@ -86,8 +90,8 @@ export const FRIEND_VS_SORT_OPTIONS: readonly {
   { value: 'default', label: 'デフォルト' },
   { value: 'title', label: '楽曲名' },
   { value: 'const', label: FRIEND_VS_COPY.constant },
-  { value: 'selfScore', label: '自分のスコア' },
-  { value: 'friendScore', label: 'フレンドのスコア' },
+  { value: 'selfScore', label: FRIEND_VS_COPY.filterSelfScore },
+  { value: 'friendScore', label: FRIEND_VS_COPY.filterFriendScore },
   { value: 'difference', label: FRIEND_VS_COPY.difference },
 ]
 

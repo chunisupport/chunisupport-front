@@ -1,6 +1,7 @@
 import {
   ADMIN_DATA_COVERAGE_PATH,
   EDITOR_COURSES_PATH,
+  EDITOR_SONG_REPORTS_PATH,
   EDITOR_SONGS_PATH,
 } from '../../constants/routes'
 
@@ -30,5 +31,11 @@ export const EDITOR_PAGE_LINKS = [
     title: 'コース管理',
     description: 'コース一覧とコース情報を確認・編集します。',
     icon: 'courses',
+  },
+  {
+    href: EDITOR_SONG_REPORTS_PATH,
+    title: 'データ報告の審査',
+    description: '楽曲名・ノーツ数・譜面製作者の報告を採用・却下します。',
+    icon: 'reports',
   },
 ] as const

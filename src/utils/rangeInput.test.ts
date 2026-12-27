@@ -6,6 +6,7 @@ import {
   normalizeHundredthsInput,
   normalizeNonNegativeDecimalInput,
   normalizeNonNegativeIntegerInput,
+  normalizeScoreDifferenceInput,
   normalizeScoreRangeInput,
   normalizeWorldsendLevelInput,
   parseCommittedNumberInput,
@@ -168,6 +169,27 @@ test('normalizeScoreRangeInput は全角数字を半角へ変換して受け入�
 
   // Then
   assert.equal(result, '1007500')
+})
+
+test('normalizeScoreDifferenceInput は符号付き整数を受け入れ、範囲外を丸めること', () => {
+  // Given: 入力途中、全角、範囲外、不正な文字列。
+  const cases = [
+    ['', ''],
+    ['-', '-'],
+    ['-5000', '-5000'],
+    ['－５００', '-500'],
+    ['ー500', '-500'],
+    ['−500', '-500'],
+    ['-9999999', '-1010000'],
+    ['9999999', '1010000'],
+    ['5-0', null],
+    ['1.5', null],
+  ] as const
+
+  // When & Then
+  for (const [input, expected] of cases) {
+    assert.equal(normalizeScoreDifferenceInput(input), expected)
+  }
 })
 
 test('parseNumberInput は確定済みの数値だけを返すこと', () => {

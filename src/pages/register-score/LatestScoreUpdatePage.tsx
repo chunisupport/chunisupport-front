@@ -13,9 +13,30 @@ import {
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { recentScoreUpdatesQueryOptions } from '../../queries/users'
 import { authSession } from '../../stores/authSession'
-import { normalizePlayerDataResult } from '../../usecases/registerScoreCommit'
+import { useSongsData } from '../../stores/songsData'
+import {
+  type NormalizedPlayerDataUpdateResult,
+  normalizePlayerDataResult,
+} from '../../usecases/registerScoreCommit'
 import { formatPlayerMetricHistoryDateTime } from '../../utils/playerMetricHistory'
+import { createRegisterScoreSongIndexes } from './createRegisterScoreSongIndexes'
 import { RegisterScoreResultView } from './RegisterScoreResultView'
+
+/**
+ * 選択中の更新差分を表示する。登録直後と過去の更新で、同じ楽曲の索引を共有する。
+ *
+ * @param props - 表示する更新結果。
+ * @returns 更新を切り替えるたびに表示状態を作り直す結果パネル。
+ */
+const SelectedScoreUpdateResult = (props: { result: NormalizedPlayerDataUpdateResult }) => {
+  const songIndexes = createRegisterScoreSongIndexes(useSongsData())
+
+  return (
+    <Show when={props.result} keyed>
+      {(result) => <RegisterScoreResultView result={result} songIndexes={songIndexes} />}
+    </Show>
+  )
+}
 
 /**
  * 認証済みユーザーが保存済みの最新スコア更新結果を再確認する画面。
@@ -77,9 +98,7 @@ const LatestScoreUpdatePage = () => {
                   formatLabel={(option) => option.label}
                 />
               </Show>
-              <Show when={result()} keyed>
-                {(selectedResult) => <RegisterScoreResultView result={selectedResult} />}
-              </Show>
+              <SelectedScoreUpdateResult result={result()} />
             </>
           )}
         </Match>

@@ -46,9 +46,10 @@ const store = useSongsData()
 const calls = () => songsCalls
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
 const waitUntil = async (predicate, timeoutMs = 5000) => {
-  const deadline = Date.now() + timeoutMs
+  // 検証コードが Date.now を固定しても、タイムアウトが働くようにする。
+  const deadline = performance.now() + timeoutMs
   while (!predicate()) {
-    if (Date.now() > deadline) assert.fail('store did not settle')
+    if (performance.now() > deadline) assert.fail('store did not settle')
     await flush()
   }
 }
@@ -317,6 +318,8 @@ globalThis.fetch = async (input) => {
   const songs = revision === 2 ? [] : [{ title: 'A' }]
   if (url.endsWith('/internal/worldsend-songs')) {
     callsToWorldsend++
+    // 通常楽曲の失敗が先に確定し、再検証がまだ続いている状態を作る。
+    if (failSongs) await new Promise((resolve) => setTimeout(resolve, 20))
     return Response.json({ songs })
   }
   assert.ok(url.endsWith('/internal/songs'), url)
@@ -345,10 +348,11 @@ globalThis.window = Object.assign(new EventTarget(), {
   setInterval: (callback) => { poll = callback; return 1 },
   clearInterval: () => { poll = undefined },
 })
-const realNow = Date.now
-let offset = 0
-Date.now = () => realNow() + offset
+// 実時間の経過で確認の抑制期限が変わらないよう、時刻を固定して明示的に進める。
+let now = Date.now()
+Date.now = () => now
 const stop = store.watchCatalog()
+await waitUntil(() => callsToCheck === 2 && appQueryClient.isFetching() === 0)
 await flush()
 assert.equal(callsToCheck, 2)
 assert.equal(callsToSongs, 1)
@@ -358,8 +362,8 @@ assert.equal(callsToRecord, 1)
 window.dispatchEvent(new Event('focus'))
 assert.equal(callsToCheck, 2)
 document.visibilityState = 'hidden'
-offset += 60_000
-poll()
+now += 60_000
+await poll()
 assert.equal(callsToCheck, 2)
 revision = 2
 document.visibilityState = 'visible'
@@ -375,42 +379,48 @@ assert.deepEqual(store.songsResponse().songs, [])
 assert.deepEqual(store.worldsendSongsResponse().songs, [])
 assert.equal(recordObserver.getCurrentResult().data.revision, 2)
 
-failRevision = true
-offset += 60_000
-poll()
-await waitUntil(() => store.calculationSongsError())
-assert.deepEqual(store.songsResponse().songs, [])
+// 画面の状態は再検証の途中でも変わるため、poll() が返す Promise で再検証の完了を待つ。
+for (let cycle = 1; cycle <= 3; cycle++) {
+  const songsBeforeFailure = [...store.songsResponse().songs]
+  failRevision = true
+  now += 60_000
+  await poll()
+  assert.ok(store.calculationSongsError())
+  assert.deepEqual(store.songsResponse().songs, songsBeforeFailure)
 
-failRevision = false
-failSongs = true
-revision = 3
-offset += 60_000
-poll()
-await waitUntil(() => store.songsResponse.state === 'errored' && !store.isCalculationSongsLoading())
-assert.equal(store.songCount(), undefined)
-assert.deepEqual(store.songsResponse().songs, [])
+  failRevision = false
+  failSongs = true
+  revision = 2 + cycle
+  now += 60_000
+  await poll()
+  assert.equal(store.songsResponse.state, 'errored')
+  assert.equal(store.isCalculationSongsLoading(), false)
+  assert.equal(store.songCount(), undefined)
+  assert.deepEqual(store.songsResponse().songs, songsBeforeFailure)
 
-failSongs = false
-offset += 60_000
-poll()
-await waitUntil(() => store.songCount() === 1)
-assert.deepEqual(store.worldsendSongsResponse().songs, [{ title: 'A' }])
-assert.equal(recordObserver.getCurrentResult().data.revision, 3)
+  failSongs = false
+  now += 60_000
+  await poll()
+  assert.equal(store.songCount(), 1)
+  assert.deepEqual(store.worldsendSongsResponse().songs, [{ title: 'A' }])
+  assert.equal(recordObserver.getCurrentResult().data.revision, revision)
 
-rateLimited = true
-offset += 60_000
-poll()
-await waitUntil(() => store.calculationSongsError()?.status === 429)
-const callsAtLimit = callsToCheck
-rateLimited = false
-offset += 59_000
-document.dispatchEvent(new Event('visibilitychange'))
-assert.equal(callsToCheck, callsAtLimit)
-offset += 1_000
-poll()
-await waitUntil(() => !store.calculationSongsError())
-assert.equal(callsToCheck, callsAtLimit + 1)
-assert.equal(callsToRecord, 4)
+  rateLimited = true
+  now += 60_000
+  await poll()
+  assert.equal(store.calculationSongsError()?.status, 429)
+  const callsAtLimit = callsToCheck
+  rateLimited = false
+  now += 59_999
+  document.dispatchEvent(new Event('visibilitychange'))
+  await poll()
+  assert.equal(callsToCheck, callsAtLimit)
+  now += 1
+  await poll()
+  assert.equal(store.calculationSongsError(), undefined)
+  assert.equal(callsToCheck, callsAtLimit + 1)
+  assert.equal(callsToRecord, 2 + cycle * 2)
+}
 
 stop()
 unsubscribe()
@@ -519,7 +529,9 @@ await waitUntil(
 )
 const checksBeforeWatch = callsToCheck
 const stop = store.watchCatalog()
-await waitUntil(() => callsToCheck === checksBeforeWatch + 1)
+await waitUntil(
+  () => callsToCheck === checksBeforeWatch + 1 && appQueryClient.isFetching() === 0
+)
 await flush()
 
 // When: 楽曲の更新後に、一覧だけを変更世代2で取り直してから定期確認する。
@@ -530,10 +542,10 @@ appQueryClient.setQueryData(songListQueryKeys.standard(), {
   revision: 2,
 })
 offset += 60_000
-poll()
+await poll()
 
 // Then: 関連レコードにも変更を反映する。
-await waitUntil(() => recordObserver.getCurrentResult().data.revision === 2)
+assert.equal(recordObserver.getCurrentResult().data.revision, 2)
 stop()
 unsubscribe()
 `,

@@ -3,7 +3,12 @@ import { updateSongs } from '../../../../api/songs'
 import { showSuccessToast } from '../../../../components/common/AppToast'
 import { DifficultyBadge } from '../../../../components/common/DifficultyBadge'
 import { authSession } from '../../../../stores/authSession'
-import type { MasterItemDTO, SongDTO, UpdateChartRequestDTO } from '../../../../types/api'
+import type {
+  MasterItemDTO,
+  PlayerDataDifficulty,
+  SongDTO,
+  UpdateChartRequestDTO,
+} from '../../../../types/api'
 import { formatChartConst } from '../../../../utils/chartConstFormat'
 import { toUserFriendlyErrorMessage } from '../../../../utils/errorMessage'
 import { canEditSongMaster } from '../../../../utils/songEditorRole'
@@ -11,12 +16,15 @@ import ChartMetaEditDialog from '../../components/ChartMetaEditDialog'
 import SongMasterEditButton from '../../components/SongMasterEditButton'
 import SongMetaCardLayout, { type SongMetaInfoItem } from '../../components/SongMetaCardLayout'
 import SongMetaEditDialog from '../../components/SongMetaEditDialog'
+import SongReportAction from '../../components/SongReportAction'
+import SongReportCellValue from '../../components/SongReportCellValue'
 import { SONG_EDIT_COPY } from '../../songEditConstants'
 import {
   buildChartMetaUpdateRequest,
   buildSongMetaUpdateRequest,
   type SongMetaEditValues,
 } from '../../utils/songMetaEdit'
+import type { SongReportTarget } from '../../utils/songReport'
 
 const fixedColumnClass = 'w-px whitespace-nowrap'
 const fixedCellClass = 'px-3 py-2 text-text whitespace-nowrap'
@@ -56,6 +64,7 @@ const SongInfoCard = (props: Props) => {
   const [savingChart, setSavingChart] = createSignal(false)
   const [songFormError, setSongFormError] = createSignal('')
   const [chartFormError, setChartFormError] = createSignal('')
+  const [reportTarget, setReportTarget] = createSignal<SongReportTarget | null>(null)
 
   const canEdit = () =>
     authSession.status === 'authenticated' && canEditSongMaster(authSession.user?.account_type)
@@ -64,6 +73,25 @@ const SongInfoCard = (props: Props) => {
     const trimmed = notesDesigner?.trim()
     return trimmed ? trimmed : '-'
   }
+
+  /**
+   * 報告ダイアログで選べる譜面を、譜面が存在する難易度だけに絞って返す。
+   *
+   * @returns 報告対象にできる譜面の一覧。
+   */
+  const reportCharts = () =>
+    props.availableDifficulties.flatMap((difficulty) => {
+      const chart = props.song.charts[difficulty.label as keyof typeof props.song.charts]
+      return chart
+        ? [
+            {
+              difficulty: difficulty.label as PlayerDataDifficulty,
+              notes: chart.notes,
+              notesDesigner: chart.notes_designer ?? null,
+            },
+          ]
+        : []
+    })
 
   const songInfoItems = (): SongMetaInfoItem[] => [
     { label: 'GENRE', value: props.song.genre },
@@ -135,82 +163,110 @@ const SongInfoCard = (props: Props) => {
           ) : undefined
         }
       >
-        <div class="relative rounded-md border border-border bg-surface p-4">
+        <div class="min-w-0">
+          <div class="relative rounded-md border border-border bg-surface p-4">
+            <Show when={canEdit()}>
+              <SongMasterEditButton
+                ariaLabel={SONG_EDIT_COPY.editChartAriaLabel}
+                onClick={() => {
+                  setChartFormError('')
+                  setChartDialogOpen(true)
+                }}
+              />
+            </Show>
+            <div class="overflow-x-auto">
+              <table class="min-w-full table-auto text-sm">
+                <thead class="bg-surface-muted text-left">
+                  <tr>
+                    <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}></th>
+                    <th
+                      class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass} ${numericColumnClass}`}
+                    >
+                      CONST
+                    </th>
+                    <th
+                      class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass} ${numericColumnClass}`}
+                    >
+                      NOTES
+                    </th>
+                    <th class="px-3 py-2 font-medium text-text-muted whitespace-nowrap">
+                      NOTES DESIGNER
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <For each={props.availableDifficulties}>
+                    {(difficulty) => {
+                      const key = difficulty.label as keyof typeof props.song.charts
+                      const chart = props.song.charts[key]
+                      const reportChart = () =>
+                        reportCharts().find((target) => target.difficulty === difficulty.label)
+                      return (
+                        <tr class="border-t border-border">
+                          <td class={`${fixedCellClass} ${fixedColumnClass}`}>
+                            <DifficultyBadge
+                              difficulty={difficulty.label as keyof typeof props.song.charts}
+                            />
+                          </td>
+                          <td class={`${fixedCellClass} ${fixedColumnClass} ${numericColumnClass}`}>
+                            <span
+                              class={`${constValueClass} ${chart?.is_const_unknown ? 'opacity-50' : ''}`}
+                            >
+                              {chart ? (
+                                <>
+                                  {formatChartConst(chart.const)}
+                                  {chart.is_const_unknown ? (
+                                    // 数値自体を中央に置くため、未確定マーカーは幅に含めず右外へ配置する。
+                                    <sup class="absolute top-0 left-full text-[0.65em] leading-none">
+                                      ?
+                                    </sup>
+                                  ) : null}
+                                </>
+                              ) : (
+                                '-'
+                              )}
+                            </span>
+                          </td>
+                          <td class={`${fixedCellClass} ${fixedColumnClass} ${numericColumnClass}`}>
+                            <SongReportCellValue
+                              chart={reportChart()}
+                              field="notes"
+                              enabled={canEdit()}
+                              onReport={setReportTarget}
+                            >
+                              <span class={notesValueClass}>{chart?.notes ?? '-'}</span>
+                            </SongReportCellValue>
+                          </td>
+                          <td class="px-3 py-2 text-text">
+                            <SongReportCellValue
+                              chart={reportChart()}
+                              field="notes_designer"
+                              enabled={canEdit()}
+                              onReport={setReportTarget}
+                            >
+                              <span class="font-sans block whitespace-nowrap">
+                                {getNotesDesignerLabel(chart?.notes_designer)}
+                              </span>
+                            </SongReportCellValue>
+                          </td>
+                        </tr>
+                      )
+                    }}
+                  </For>
+                </tbody>
+              </table>
+            </div>
+          </div>
           <Show when={canEdit()}>
-            <SongMasterEditButton
-              ariaLabel={SONG_EDIT_COPY.editChartAriaLabel}
-              onClick={() => {
-                setChartFormError('')
-                setChartDialogOpen(true)
-              }}
+            <SongReportAction
+              songId={props.song.id}
+              isWorldsend={false}
+              title={props.song.title}
+              charts={reportCharts()}
+              target={reportTarget()}
+              onTargetChange={setReportTarget}
             />
           </Show>
-          <div class="overflow-x-auto">
-            <table class="min-w-full table-auto text-sm">
-              <thead class="bg-surface-muted text-left">
-                <tr>
-                  <th class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass}`}></th>
-                  <th
-                    class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass} ${numericColumnClass}`}
-                  >
-                    CONST
-                  </th>
-                  <th
-                    class={`px-3 py-2 font-medium text-text-muted ${fixedColumnClass} ${numericColumnClass}`}
-                  >
-                    NOTES
-                  </th>
-                  <th class="px-3 py-2 font-medium text-text-muted whitespace-nowrap">
-                    NOTES DESIGNER
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <For each={props.availableDifficulties}>
-                  {(difficulty) => {
-                    const key = difficulty.label as keyof typeof props.song.charts
-                    const chart = props.song.charts[key]
-                    return (
-                      <tr class="border-t border-border">
-                        <td class={`${fixedCellClass} ${fixedColumnClass}`}>
-                          <DifficultyBadge
-                            difficulty={difficulty.label as keyof typeof props.song.charts}
-                          />
-                        </td>
-                        <td class={`${fixedCellClass} ${fixedColumnClass} ${numericColumnClass}`}>
-                          <span
-                            class={`${constValueClass} ${chart?.is_const_unknown ? 'opacity-50' : ''}`}
-                          >
-                            {chart ? (
-                              <>
-                                {formatChartConst(chart.const)}
-                                {chart.is_const_unknown ? (
-                                  // 数値自体を中央に置くため、未確定マーカーは幅に含めず右外へ配置する。
-                                  <sup class="absolute top-0 left-full text-[0.65em] leading-none">
-                                    ?
-                                  </sup>
-                                ) : null}
-                              </>
-                            ) : (
-                              '-'
-                            )}
-                          </span>
-                        </td>
-                        <td class={`${fixedCellClass} ${fixedColumnClass} ${numericColumnClass}`}>
-                          <span class={notesValueClass}>{chart?.notes ?? '-'}</span>
-                        </td>
-                        <td class="px-3 py-2 text-text">
-                          <span class="font-sans block whitespace-nowrap">
-                            {getNotesDesignerLabel(chart?.notes_designer)}
-                          </span>
-                        </td>
-                      </tr>
-                    )
-                  }}
-                </For>
-              </tbody>
-            </table>
-          </div>
         </div>
       </SongMetaCardLayout>
 

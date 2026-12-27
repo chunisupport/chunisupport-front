@@ -142,7 +142,7 @@ export const AppMultiSelect = <TValue extends AppMultiSelectValue>(
         aria-label={props.ariaLabel}
         class={`${MULTI_SELECT_TRIGGER_CLASS} ${props.triggerClass ?? ''}`}
       >
-        <div class="flex min-h-6 flex-1 flex-wrap gap-1" aria-live="polite">
+        <div class="flex min-h-6 min-w-0 flex-1 flex-wrap gap-1" aria-live="polite">
           <Show
             when={selectedOptions().length > 0}
             fallback={<span class="text-text-subtle">{props.placeholder}</span>}

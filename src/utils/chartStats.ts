@@ -327,6 +327,28 @@ export const buildChartStatsAttributesBySongId = (
   )
 
 /**
+ * 楽曲がジャンル・バージョン・楽曲名順の条件に一致するか判定する。
+ *
+ * @param songId - 判定する楽曲の表示ID。
+ * @param attributesBySongId - song_idごとの楽曲属性。未取得の場合は判定を保留して一致とみなす。
+ * @param filter - ジャンル・バージョン・楽曲名順の条件。
+ * @returns すべての条件に一致する場合はtrue。属性マップにない楽曲は不明扱いとする。
+ */
+export const matchesChartStatsSongAttributes = (
+  songId: string,
+  attributesBySongId: ReadonlyMap<string, ChartStatsSongAttributes> | undefined,
+  filter: Pick<ChartStatsAttributeFilter, 'genres' | 'versions' | 'nameFolders'>
+): boolean => {
+  if (!attributesBySongId) return true
+  const attributes = attributesBySongId.get(songId)
+  return (
+    isNullableSelectionMatched(attributes?.genre, filter.genres) &&
+    isNullableSelectionMatched(attributes?.version ?? '不明', filter.versions) &&
+    isNullableSelectionMatched(attributes?.nameFolder, filter.nameFolders)
+  )
+}
+
+/**
  * 曲名検索に加えてレベル・譜面定数・バージョン・ジャンル・楽曲名順で譜面統計を絞り込む。
  * 属性マップが未取得の場合も範囲条件を適用し、バージョン・ジャンル・楽曲名順条件のみ保留する。
  * 属性マップにない譜面は不明扱いとする。
@@ -352,27 +374,7 @@ export const filterChartStats = (
     ) {
       return false
     }
-    if (
-      !attributesBySongId ||
-      (filter.genres === null && filter.versions === null && filter.nameFolders === null)
-    ) {
-      return true
-    }
-    const attributes = attributesBySongId.get(chart.song_id) ?? {
-      genre: null,
-      version: '不明',
-      nameFolder: null,
-    }
-    if (
-      filter.genres !== null &&
-      (attributes.genre === null || !filter.genres.includes(attributes.genre))
-    ) {
-      return false
-    }
-    if (filter.versions !== null && !filter.versions.includes(attributes.version)) {
-      return false
-    }
-    return isNullableSelectionMatched(attributes.nameFolder, filter.nameFolders)
+    return matchesChartStatsSongAttributes(chart.song_id, attributesBySongId, filter)
   })
 }
 

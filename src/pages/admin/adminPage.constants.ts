@@ -6,6 +6,7 @@ import {
   ADMIN_MAINTENANCE_PATH,
   ADMIN_PREVIEWS_PATH,
   ADMIN_VERSIONS_PATH,
+  EDITOR_SONG_REPORTS_PATH,
 } from '../../constants/routes'
 
 /** 管理画面のテキスト入力欄に共通で使うスタイル。スクロール領域内でも欠けないよう、フォーカスリングは内側に出す */
@@ -56,6 +57,12 @@ export const ADMIN_PAGE_LINKS = [
     title: 'コース管理',
     description: 'コース一覧、編集、削除、復活を行います。',
     icon: 'courses',
+  },
+  {
+    href: EDITOR_SONG_REPORTS_PATH,
+    title: 'データ報告の審査',
+    description: '楽曲名・ノーツ数・譜面製作者の報告を採用・却下します。',
+    icon: 'reports',
   },
   {
     href: '/admin/honors',

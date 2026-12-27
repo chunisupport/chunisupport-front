@@ -1,5 +1,4 @@
 import { Collapsible } from '@kobalte/core/collapsible'
-import { NumberField } from '@kobalte/core/number-field'
 import { A } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
 import { Chart, LinearScale, PointElement, ScatterController, Tooltip } from 'chart.js'
@@ -20,8 +19,9 @@ import { ChartCanvasFrame } from '../../components/common/ChartCanvasFrame'
 import ChartConstRangeField from '../../components/common/ChartConstRangeField'
 import { CheckboxField } from '../../components/common/CheckboxField'
 import { DifficultyBadge } from '../../components/common/DifficultyBadge'
+import { FILTER_DIALOG_FIELD_INPUT_CLASS } from '../../components/common/filterStyles'
+import { TextRangeInput } from '../../components/common/RangeInput'
 import { getSortAriaValue, SortableHeaderButton } from '../../components/common/SortableTableHeader'
-import { SCORE_MIN, SCORE_THEORETICAL_MAX } from '../../constants/chart'
 import { buildSongDetailPath } from '../../constants/routes'
 import {
   type ChartConstRangeSelection,
@@ -39,18 +39,20 @@ import {
 } from '../../utils/chartScatterTooltip'
 import { CHART_COLOR_FALLBACK, resolveChartColor } from '../../utils/chartTheme'
 import { formatInteger, formatScoreKilo } from '../../utils/numberFormat'
-import { clampNumericInput } from '../../utils/numberInput'
 import { toggleOverPowerTargetDifficulty } from '../../utils/overPowerTargetDifficultyToggle'
+import { normalizeScoreRangeInput } from '../../utils/rangeInput'
 import { nextSortState, type SortDirection } from '../../utils/sortingQuery'
 import {
   filterWeakChartAggregationRecords,
   inspectWeakCharts,
   isWeakChartInspectionTarget,
   sortWeakChartOutliers,
+  validateWeakChartScoreRange,
   WEAK_CHART_OP_TARGET_FILTER,
   type WeakChartAggregationDifficulty,
   type WeakChartAggregationRange,
   type WeakChartOutlier,
+  type WeakChartScoreRangeError,
   type WeakChartSortKey,
 } from '../../utils/weakChartInspector'
 import {
@@ -85,21 +87,6 @@ type InspectorPoint = {
   record: PlayerRecordDTO
 }
 
-type SettingsNumberFieldProps = {
-  /** 入力値 */
-  value: string
-  /** 許容する最小値 */
-  min: number
-  /** 許容する最大値 */
-  max: number
-  /** 増減単位 */
-  step: number
-  /** アクセシブルな入力名 */
-  label: string
-  /** 入力値の更新処理 */
-  onChange: (value: string) => void
-}
-
 /** 外れ値表の表示内容 */
 type OutlierTableProps = {
   /** 表題に表示するアイコン */
@@ -113,29 +100,18 @@ type OutlierTableProps = {
 }
 
 /**
- * グラフ設定で使用する範囲内補正付き数値入力を表示する。
+ * スコア範囲の検証エラー種別を表示文言へ変換する。
  *
- * @param props - 入力値、数値制約、ラベル、変更ハンドラ。
- * @returns Kobalte NumberFieldを使った数値入力。
+ * @param error - 検証エラー種別。
+ * @returns 表示するエラーメッセージ。エラーがない場合は undefined。
  */
-const SettingsNumberField = (props: SettingsNumberFieldProps): JSX.Element => (
-  <NumberField
-    class="block"
-    value={props.value}
-    onChange={(value) => props.onChange(clampNumericInput(value, props.min, props.max))}
-    format={false}
-    allowedInput={/[0-9.]/}
-    step={props.step}
-  >
-    <NumberField.Label class="sr-only">{props.label}</NumberField.Label>
-    <NumberField.Input
-      min={props.min}
-      max={props.max}
-      step={props.step}
-      class="w-full rounded border border-border-strong bg-surface px-3 py-2 text-text placeholder:text-text-subtle focus:outline-none focus:ring-2 focus:ring-inset focus:ring-focus-ring"
-    />
-  </NumberField>
-)
+const resolveScoreRangeErrorMessage = (
+  error: WeakChartScoreRangeError | null
+): string | undefined => {
+  if (error === 'invalid') return WEAK_CHART_SETTINGS_COPY.scoreRangeInvalidError
+  if (error === 'reversed') return WEAK_CHART_SETTINGS_COPY.scoreRangeReversedError
+  return undefined
+}
 
 /**
  * レコードの並びから重なりを抑えた散布図座標を作成する。
@@ -440,6 +416,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
     ...WEAK_CHART_AXIS_SETTINGS_DEFAULT,
   })
   const [settingsOpen, setSettingsOpen] = createSignal(false)
+  const [displaySectionOpen, setDisplaySectionOpen] = createSignal(false)
   let settingsContentRef: HTMLElement | undefined
 
   // 表示の絞り込み 編集中
@@ -476,6 +453,17 @@ const LegacyWeakChartInspector = (): JSX.Element => {
     set: setAggConstSelection,
   })
 
+  const aggScoreRangeValidation = createMemo(() =>
+    validateWeakChartScoreRange(editAggScoreMin(), editAggScoreMax())
+  )
+  const displayScoreRangeValidation = createMemo(() =>
+    validateWeakChartScoreRange(editYMin(), editYMax())
+  )
+  const aggScoreRangeErrorMessage = () =>
+    resolveScoreRangeErrorMessage(aggScoreRangeValidation().error)
+  const displayScoreRangeErrorMessage = () =>
+    resolveScoreRangeErrorMessage(displayScoreRangeValidation().error)
+
   /** 集計対象難易度 編集中 */
   const [editAggDifficulties, setEditAggDifficulties] = createSignal<
     WeakChartAggregationDifficulty[]
@@ -498,6 +486,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
     setAggConstSelection({ constFilterMode: appliedAggConstMode(), constRange: aggRange })
     aggConstDraft.sync(aggRange)
     setEditAggDifficulties([...aggregationDifficulties()])
+    setDisplaySectionOpen(false)
     setSettingsOpen(true)
   }
 
@@ -511,11 +500,21 @@ const LegacyWeakChartInspector = (): JSX.Element => {
   }
 
   /**
-   * 範囲の端点を昇順に揃えて編集内容を反映し、ダイアログを閉じる。
+   * スコア範囲を検証し、問題なければ定数範囲の端点を昇順に揃えて編集内容を反映してダイアログを閉じる。
+   *
+   * 折りたたまれた表示設定側にエラーがある場合は、ユーザーが原因を確認できるよう展開する。
    *
    * @returns なし。
    */
   const applySettings = (): void => {
+    const aggScoreRange = aggScoreRangeValidation()
+    const displayScoreRange = displayScoreRangeValidation()
+    if (!aggScoreRange.valid || !displayScoreRange.valid) {
+      if (!displayScoreRange.valid) {
+        setDisplaySectionOpen(true)
+      }
+      return
+    }
     const axisRange = normalizeChartConstRange(
       axisConstSelection().constRange,
       axisConstSelection().constFilterMode
@@ -525,14 +524,14 @@ const LegacyWeakChartInspector = (): JSX.Element => {
       aggConstSelection().constFilterMode
     )
     setAxisSettings({
-      yMin: Number(editYMin()),
-      yMax: Number(editYMax()),
+      yMin: displayScoreRange.min,
+      yMax: displayScoreRange.max,
       xMin: axisRange.min,
       xMax: axisRange.max,
     })
     setAggregationSettings({
-      scoreMin: Number(editAggScoreMin()),
-      scoreMax: Number(editAggScoreMax()),
+      scoreMin: aggScoreRange.min,
+      scoreMax: aggScoreRange.max,
       constMin: aggRange.min,
       constMax: aggRange.max,
     })
@@ -691,32 +690,32 @@ const LegacyWeakChartInspector = (): JSX.Element => {
                     </div>
                   </div>
                   {/* スコア範囲 */}
-                  <div class="space-y-1">
-                    <span class="block text-sm text-text-muted">
-                      {WEAK_CHART_SETTINGS_COPY.scoreRangeLabel}
-                    </span>
-                    <div class="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-end gap-2">
-                      <SettingsNumberField
-                        value={editAggScoreMin()}
-                        min={SCORE_MIN}
-                        max={SCORE_THEORETICAL_MAX}
-                        step={1}
-                        label="集計対象 スコア 最小"
-                        onChange={setEditAggScoreMin}
-                      />
-                      <div class="flex h-10 items-center justify-center text-lg font-medium leading-none text-text-muted">
-                        <span aria-hidden="true">～</span>
-                      </div>
-                      <SettingsNumberField
-                        value={editAggScoreMax()}
-                        min={SCORE_MIN}
-                        max={SCORE_THEORETICAL_MAX}
-                        step={1}
-                        label="集計対象 スコア 最大"
-                        onChange={setEditAggScoreMax}
-                      />
-                    </div>
-                  </div>
+                  <TextRangeInput
+                    title={WEAK_CHART_SETTINGS_COPY.scoreRangeLabel}
+                    titleClass="mb-1 block text-sm text-text-muted"
+                    inputClass={FILTER_DIALOG_FIELD_INPUT_CLASS}
+                    errorMessage={aggScoreRangeErrorMessage()}
+                    start={{
+                      id: 'weak-chart-aggregation-score-min',
+                      label: '集計対象 スコア 最小',
+                      value: editAggScoreMin(),
+                      inputMode: 'numeric',
+                      pattern: '[0-9]*',
+                      invalid: Boolean(aggScoreRangeErrorMessage()),
+                      normalizeInput: normalizeScoreRangeInput,
+                      onChange: setEditAggScoreMin,
+                    }}
+                    end={{
+                      id: 'weak-chart-aggregation-score-max',
+                      label: '集計対象 スコア 最大',
+                      value: editAggScoreMax(),
+                      inputMode: 'numeric',
+                      pattern: '[0-9]*',
+                      invalid: Boolean(aggScoreRangeErrorMessage()),
+                      normalizeInput: normalizeScoreRangeInput,
+                      onChange: setEditAggScoreMax,
+                    }}
+                  />
                   <ChartConstRangeField
                     idPrefix="weak-chart-aggregation"
                     {...aggConstDraft.fieldProps}
@@ -725,7 +724,7 @@ const LegacyWeakChartInspector = (): JSX.Element => {
               </fieldset>
 
               {/* 表示の絞り込み */}
-              <Collapsible defaultOpen={false}>
+              <Collapsible open={displaySectionOpen()} onOpenChange={setDisplaySectionOpen}>
                 <AppDisclosureTrigger
                   variant="compact"
                   label={WEAK_CHART_SETTINGS_COPY.displaySection}
@@ -736,32 +735,32 @@ const LegacyWeakChartInspector = (): JSX.Element => {
                     <legend class="sr-only">{WEAK_CHART_SETTINGS_COPY.displaySection}</legend>
                     <div class="space-y-3">
                       {/* スコア範囲 */}
-                      <div class="space-y-1">
-                        <span class="block text-sm text-text-muted">
-                          {WEAK_CHART_SETTINGS_COPY.scoreRangeLabel}
-                        </span>
-                        <div class="grid grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)] items-end gap-2">
-                          <SettingsNumberField
-                            value={editYMin()}
-                            min={SCORE_MIN}
-                            max={SCORE_THEORETICAL_MAX}
-                            step={1}
-                            label="表示の絞り込み スコア 最小"
-                            onChange={setEditYMin}
-                          />
-                          <div class="flex h-10 items-center justify-center text-lg font-medium leading-none text-text-muted">
-                            <span aria-hidden="true">～</span>
-                          </div>
-                          <SettingsNumberField
-                            value={editYMax()}
-                            min={SCORE_MIN}
-                            max={SCORE_THEORETICAL_MAX}
-                            step={1}
-                            label="表示の絞り込み スコア 最大"
-                            onChange={setEditYMax}
-                          />
-                        </div>
-                      </div>
+                      <TextRangeInput
+                        title={WEAK_CHART_SETTINGS_COPY.scoreRangeLabel}
+                        titleClass="mb-1 block text-sm text-text-muted"
+                        inputClass={FILTER_DIALOG_FIELD_INPUT_CLASS}
+                        errorMessage={displayScoreRangeErrorMessage()}
+                        start={{
+                          id: 'weak-chart-display-score-min',
+                          label: '表示の絞り込み スコア 最小',
+                          value: editYMin(),
+                          inputMode: 'numeric',
+                          pattern: '[0-9]*',
+                          invalid: Boolean(displayScoreRangeErrorMessage()),
+                          normalizeInput: normalizeScoreRangeInput,
+                          onChange: setEditYMin,
+                        }}
+                        end={{
+                          id: 'weak-chart-display-score-max',
+                          label: '表示の絞り込み スコア 最大',
+                          value: editYMax(),
+                          inputMode: 'numeric',
+                          pattern: '[0-9]*',
+                          invalid: Boolean(displayScoreRangeErrorMessage()),
+                          normalizeInput: normalizeScoreRangeInput,
+                          onChange: setEditYMax,
+                        }}
+                      />
                       <ChartConstRangeField
                         idPrefix="weak-chart-display"
                         {...axisConstDraft.fieldProps}

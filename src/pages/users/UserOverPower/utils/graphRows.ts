@@ -3,53 +3,42 @@ import { OVER_POWER_UNKNOWN_LABEL } from '../../../../usecases/overpower/constan
 import type { OverPowerChartEntry } from '../../../../usecases/overpower/types'
 import { getScoreRank, MAX_SCORE } from '../../../../utils/scoreRank'
 import { OVER_POWER_COMBO_BANDS, OVER_POWER_SCORE_BANDS } from '../constants'
-import type { OverPowerComboBand, OverPowerGraphRow, OverPowerScoreBand } from '../types'
+import type {
+  OverPowerComboBand,
+  OverPowerGraphRow,
+  OverPowerScoreBand,
+  OverPowerSummaryTab,
+} from '../types'
 
-export type RecordsBySummaryTab = Record<
-  'all' | 'genres' | 'difficulties' | 'levels' | 'versions',
-  Map<string, (PlayerRecordDTO | null)[]>
->
+/** グラフの集計軸。全体カードは `all` を使う */
+export type OverPowerGraphAxis = 'all' | OverPowerSummaryTab
 
-/**
- * Map内のレコード配列へ対象レコードを追加する。
- *
- * @param groups - 追加先の分類Map。
- * @param key - 分類キー。
- * @param record - 追加するプレイヤーレコード。
- * @returns なし。
- */
-const addRecordToGroup = (
-  groups: Map<string, (PlayerRecordDTO | null)[]>,
-  key: string,
-  record: PlayerRecordDTO | null
-): void => {
-  const group = groups.get(key) ?? []
-  group.push(record)
-  groups.set(key, group)
+/** 集計軸ごとに、譜面エントリが属するサマリー行のIDを返す */
+const graphGroupKeyByAxis: Record<OverPowerGraphAxis, (entry: OverPowerChartEntry) => string> = {
+  all: () => 'all',
+  genres: (entry) => entry.song.genre || OVER_POWER_UNKNOWN_LABEL,
+  levels: (entry) => entry.level,
+  versions: (entry) => entry.versionName || OVER_POWER_UNKNOWN_LABEL,
 }
 
 /**
- * 未プレイを含む譜面エントリを表示軸ごとに分類し、欠損した分類は不明行へ含める。
+ * 未プレイを含む譜面エントリを指定した集計軸だけで分類し、欠損した分類は不明行へ含める。
  *
  * @param entries - フィルター適用済みの譜面エントリ。
- * @returns 集計軸ごとのレコード分類Map。未プレイ譜面はnullで保持する。
+ * @param axis - 表示する集計軸。
+ * @returns サマリー行IDごとのレコード分類Map。未プレイ譜面はnullで保持する。
  */
-export const buildChartRecordsBySummaryTab = (
-  entries: OverPowerChartEntry[]
-): RecordsBySummaryTab => {
-  const groups: RecordsBySummaryTab = {
-    all: new Map(),
-    genres: new Map(),
-    difficulties: new Map(),
-    levels: new Map(),
-    versions: new Map(),
-  }
+export const groupChartRecordsByAxis = (
+  entries: OverPowerChartEntry[],
+  axis: OverPowerGraphAxis
+): Map<string, (PlayerRecordDTO | null)[]> => {
+  const getKey = graphGroupKeyByAxis[axis]
+  const groups = new Map<string, (PlayerRecordDTO | null)[]>()
   for (const entry of entries) {
-    addRecordToGroup(groups.all, 'all', entry.record)
-    addRecordToGroup(groups.difficulties, entry.difficulty, entry.record)
-    addRecordToGroup(groups.levels, entry.level, entry.record)
-    addRecordToGroup(groups.genres, entry.song.genre || OVER_POWER_UNKNOWN_LABEL, entry.record)
-    addRecordToGroup(groups.versions, entry.versionName || OVER_POWER_UNKNOWN_LABEL, entry.record)
+    const key = getKey(entry)
+    const group = groups.get(key)
+    if (group) group.push(entry.record)
+    else groups.set(key, [entry.record])
   }
   return groups
 }

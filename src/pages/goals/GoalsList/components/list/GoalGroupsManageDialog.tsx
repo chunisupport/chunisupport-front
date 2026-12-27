@@ -403,7 +403,7 @@ export const GoalGroupsManageDialog: Component<GoalGroupsManageDialogProps> = (p
             <AlertDialog.Title class="text-lg font-bold">
               {GOAL_GROUP_COPY.deleteDialogTitle}
             </AlertDialog.Title>
-            <AlertDialog.Description class="mt-2 text-sm text-text-muted">
+            <AlertDialog.Description class="mt-2 wrap-break-word text-sm text-text-muted">
               {buildGoalGroupDeleteDescription(deletingGroup()?.name ?? '')}
             </AlertDialog.Description>
             <Show when={props.errorMessage}>

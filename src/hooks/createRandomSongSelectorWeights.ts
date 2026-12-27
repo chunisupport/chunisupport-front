@@ -314,6 +314,20 @@ export const createRandomSongSelectorWeights = (options: RandomSongSelectorWeigh
     return values.every((value) => value === values[0]) ? values[0] : ''
   }
 
+  /**
+   * レベル内の譜面定数に異なる出やすさが混在しているか判定する。
+   *
+   * @param option - 判定対象のレベルと譜面定数。
+   * @returns 定数ごとに異なる値が設定されている場合は true。すべて同じ値（すべて空欄を含む）なら false。
+   */
+  const isLevelWeightMixed = (option: RandomSongLevelWeightOption): boolean => {
+    const values = option.chartConsts.map(
+      (chartConst) => constWeights()[chartConst] ?? RANDOM_SONG_SELECTOR_DEFAULTS.defaultWeight
+    )
+
+    return values.some((value) => value !== values[0])
+  }
+
   return {
     difficultyWeights,
     constWeights,
@@ -332,6 +346,7 @@ export const createRandomSongSelectorWeights = (options: RandomSongSelectorWeigh
     constWeightPercentLabel,
     levelWeightPercentLabel,
     levelWeightValue,
+    isLevelWeightMixed,
     reset,
   }
 }

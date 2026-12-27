@@ -172,6 +172,7 @@ const createSongsStore = () => {
 
   /**
    * 変更を検知した場合だけ、一覧とそれに依存するレコードを更新する。
+   * 非表示のタブ、確認中、または次に確認できる時刻より前なら何もしない。失敗は `catalogError` に記録し、reject しない。
    * @returns 確認と必要な再取得が終わると解決する Promise。
    */
   const revalidateCatalog = async (): Promise<void> => {
@@ -213,10 +214,6 @@ const createSongsStore = () => {
 
   let watchers = 0
   let timer: number | undefined
-  /** @returns 見えているタブの楽曲データを確認する。 */
-  const checkVisibleCatalog = (): void => {
-    void revalidateCatalog()
-  }
 
   /**
    * 同じタブ内で変更確認を共有し、利用画面がなくなったら定期確認を停止する。
@@ -224,17 +221,17 @@ const createSongsStore = () => {
    */
   const watchCatalog = (): (() => void) => {
     if (watchers++ === 0) {
-      document.addEventListener('visibilitychange', checkVisibleCatalog)
-      window.addEventListener('focus', checkVisibleCatalog)
-      window.addEventListener('online', checkVisibleCatalog)
-      timer = window.setInterval(checkVisibleCatalog, SONGS_REVISION_POLL_INTERVAL_MS)
-      checkVisibleCatalog()
+      document.addEventListener('visibilitychange', revalidateCatalog)
+      window.addEventListener('focus', revalidateCatalog)
+      window.addEventListener('online', revalidateCatalog)
+      timer = window.setInterval(revalidateCatalog, SONGS_REVISION_POLL_INTERVAL_MS)
+      void revalidateCatalog()
     }
     return () => {
       if (--watchers === 0) {
-        document.removeEventListener('visibilitychange', checkVisibleCatalog)
-        window.removeEventListener('focus', checkVisibleCatalog)
-        window.removeEventListener('online', checkVisibleCatalog)
+        document.removeEventListener('visibilitychange', revalidateCatalog)
+        window.removeEventListener('focus', revalidateCatalog)
+        window.removeEventListener('online', revalidateCatalog)
         window.clearInterval(timer)
       }
     }

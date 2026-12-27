@@ -61,6 +61,8 @@ export const WEAK_CHART_SETTINGS_COPY = {
   displaySection: '表示の絞り込み',
   aggregationSection: '集計対象の絞り込み',
   scoreRangeLabel: 'スコア',
+  scoreRangeInvalidError: 'スコアは 0 ～ 1,010,000 の整数で入力してください。',
+  scoreRangeReversedError: 'スコアの最小値は最大値以下にしてください。',
   cancel: 'キャンセル',
   reset: '初期値に戻す',
   apply: '適用',

@@ -4,10 +4,12 @@ import Columns3 from 'lucide-solid/icons/columns-3'
 import Funnel from 'lucide-solid/icons/funnel'
 import type { Component } from 'solid-js'
 import { Show } from 'solid-js'
-import { AppIconButton } from '../../../components/common/AppButton'
+import { AppButton, AppIconButton } from '../../../components/common/AppButton'
 import FilterResetHoldIndicator from '../../../components/common/filterReset/FilterResetHoldIndicator'
 import { useFilterResetLongPress } from '../../../components/common/filterReset/useFilterResetLongPress'
 import { SearchTextField } from '../../../components/common/SearchTextField'
+import { isFeatureEnabled } from '../../../lib/featureFlags'
+import { FILTER_TOOLBAR_TEXT } from './FilterToolbar.constants'
 
 type FilterButtonTone = 'default' | 'active' | 'difficulty-only' | 'danger'
 
@@ -46,6 +48,9 @@ const getFilterButtonToneClass = (tone: FilterButtonTone): string => {
   return 'border-border-strong bg-surface text-text-muted hover:bg-surface-hover'
 }
 
+/** ソート・列設定ボタンにラベルを表示するか。環境は実行中に変わらないため一度だけ判定する。 */
+const showButtonLabels = isFeatureEnabled('record_toolbar_labels')
+
 /**
  * レコード一覧の検索欄とフィルター操作ボタンを表示する。
  *
@@ -73,56 +78,94 @@ const FilterToolbar: Component<FilterToolbarProps> = (props) => {
     filterButtonTone() === 'default' ? 'フィルター' : 'フィルター適用中'
 
   return (
-    <div class="flex items-center mb-2">
-      <SearchTextField
-        class="min-w-0 flex-1"
-        frameClass="rounded-l"
-        value={props.title}
-        onChange={props.onTitleChange}
-        active={Boolean(props.titleActive)}
-        ariaLabel="曲名・アーティスト名検索"
-        placeholder="曲名・アーティスト名で検索"
-      />
-      <div class="-ml-px relative shrink-0">
-        <Show when={filterResetLongPress.hintVisible()}>
-          <FilterResetHoldIndicator
-            progress={filterResetLongPress.progress()}
-            ready={filterResetLongPress.ready()}
-          />
-        </Show>
-        <Button
-          class={`flex h-9.5 w-9.5 shrink-0 touch-none items-center justify-center rounded-r border transition-colors focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:border-border-strong disabled:bg-surface disabled:text-disabled-text disabled:hover:bg-surface ${getFilterButtonToneClass(
-            filterButtonVisualTone()
-          )}`}
-          onClick={filterResetLongPress.handleClick}
-          onPointerDown={filterResetLongPress.handlePointerDown}
-          onPointerUp={filterResetLongPress.handlePointerUp}
-          onPointerCancel={filterResetLongPress.stopPress}
-          type="button"
-          aria-label={filterButtonLabel()}
-          aria-pressed={filterButtonTone() !== 'default'}
-          title={filterButtonLabel()}
-          disabled={props.filterButtonDisabled}
-        >
-          <Funnel size={24} aria-hidden="true" />
-        </Button>
+    <div
+      class={showButtonLabels ? 'mb-2 flex flex-wrap items-center gap-2' : 'mb-2 flex items-center'}
+    >
+      <div
+        class={
+          showButtonLabels
+            ? 'flex w-full min-w-0 items-center sm:w-auto sm:flex-1'
+            : 'flex min-w-0 flex-1 items-center'
+        }
+      >
+        <SearchTextField
+          class="min-w-0 flex-1"
+          frameClass="rounded-l"
+          value={props.title}
+          onChange={props.onTitleChange}
+          active={Boolean(props.titleActive)}
+          ariaLabel="曲名・アーティスト名検索"
+          placeholder="曲名・アーティスト名で検索"
+        />
+        <div class="-ml-px relative shrink-0">
+          <Show when={filterResetLongPress.hintVisible()}>
+            <FilterResetHoldIndicator
+              progress={filterResetLongPress.progress()}
+              ready={filterResetLongPress.ready()}
+            />
+          </Show>
+          <Button
+            class={`flex h-9.5 w-9.5 shrink-0 touch-none items-center justify-center rounded-r border transition-colors focus:outline-none focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:border-border-strong disabled:bg-surface disabled:text-disabled-text disabled:hover:bg-surface ${getFilterButtonToneClass(
+              filterButtonVisualTone()
+            )}`}
+            onClick={filterResetLongPress.handleClick}
+            onPointerDown={filterResetLongPress.handlePointerDown}
+            onPointerUp={filterResetLongPress.handlePointerUp}
+            onPointerCancel={filterResetLongPress.stopPress}
+            type="button"
+            aria-label={filterButtonLabel()}
+            aria-pressed={filterButtonTone() !== 'default'}
+            title={filterButtonLabel()}
+            disabled={props.filterButtonDisabled}
+          >
+            <Funnel size={24} aria-hidden="true" />
+          </Button>
+        </div>
       </div>
-      <AppIconButton
-        class="ml-2 h-9.5 w-9.5"
-        onClick={props.onOpenSortSettings}
-        aria-label="ソート"
-        title="ソート"
+      <Show
+        when={showButtonLabels}
+        fallback={
+          <>
+            <AppIconButton
+              class="ml-2 h-9.5 w-9.5"
+              onClick={props.onOpenSortSettings}
+              aria-label={FILTER_TOOLBAR_TEXT.sort}
+              title={FILTER_TOOLBAR_TEXT.sort}
+            >
+              <ArrowUpDown size={24} aria-hidden="true" />
+            </AppIconButton>
+            <AppIconButton
+              class="ml-2 h-9.5 w-9.5"
+              onClick={props.onOpenColumnSettings}
+              aria-label={FILTER_TOOLBAR_TEXT.columnSettings}
+              title={FILTER_TOOLBAR_TEXT.columnSettings}
+            >
+              <Columns3 size={24} aria-hidden="true" />
+            </AppIconButton>
+          </>
+        }
       >
-        <ArrowUpDown size={24} aria-hidden="true" />
-      </AppIconButton>
-      <AppIconButton
-        class="ml-2 h-9.5 w-9.5"
-        onClick={props.onOpenColumnSettings}
-        aria-label="列設定"
-        title="列設定"
-      >
-        <Columns3 size={24} />
-      </AppIconButton>
+        <div class="flex w-full gap-2 sm:w-auto">
+          <AppButton
+            variant="surface"
+            size="sm"
+            class="h-9.5 flex-1 sm:flex-none"
+            leftIcon={<ArrowUpDown size={20} aria-hidden="true" />}
+            onClick={props.onOpenSortSettings}
+          >
+            {FILTER_TOOLBAR_TEXT.sort}
+          </AppButton>
+          <AppButton
+            variant="surface"
+            size="sm"
+            class="h-9.5 flex-1 sm:flex-none"
+            leftIcon={<Columns3 size={20} aria-hidden="true" />}
+            onClick={props.onOpenColumnSettings}
+          >
+            {FILTER_TOOLBAR_TEXT.columnSettings}
+          </AppButton>
+        </div>
+      </Show>
     </div>
   )
 }
