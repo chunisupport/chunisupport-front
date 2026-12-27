@@ -17,6 +17,7 @@ import {
 import { fetchUserRatingRank } from '../../../api/users'
 import { HONOR_TYPE_CLASS_NAMES } from '../../../constants/honors'
 import { getPossessionClassName } from '../../../constants/possession'
+import { isFeatureEnabled } from '../../../lib/featureFlags'
 import { authSession } from '../../../stores/authSession'
 import { useSongsData } from '../../../stores/songsData'
 import type {
@@ -269,15 +270,24 @@ const useRankBesideValue = (
   return besideValue
 }
 
+/**
+ * 指標の区切りに使うスラッシュを表示する。
+ * Jostのスラッシュはベースラインより下へ伸びるため、数字と上下の中心が揃うよう持ち上げる。
+ * @returns 前後に空白を含むスラッシュ。
+ */
+const MetricSlash: Component = () => <span class="relative -top-[0.075em]">{' / '}</span>
+
 type MetricRankProps = {
   label: string
   rank: number
+  /** 順位の母数。省略時は順位だけを表示する。 */
+  total?: number
   besideValue: boolean
 }
 
 /**
- * 計算指標の順位を英語ラベルと序数で表示する。
- * @param props - 指標のラベルと順位、主指標の横へ表示するかどうか。
+ * 計算指標の順位を英語ラベルと序数で表示し、母数があれば小さく添える。
+ * @param props - 指標のラベルと順位、母数、主指標の横へ表示するかどうか。
  * @returns 指標欄に配置する順位。
  */
 const MetricRank: Component<MetricRankProps> = (props) => (
@@ -291,6 +301,14 @@ const MetricRank: Component<MetricRankProps> = (props) => (
       {props.rank.toLocaleString('en-US')}
       <span class="text-xs font-medium">{getRankingOrdinalSuffix(props.rank)}</span>
     </span>
+    <Show when={props.total}>
+      {(total) => (
+        <span class="user-nameplate-metric-secondary text-xs font-medium">
+          <MetricSlash />
+          {total().toLocaleString('en-US')}
+        </span>
+      )}
+    </Show>
   </span>
 )
 
@@ -327,6 +345,12 @@ export const UserNameplate: Component<Props> = (props) => {
   )
   const overPowerRank = createMemo(() =>
     ratingRankQuery.isSuccess ? (ratingRankQuery.data.overpower_rank ?? null) : null
+  )
+  /** 順位の母数にする全ユーザー数。無効な環境や旧APIでは undefined */
+  const rankTotalUsers = createMemo(() =>
+    isFeatureEnabled('rank_total_users') && ratingRankQuery.isSuccess
+      ? ratingRankQuery.data.total_users
+      : undefined
   )
   let ratingMetrics!: HTMLElement
   let ratingValue!: HTMLElement
@@ -487,7 +511,7 @@ export const UserNameplate: Component<Props> = (props) => {
                   value={bestRatingText()}
                   unknown={bestHasUnknownChartConstants()}
                 />
-                {' / '}
+                <MetricSlash />
                 {USER_NAMEPLATE_METRIC_LABELS.new}{' '}
                 <UnknownConstMetricValue
                   value={newRatingText()}
@@ -499,6 +523,7 @@ export const UserNameplate: Component<Props> = (props) => {
                   <MetricRank
                     label={USER_NAMEPLATE_METRIC_LABELS.ratingRank}
                     rank={rank()}
+                    total={rankTotalUsers()}
                     besideValue={ratingRankBesideValue()}
                   />
                 )}
@@ -537,6 +562,7 @@ export const UserNameplate: Component<Props> = (props) => {
                   <MetricRank
                     label={USER_NAMEPLATE_METRIC_LABELS.overPowerRank}
                     rank={rank()}
+                    total={rankTotalUsers()}
                     besideValue={overPowerRankBesideValue()}
                   />
                 )}

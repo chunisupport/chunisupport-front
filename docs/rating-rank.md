@@ -17,3 +17,5 @@
 `GET /internal/me/overpower-rank/neighbors` から取得し、計算OVER POWERと自分との差を小数点以下3桁で表示します。旧APIではプロフィール用の順位レスポンスから対応状況を判定し、準備中の案内を表示します。
 
 プロフィールカードのOVER POWER欄には、`GET /internal/users/:username/profile/rating-rank` の `overpower_rank` を使って `OP RANK` を表示します。順位が未計算の場合や旧APIが順位を返さない場合は表示を省略します。
+
+feature-flag `rank_total_users` が有効な環境では、`RATING RANK` と `OP RANK` に `2nd / 8,060` の形で全ユーザー数（`total_users`）を小さく添えます。全ユーザー数にはプレイヤー未連携のユーザーも含みます。APIが返さない場合は順位だけを表示します。

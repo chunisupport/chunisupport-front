@@ -1537,6 +1537,8 @@ export interface UserRatingRankDTO {
   rating_rank: number | null
   /** 計算OVER POWERの順位。未計算時はnull、旧APIでは省略される。 */
   overpower_rank?: number | null
+  /** プレイヤー未連携も含む全ユーザー数。APIのフラグが無効な環境と旧APIでは省略される。 */
+  total_users?: number
 }
 
 /** 計算レート近傍順位の1行。匿名行ではユーザー名とプレイヤー名が省略される。 */
