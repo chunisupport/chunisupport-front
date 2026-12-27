@@ -4,7 +4,7 @@ import { ToggleGroup } from '@kobalte/core/toggle-group'
 import ArrowDown from 'lucide-solid/icons/arrow-down'
 import Flag from 'lucide-solid/icons/flag'
 import Send from 'lucide-solid/icons/send'
-import { createSignal, For, Show } from 'solid-js'
+import { createComputed, createSignal, For, on, Show } from 'solid-js'
 import { Loading } from '../../../components'
 import { AppButton } from '../../../components/common/AppButton'
 import { AppDialog } from '../../../components/common/AppDialog'
@@ -29,6 +29,7 @@ import {
   getSongReportCharts,
   getSongReportCurrentValue,
   type SongReportChartTarget,
+  type SongReportTarget,
 } from '../utils/songReport'
 
 type Props = {
@@ -40,39 +41,68 @@ type Props = {
   title: string
   /** 報告できる譜面。WORLD'S END は1件だけ渡す */
   charts: SongReportChartTarget[]
+  /** 開いたときに選んでおく項目と譜面。閉じている場合は null */
+  target: SongReportTarget | null
+  /** 開閉の変更要求。閉じる場合は null を渡す */
+  onTargetChange: (target: SongReportTarget | null) => void
 }
 
 /**
  * 楽曲名・ノーツ数・譜面製作者の誤りを報告するボタンとダイアログ。
  * 送信した報告は審査画面で採用されるまで楽曲に反映されない。
  *
- * @param props - 対象楽曲と報告できる譜面。
+ * @param props - 対象楽曲、報告できる譜面、開いたときに選んでおく項目と譜面。
  * @returns 報告ボタンと報告ダイアログ。
  */
 const SongReportAction = (props: Props) => {
-  const [open, setOpen] = createSignal(false)
   const [field, setField] = createSignal<SongReportField>('notes')
   const [difficulty, setDifficulty] = createSignal<string>('')
   const [value, setValue] = createSignal('')
   const [submitting, setSubmitting] = createSignal(false)
   const [errorMessage, setErrorMessage] = createSignal('')
+  /** 開く直前にフォーカスがあった要素。セルの報告ボタンから開いた場合の復帰先 */
+  let opener: Element | null = null
 
   /**
-   * ダイアログの開閉を反映する。
-   * 開く操作のたびに入力を初期化し、最上位の譜面を選んだ状態にする。
-   * 開いている間に楽曲データが再取得されても入力を消さないよう、effect ではなく開く操作で初期化する。
+   * ダイアログの開閉を要求する。枠下のボタンから開く場合は、最上位の譜面のノーツ数を選んだ状態にする。
    *
    * @param nextOpen - 次の開閉状態。
    * @returns なし。
    */
   const handleOpenChange = (nextOpen: boolean): void => {
-    if (nextOpen) {
-      setField('notes')
-      setDifficulty(props.charts[props.charts.length - 1]?.difficulty ?? '')
-      setValue('')
-      setErrorMessage('')
-    }
-    setOpen(nextOpen)
+    props.onTargetChange(
+      nextOpen
+        ? { field: 'notes', difficulty: props.charts[props.charts.length - 1]?.difficulty ?? '' }
+        : null
+    )
+  }
+
+  // 開いている間に楽曲データが再取得されても入力を消さないよう、開く対象の変化だけで初期化する。
+  // ダイアログへフォーカスが移る前に元の要素を控えるため、描画前に走る createComputed を使う。
+  createComputed(
+    on(
+      () => props.target,
+      (target) => {
+        if (!target) return
+        opener = document.activeElement
+        setField(target.field)
+        setDifficulty(target.difficulty)
+        setValue('')
+        setErrorMessage('')
+      }
+    )
+  )
+
+  /**
+   * 閉じたあと、開いたボタンへフォーカスを戻す。
+   * Kobalte は常に枠下のボタンへ戻すため、その処理のあとで上書きする。
+   *
+   * @returns なし。
+   */
+  const handleCloseAutoFocus = (): void => {
+    queueMicrotask(() => {
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true })
+    })
   }
 
   /** @returns 送信中の無効状態を含む報告項目のセグメント選択肢。 */
@@ -142,7 +172,7 @@ const SongReportAction = (props: Props) => {
         buildSongReportRequest(field(), selectedChart(), value())
       )
       showSuccessToast(SONG_REPORT_COPY.submitSuccess)
-      setOpen(false)
+      props.onTargetChange(null)
     } catch (error) {
       setErrorMessage(toUserFriendlyErrorMessage(error, SONG_REPORT_COPY.submitError))
     } finally {
@@ -152,8 +182,9 @@ const SongReportAction = (props: Props) => {
 
   return (
     <AppDialog
-      open={open()}
+      open={props.target !== null}
       onOpenChange={handleOpenChange}
+      onCloseAutoFocus={handleCloseAutoFocus}
       preventScroll={false}
       pending={submitting()}
       size="md"
@@ -245,8 +276,9 @@ const SongReportAction = (props: Props) => {
               </div>
             </div>
 
+            {/* 下側だけラベル行がある分（22px）の半分を下げ、上下の枠の中央に見せる。 */}
             <div class="flex justify-center" aria-hidden="true">
-              <ArrowDown class="h-4 w-4 text-text-subtle" />
+              <ArrowDown class="h-4 w-4 translate-y-2.75 text-text-subtle" />
             </div>
 
             <Show
@@ -293,7 +325,7 @@ const SongReportAction = (props: Props) => {
         </div>
 
         <div class="mt-5 flex shrink-0 justify-end gap-2">
-          <AppButton disabled={submitting()} onClick={() => setOpen(false)}>
+          <AppButton disabled={submitting()} onClick={() => props.onTargetChange(null)}>
             {SONG_REPORT_COPY.cancelButton}
           </AppButton>
           <AppButton

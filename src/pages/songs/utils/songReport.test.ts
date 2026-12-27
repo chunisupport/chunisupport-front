@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildSongReportRequest,
+  canReportUnregisteredValue,
   canSubmitSongReport,
   getSongReportCharts,
   getSongReportCurrentValue,
@@ -80,4 +81,22 @@ test('譜面製作者の報告ではBASIC・ADVANCEDを選べないこと', () =
     ['EXPERT', 'MASTER']
   )
   assert.equal(notesCharts.length, 4)
+})
+
+test('未登録で報告できる譜面の項目だけを報告対象と判定すること', () => {
+  // Given
+  const emptyChart = (difficulty: SongReportChartTarget['difficulty']): SongReportChartTarget => ({
+    difficulty,
+    notes: null,
+    notesDesigner: null,
+  })
+
+  // When / Then
+  assert.equal(canReportUnregisteredValue('notes', emptyChart('BASIC')), true)
+  assert.equal(canReportUnregisteredValue('notes_designer', emptyChart('BASIC')), false)
+  assert.equal(canReportUnregisteredValue('notes_designer', emptyChart('EXPERT')), true)
+  assert.equal(canReportUnregisteredValue('notes_designer', emptyChart('WORLDSEND')), true)
+  assert.equal(canReportUnregisteredValue('notes', masterChart), false)
+  assert.equal(canReportUnregisteredValue('notes_designer', masterChart), false)
+  assert.equal(canReportUnregisteredValue('notes', undefined), false)
 })

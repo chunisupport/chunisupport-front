@@ -14,6 +14,7 @@ import SongMasterEditButton from '../../components/SongMasterEditButton'
 import SongMetaCardLayout from '../../components/SongMetaCardLayout'
 import SongMetaEditDialog from '../../components/SongMetaEditDialog'
 import SongReportAction from '../../components/SongReportAction'
+import SongReportCellValue from '../../components/SongReportCellValue'
 import WorldsendChartMetaEditDialog from '../../components/WorldsendChartMetaEditDialog'
 import { SONG_EDIT_COPY } from '../../songEditConstants'
 import {
@@ -21,6 +22,7 @@ import {
   buildWorldsendSongMetaUpdateRequest,
   type SongMetaEditValues,
 } from '../../utils/songMetaEdit'
+import type { SongReportChartTarget, SongReportTarget } from '../../utils/songReport'
 import { getWorldsendChartRows, getWorldsendSongInfoItems } from '../../worldsendDetailModel'
 
 const badgeClass = '[background:var(--cs-color-worldsend-label-bg)] text-worldsend-label-text'
@@ -48,6 +50,7 @@ const WorldsendSongInfoCard = (props: Props) => {
   const [savingChart, setSavingChart] = createSignal(false)
   const [songFormError, setSongFormError] = createSignal('')
   const [chartFormError, setChartFormError] = createSignal('')
+  const [reportTarget, setReportTarget] = createSignal<SongReportTarget | null>(null)
 
   createEffect(() => {
     if (!songDialogOpen()) return
@@ -56,6 +59,24 @@ const WorldsendSongInfoCard = (props: Props) => {
 
   const canEdit = () =>
     authSession.status === 'authenticated' && canEditSongMaster(authSession.user?.account_type)
+
+  /**
+   * 報告ダイアログで対象にする WORLD'S END 譜面を返す。
+   *
+   * @returns 報告対象にできる譜面。譜面がない場合は空の一覧。
+   */
+  const reportCharts = (): SongReportChartTarget[] => {
+    const chart = props.song.charts.WORLDSEND
+    return chart
+      ? [
+          {
+            difficulty: 'WORLDSEND',
+            notes: chart.notes,
+            notesDesigner: chart.notes_designer ?? null,
+          },
+        ]
+      : []
+  }
 
   /**
    * 楽曲情報の編集結果を保存する。
@@ -164,12 +185,26 @@ const WorldsendSongInfoCard = (props: Props) => {
                           <span class="block whitespace-nowrap">{chart.level}</span>
                         </td>
                         <td class={`${fixedCellClass} ${fixedColumnClass}`}>
-                          <span class="block whitespace-nowrap">{chart.notes}</span>
+                          <SongReportCellValue
+                            chart={reportCharts()[0]}
+                            field="notes"
+                            enabled={canEdit()}
+                            onReport={setReportTarget}
+                          >
+                            <span class="block whitespace-nowrap">{chart.notes}</span>
+                          </SongReportCellValue>
                         </td>
                         <td class="px-3 py-2 text-text">
-                          <span class="font-sans block whitespace-nowrap">
-                            {chart.notesDesigner}
-                          </span>
+                          <SongReportCellValue
+                            chart={reportCharts()[0]}
+                            field="notes_designer"
+                            enabled={canEdit()}
+                            onReport={setReportTarget}
+                          >
+                            <span class="font-sans block whitespace-nowrap">
+                              {chart.notesDesigner}
+                            </span>
+                          </SongReportCellValue>
                         </td>
                       </tr>
                     )}
@@ -183,13 +218,9 @@ const WorldsendSongInfoCard = (props: Props) => {
               songId={props.song.id}
               isWorldsend
               title={props.song.title}
-              charts={[
-                {
-                  difficulty: 'WORLDSEND',
-                  notes: props.song.charts.WORLDSEND?.notes ?? null,
-                  notesDesigner: props.song.charts.WORLDSEND?.notes_designer ?? null,
-                },
-              ]}
+              charts={reportCharts()}
+              target={reportTarget()}
+              onTargetChange={setReportTarget}
             />
           </Show>
         </div>

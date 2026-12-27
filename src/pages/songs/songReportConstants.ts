@@ -18,7 +18,7 @@ export const SONG_REPORT_COPY = {
   cancelButton: 'キャンセル',
   submitButton: '送信',
   submittingButton: '送信中...',
-  submitSuccess: '報告を受け付けました。審査後に反映されます。',
+  submitSuccess: '報告を受け付けました。採用されると反映されます。',
   submitError: '報告の送信に失敗しました。',
 } as const
 

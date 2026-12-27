@@ -12,6 +12,15 @@ export type SongReportChartTarget = {
   notesDesigner: string | null
 }
 
+/** 譜面を対象にする報告項目 */
+export type SongReportChartField = Exclude<SongReportField, 'title'>
+
+/** 報告ダイアログを開いたときに選んでおく項目と譜面 */
+export type SongReportTarget = {
+  field: SongReportField
+  difficulty: SongReportChartTarget['difficulty'] | ''
+}
+
 /**
  * 報告する項目で選べる譜面に絞り込む。
  * BASIC / ADVANCED は譜面製作者が存在しないため、譜面製作者の報告では選べない。
@@ -53,6 +62,21 @@ export const getSongReportCurrentValue = (
       return chart?.notesDesigner?.trim() || null
   }
 }
+
+/**
+ * 譜面の項目が未登録で、報告の対象にできるか判定する。
+ *
+ * @param field - 譜面の項目。
+ * @param chart - 対象の譜面。譜面がない場合は undefined。
+ * @returns 未登録で報告できる場合は true。
+ */
+export const canReportUnregisteredValue = (
+  field: SongReportChartField,
+  chart: SongReportChartTarget | undefined
+): boolean =>
+  chart !== undefined &&
+  getSongReportCharts(field, [chart]).length > 0 &&
+  getSongReportCurrentValue(field, '', chart) === null
 
 /**
  * 入力された提案値が送信可能な内容か判定する。

@@ -17,12 +17,14 @@ import SongMasterEditButton from '../../components/SongMasterEditButton'
 import SongMetaCardLayout, { type SongMetaInfoItem } from '../../components/SongMetaCardLayout'
 import SongMetaEditDialog from '../../components/SongMetaEditDialog'
 import SongReportAction from '../../components/SongReportAction'
+import SongReportCellValue from '../../components/SongReportCellValue'
 import { SONG_EDIT_COPY } from '../../songEditConstants'
 import {
   buildChartMetaUpdateRequest,
   buildSongMetaUpdateRequest,
   type SongMetaEditValues,
 } from '../../utils/songMetaEdit'
+import type { SongReportTarget } from '../../utils/songReport'
 
 const fixedColumnClass = 'w-px whitespace-nowrap'
 const fixedCellClass = 'px-3 py-2 text-text whitespace-nowrap'
@@ -62,6 +64,7 @@ const SongInfoCard = (props: Props) => {
   const [savingChart, setSavingChart] = createSignal(false)
   const [songFormError, setSongFormError] = createSignal('')
   const [chartFormError, setChartFormError] = createSignal('')
+  const [reportTarget, setReportTarget] = createSignal<SongReportTarget | null>(null)
 
   const canEdit = () =>
     authSession.status === 'authenticated' && canEditSongMaster(authSession.user?.account_type)
@@ -196,6 +199,8 @@ const SongInfoCard = (props: Props) => {
                     {(difficulty) => {
                       const key = difficulty.label as keyof typeof props.song.charts
                       const chart = props.song.charts[key]
+                      const reportChart = () =>
+                        reportCharts().find((target) => target.difficulty === difficulty.label)
                       return (
                         <tr class="border-t border-border">
                           <td class={`${fixedCellClass} ${fixedColumnClass}`}>
@@ -223,12 +228,26 @@ const SongInfoCard = (props: Props) => {
                             </span>
                           </td>
                           <td class={`${fixedCellClass} ${fixedColumnClass} ${numericColumnClass}`}>
-                            <span class={notesValueClass}>{chart?.notes ?? '-'}</span>
+                            <SongReportCellValue
+                              chart={reportChart()}
+                              field="notes"
+                              enabled={canEdit()}
+                              onReport={setReportTarget}
+                            >
+                              <span class={notesValueClass}>{chart?.notes ?? '-'}</span>
+                            </SongReportCellValue>
                           </td>
                           <td class="px-3 py-2 text-text">
-                            <span class="font-sans block whitespace-nowrap">
-                              {getNotesDesignerLabel(chart?.notes_designer)}
-                            </span>
+                            <SongReportCellValue
+                              chart={reportChart()}
+                              field="notes_designer"
+                              enabled={canEdit()}
+                              onReport={setReportTarget}
+                            >
+                              <span class="font-sans block whitespace-nowrap">
+                                {getNotesDesignerLabel(chart?.notes_designer)}
+                              </span>
+                            </SongReportCellValue>
                           </td>
                         </tr>
                       )
@@ -244,6 +263,8 @@ const SongInfoCard = (props: Props) => {
               isWorldsend={false}
               title={props.song.title}
               charts={reportCharts()}
+              target={reportTarget()}
+              onTargetChange={setReportTarget}
             />
           </Show>
         </div>
