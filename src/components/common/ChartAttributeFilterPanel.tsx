@@ -1,36 +1,46 @@
 import { Dialog } from '@kobalte/core/dialog'
 import Funnel from 'lucide-solid/icons/funnel'
-import { createSignal, Show } from 'solid-js'
-import { AppButton, AppIconButton } from '../../../components/common/AppButton'
-import { AppDialog } from '../../../components/common/AppDialog'
-import { toMultiSelectOptions } from '../../../components/common/AppMultiSelect'
-import ChartConstRangeField from '../../../components/common/ChartConstRangeField'
+import { type Accessor, createSignal, type JSX, Show } from 'solid-js'
+import { createChartConstRangeDraft } from '../../hooks/createChartConstRangeDraft'
+import type { NameFolderDTO } from '../../types/api'
+import type { ChartStatsAttributeFilter, ChartStatsVersionMeta } from '../../utils/chartStats'
+import { getShortVersionName, sortVersionsNewestFirst } from '../../utils/versionConverter'
+import { AppButton, AppIconButton } from './AppButton'
+import { AppDialog } from './AppDialog'
+import { toMultiSelectOptions } from './AppMultiSelect'
+import ChartConstRangeField from './ChartConstRangeField'
 import {
   GenreMultiSelect,
   NameFolderFilterMultiSelect,
   VersionMultiSelect,
-} from '../../../components/common/DomainMultiSelect'
-import FilterResetDialog from '../../../components/common/FilterResetDialog'
-import FilterResetHoldIndicator from '../../../components/common/filterReset/FilterResetHoldIndicator'
-import { useFilterResetLongPress } from '../../../components/common/filterReset/useFilterResetLongPress'
-import { createChartConstRangeDraft } from '../../../hooks/createChartConstRangeDraft'
-import type { NameFolderDTO } from '../../../types/api'
-import {
-  type ChartStatsAttributeFilter,
-  type ChartStatsVersionMeta,
-  createDefaultChartStatsAttributeFilter,
-  isChartStatsAttributeFilterActive,
-} from '../../../utils/chartStats'
-import { getShortVersionName, sortVersionsNewestFirst } from '../../../utils/versionConverter'
-import { CHART_STATS_COPY } from './constants'
+} from './DomainMultiSelect'
+import FilterResetDialog from './FilterResetDialog'
+import FilterResetHoldIndicator from './filterReset/FilterResetHoldIndicator'
+import { useFilterResetLongPress } from './filterReset/useFilterResetLongPress'
 
-type ChartStatsFilterPanelProps = {
+/** フィルターボタンとダイアログの表示文言。 */
+const CHART_ATTRIBUTE_FILTER_COPY = {
+  title: 'フィルター',
+  active: 'フィルター適用中',
+  cancel: 'キャンセル',
+  apply: '適用',
+  unselected: '未選択',
+  holdReset: 'フィルター リセット',
+} as const
+
+type ChartAttributeFilterPanelProps<T extends ChartStatsAttributeFilter> = {
   /** ダイアログと操作要素のID接頭辞 */
   idPrefix: string
-  /** 現在適用中のレベル・譜面定数・バージョン・ジャンル・楽曲名順条件 */
-  filters: ChartStatsAttributeFilter
+  /** 現在適用中の条件。レベル・譜面定数・バージョン・ジャンル・楽曲名順のほか、画面固有の条件を含められる */
+  filters: T
   /** フィルター確定時の通知先 */
-  onChange: (filters: ChartStatsAttributeFilter) => void
+  onChange: (filters: T) => void
+  /** リセット時に使う初期条件を生成する */
+  createDefault: () => T
+  /** 適用中の条件が初期条件から変わっているか判定する */
+  isActive: (filters: T) => boolean
+  /** 楽曲条件の上に表示する画面固有の入力欄。編集中の条件と、その一部を更新する関数を受け取る */
+  children?: (draft: Accessor<T>, update: (changes: Partial<T>) => void) => JSX.Element
   /** ジャンル選択肢 */
   genres: readonly string[]
   /** バージョン選択肢（フルネームと稼働開始日） */
@@ -44,14 +54,16 @@ type ChartStatsFilterPanelProps = {
 }
 
 /**
- * レコード統計の曲名検索に隣接するフィルターボタンと条件編集ダイアログを表示する。
+ * 曲名検索に隣接するフィルターボタンと条件編集ダイアログを表示する。
  *
- * @param props - 適用中条件、選択肢、更新通知、無効状態を含む表示設定。
+ * @param props - 適用中条件、初期条件、画面固有の入力欄、選択肢、更新通知、無効状態を含む表示設定。
  * @returns 検索欄に隣接するボタンとフィルターダイアログ。
  */
-export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
+export const ChartAttributeFilterPanel = <T extends ChartStatsAttributeFilter>(
+  props: ChartAttributeFilterPanelProps<T>
+): JSX.Element => {
   const [open, setOpen] = createSignal(false)
-  const [draft, setDraft] = createSignal<ChartStatsAttributeFilter>(props.filters)
+  const [draft, setDraft] = createSignal<T>(props.filters)
   const constRangeDraft = createChartConstRangeDraft({
     get: () => draft(),
     set: (next) => setDraft((current) => ({ ...current, ...next })),
@@ -66,31 +78,27 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
    */
   const handleOpenChange = (nextOpen: boolean): void => {
     if (nextOpen) {
-      setDraft(props.filters)
+      setDraft(() => props.filters)
       constRangeDraft.sync(props.filters.constRange)
     }
     setOpen(nextOpen)
   }
 
-  const active = () => isChartStatsAttributeFilterActive(props.filters)
+  const active = () => props.isActive(props.filters)
   const filterResetLongPress = useFilterResetLongPress({
     isDisabled: () => Boolean(props.disabled),
-    onReset: () => props.onChange(createDefaultChartStatsAttributeFilter()),
+    onReset: () => props.onChange(props.createDefault()),
     onClick: () => handleOpenChange(true),
   })
 
   /**
    * 下書きの指定条件だけを更新する。
    *
-   * @param key - 更新対象のキー。
-   * @param value - 新しい条件値。
+   * @param changes - 変更する条件。
    * @returns なし。
    */
-  const update = <K extends keyof ChartStatsAttributeFilter>(
-    key: K,
-    value: ChartStatsAttributeFilter[K]
-  ): void => {
-    setDraft((current) => ({ ...current, [key]: value }))
+  const update = (changes: Partial<T> | Partial<ChartStatsAttributeFilter>): void => {
+    setDraft((current) => ({ ...current, ...changes }))
   }
 
   /** バージョン選択肢（稼働開始日の新しい順） */
@@ -107,12 +115,12 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
         event.preventDefault()
         triggerButton?.focus()
       }}
-      title={CHART_STATS_COPY.filterTitle}
+      title={CHART_ATTRIBUTE_FILTER_COPY.title}
       headerActions={
         <FilterResetDialog
           onReset={() => {
-            const defaultFilter = createDefaultChartStatsAttributeFilter()
-            setDraft(defaultFilter)
+            const defaultFilter = props.createDefault()
+            setDraft(() => defaultFilter)
             constRangeDraft.sync(defaultFilter.constRange)
           }}
           showShortcutHint={false}
@@ -125,7 +133,7 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
             <FilterResetHoldIndicator
               progress={filterResetLongPress.progress()}
               ready={filterResetLongPress.ready()}
-              holdingLabel={CHART_STATS_COPY.filterHoldReset}
+              holdingLabel={CHART_ATTRIBUTE_FILTER_COPY.holdReset}
             />
           </Show>
           <AppIconButton
@@ -138,12 +146,16 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
             onPointerDown={filterResetLongPress.handlePointerDown}
             onPointerUp={filterResetLongPress.handlePointerUp}
             onPointerCancel={filterResetLongPress.stopPress}
-            aria-label={active() ? CHART_STATS_COPY.filterActive : CHART_STATS_COPY.filterTitle}
+            aria-label={
+              active() ? CHART_ATTRIBUTE_FILTER_COPY.active : CHART_ATTRIBUTE_FILTER_COPY.title
+            }
             aria-pressed={active()}
             aria-haspopup="dialog"
             aria-expanded={open()}
             aria-controls={`${props.idPrefix}-filter-dialog`}
-            title={active() ? CHART_STATS_COPY.filterActive : CHART_STATS_COPY.filterTitle}
+            title={
+              active() ? CHART_ATTRIBUTE_FILTER_COPY.active : CHART_ATTRIBUTE_FILTER_COPY.title
+            }
             disabled={props.disabled}
           >
             <Funnel size={24} aria-hidden="true" />
@@ -152,7 +164,9 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
       }
       footer={
         <div class="mt-6 flex justify-end gap-2">
-          <Dialog.CloseButton as={AppButton}>{CHART_STATS_COPY.filterCancel}</Dialog.CloseButton>
+          <Dialog.CloseButton as={AppButton}>
+            {CHART_ATTRIBUTE_FILTER_COPY.cancel}
+          </Dialog.CloseButton>
           <AppButton
             variant="primary"
             onClick={() => {
@@ -160,12 +174,13 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
               setOpen(false)
             }}
           >
-            {CHART_STATS_COPY.filterApply}
+            {CHART_ATTRIBUTE_FILTER_COPY.apply}
           </AppButton>
         </div>
       }
     >
       <div class="space-y-4">
+        {props.children?.(draft, update)}
         <Show when={props.showConstFilter}>
           <ChartConstRangeField idPrefix={props.idPrefix} {...constRangeDraft.fieldProps} />
         </Show>
@@ -173,29 +188,28 @@ export const ChartStatsFilterPanel = (props: ChartStatsFilterPanelProps) => {
           options={toMultiSelectOptions(props.genres)}
           selected={draft().genres ?? [...props.genres]}
           onChange={(value) =>
-            update(
-              'genres',
-              value.length > 0 && value.length === props.genres.length ? null : [...value]
-            )
+            update({
+              genres: value.length > 0 && value.length === props.genres.length ? null : [...value],
+            })
           }
-          placeholder={CHART_STATS_COPY.filterUnselected}
+          placeholder={CHART_ATTRIBUTE_FILTER_COPY.unselected}
         />
         <VersionMultiSelect
           options={toMultiSelectOptions(versionNames(), getShortVersionName)}
           selected={draft().versions ?? versionNames()}
           onChange={(value) =>
-            update(
-              'versions',
-              value.length > 0 && value.length === versionNames().length ? null : [...value]
-            )
+            update({
+              versions:
+                value.length > 0 && value.length === versionNames().length ? null : [...value],
+            })
           }
-          placeholder={CHART_STATS_COPY.filterUnselected}
+          placeholder={CHART_ATTRIBUTE_FILTER_COPY.unselected}
         />
         <NameFolderFilterMultiSelect
           nameFolders={props.nameFolders}
           selected={draft().nameFolders}
-          onChange={(value) => update('nameFolders', value)}
-          placeholder={CHART_STATS_COPY.filterUnselected}
+          onChange={(value) => update({ nameFolders: value })}
+          placeholder={CHART_ATTRIBUTE_FILTER_COPY.unselected}
         />
       </div>
     </AppDialog>
