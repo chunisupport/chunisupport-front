@@ -68,6 +68,8 @@ const SongInfoCard = (props: Props) => {
 
   const canEdit = () =>
     authSession.status === 'authenticated' && canEditSongMaster(authSession.user?.account_type)
+  /** @returns ログイン済みで、データの誤りを報告できる場合は true。 */
+  const canReport = () => authSession.status === 'authenticated'
 
   const getNotesDesignerLabel = (notesDesigner: string | null | undefined) => {
     const trimmed = notesDesigner?.trim()
@@ -231,7 +233,7 @@ const SongInfoCard = (props: Props) => {
                             <SongReportCellValue
                               chart={reportChart()}
                               field="notes"
-                              enabled={canEdit()}
+                              enabled={canReport()}
                               onReport={setReportTarget}
                             >
                               <span class={notesValueClass}>{chart?.notes ?? '-'}</span>
@@ -241,7 +243,7 @@ const SongInfoCard = (props: Props) => {
                             <SongReportCellValue
                               chart={reportChart()}
                               field="notes_designer"
-                              enabled={canEdit()}
+                              enabled={canReport()}
                               onReport={setReportTarget}
                             >
                               <span class="font-sans block whitespace-nowrap">
@@ -257,7 +259,7 @@ const SongInfoCard = (props: Props) => {
               </table>
             </div>
           </div>
-          <Show when={canEdit()}>
+          <Show when={canReport()}>
             <SongReportAction
               songId={props.song.id}
               isWorldsend={false}
