@@ -22,8 +22,6 @@ export const FEATURE_FLAG_DEFINITIONS = {
    * develop と staging で有効。production は false とし、本番ビルドでは無効。
    */
   profile_comment: { develop: true, staging: true, production: false },
-  /** レコード一覧のソート・列設定ボタンへのラベル表示。production は false とし、本番ビルドでは従来のアイコンだけのボタンにする。 */
-  record_toolbar_labels: { develop: true, staging: true, production: false },
   /** プロフィールカードの順位に母数として全ユーザー数を添える表示。API 側の同名フラグと揃える。 */
   rank_total_users: { develop: true, staging: true, production: false },
 } as const satisfies Record<string, FeatureFlagDefinition>
