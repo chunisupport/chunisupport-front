@@ -18,9 +18,7 @@ export const USER_NAMEPLATE_METRIC_LABELS = {
 export const USER_NAMEPLATE_FOOTER_CLASS = 'mt-4 border-t border-current/20 pt-3'
 
 /** プロフィールカードの履歴導線で使用する文言 */
-export const USER_NAMEPLATE_HISTORY_LINK_LABEL = '履歴'
-/** プロフィールカードの履歴導線を説明するアクセシブル名 */
-export const USER_NAMEPLATE_HISTORY_LINK_ARIA_LABEL = 'レーティング・OVER POWER履歴を見る'
+export const USER_NAMEPLATE_HISTORY_LINK_LABEL = 'レーティング・OP履歴'
 
 /** 定数未判明の譜面がレーティングまたはOVER POWERの計算に含まれることを示すマーカー */
 export const USER_NAMEPLATE_UNKNOWN_CONST_MARKER = '?'
@@ -30,6 +28,7 @@ export const USER_NAMEPLATE_UNKNOWN_CONST_HINT = '定数未判明の譜面を計
 /** プロフィールカードの順位の表示設定で使用する文言 */
 export const PROFILE_RANK_SETTINGS_COPY = {
   triggerLabel: 'プロフィールカードの表示設定',
+  triggerText: '表示設定',
   label: 'プロフィールカード',
   rank: '順位',
   total: '順位の全ユーザー数',

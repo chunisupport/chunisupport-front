@@ -45,7 +45,6 @@ import { ClassEmblem } from './ClassEmblem'
 import { ProfileRankSettings } from './ProfileRankSettings'
 import {
   PROFILE_RANK_SETTINGS_COPY,
-  USER_NAMEPLATE_HISTORY_LINK_ARIA_LABEL,
   USER_NAMEPLATE_HISTORY_LINK_LABEL,
   USER_NAMEPLATE_METRIC_LABELS,
   USER_NAMEPLATE_UNKNOWN_CONST_HINT,
@@ -497,131 +496,131 @@ export const UserNameplate: Component<Props> = (props) => {
         />
       </div>
       <hr class="mb-2 border-t" />
-      <div class="relative">
-        <dl class="space-y-2">
-          <div>
-            <dt class="text-sm font-medium leading-tight">{USER_NAMEPLATE_METRIC_LABELS.rating}</dt>
-            <dd ref={ratingMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
-              <strong
-                ref={ratingValue}
-                class="order-first font-jost text-2xl/none font-semibold tracking-tight"
-              >
-                <UnknownConstMetricValue
-                  value={playerRatingText()}
-                  unknown={ratingHasUnknownChartConstants()}
-                />
-              </strong>
-              <span
-                ref={ratingAverages}
-                class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
-              >
-                {USER_NAMEPLATE_METRIC_LABELS.best}{' '}
-                <UnknownConstMetricValue
-                  value={bestRatingText()}
-                  unknown={bestHasUnknownChartConstants()}
-                />
-                <MetricSlash />
-                {USER_NAMEPLATE_METRIC_LABELS.new}{' '}
-                <UnknownConstMetricValue
-                  value={newRatingText()}
-                  unknown={newHasUnknownChartConstants()}
-                />
-              </span>
-              <Show when={ratingRank()}>
-                {(rank) => (
-                  <MetricRank
-                    label={USER_NAMEPLATE_METRIC_LABELS.ratingRank}
-                    rank={rank()}
-                    total={rankTotalUsers()}
-                    besideValue={ratingRankBesideValue()}
-                  />
-                )}
-              </Show>
-            </dd>
-          </div>
-          <div classList={{ 'pr-20': !!props.historyHref }}>
-            <dt class="text-sm font-medium leading-tight">
-              {USER_NAMEPLATE_METRIC_LABELS.overPower}
-            </dt>
-            <dd ref={overPowerMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
-              <strong
-                ref={overPowerValue}
-                class="order-first font-jost text-2xl/none font-semibold tracking-tight"
-              >
-                <Show when={overPowerValueText() !== undefined}>
-                  <UnknownConstMetricValue
-                    value={overPowerValueText() ?? ''}
-                    unknown={overPowerHasUnknownChartConstants()}
-                  />
-                </Show>
-              </strong>
-              <span
-                ref={overPowerPercent}
-                class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
-              >
-                <Show when={overPowerPercentText() !== undefined} fallback="%">
-                  <UnknownConstMetricValue
-                    value={`${overPowerPercentText() ?? ''}%`}
-                    unknown={overPowerPercentHasUnknownChartConstants()}
-                  />
-                </Show>
-              </span>
-              <Show when={overPowerRank()}>
-                {(rank) => (
-                  <MetricRank
-                    label={USER_NAMEPLATE_METRIC_LABELS.overPowerRank}
-                    rank={rank()}
-                    total={rankTotalUsers()}
-                    besideValue={overPowerRankBesideValue()}
-                  />
-                )}
-              </Show>
-            </dd>
-          </div>
-        </dl>
-        <Show when={props.showRankSettings}>
-          <Popover placement="bottom-end" gutter={6}>
-            <Popover.Trigger
-              type="button"
-              class={getAppButtonClass({
-                variant: 'surface',
-                size: 'xs',
-                shape: 'pill',
-                class: 'absolute right-0 bottom-9',
-              })}
-              aria-label={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
-              title={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+      <dl class="space-y-2">
+        <div>
+          <dt class="text-sm font-medium leading-tight">{USER_NAMEPLATE_METRIC_LABELS.rating}</dt>
+          <dd ref={ratingMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
+            <strong
+              ref={ratingValue}
+              class="order-first font-jost text-2xl/none font-semibold tracking-tight"
             >
-              <Settings class="h-4 w-4" aria-hidden="true" />
-            </Popover.Trigger>
-            <Popover.Portal>
-              <Popover.Content class="z-60 rounded-md border border-border-strong bg-surface-raised p-3 font-sans text-text shadow-lg focus:outline-none">
-                <Popover.Title class="sr-only">
-                  {PROFILE_RANK_SETTINGS_COPY.triggerLabel}
-                </Popover.Title>
-                <ProfileRankSettings />
-              </Popover.Content>
-            </Popover.Portal>
-          </Popover>
-        </Show>
-        <Show when={props.historyHref}>
-          {(href) => (
-            <A
-              href={href()}
-              class={getAppButtonClass({
-                variant: 'surface',
-                size: 'xs',
-                shape: 'pill',
-                class: 'absolute right-0 bottom-0',
-              })}
-              aria-label={USER_NAMEPLATE_HISTORY_LINK_ARIA_LABEL}
+              <UnknownConstMetricValue
+                value={playerRatingText()}
+                unknown={ratingHasUnknownChartConstants()}
+              />
+            </strong>
+            <span
+              ref={ratingAverages}
+              class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
             >
-              <ChartColumnIncreasing class="h-4 w-4" aria-hidden="true" />
-              <span>{USER_NAMEPLATE_HISTORY_LINK_LABEL}</span>
-            </A>
-          )}
-        </Show>
-      </div>
+              {USER_NAMEPLATE_METRIC_LABELS.best}{' '}
+              <UnknownConstMetricValue
+                value={bestRatingText()}
+                unknown={bestHasUnknownChartConstants()}
+              />
+              <MetricSlash />
+              {USER_NAMEPLATE_METRIC_LABELS.new}{' '}
+              <UnknownConstMetricValue
+                value={newRatingText()}
+                unknown={newHasUnknownChartConstants()}
+              />
+            </span>
+            <Show when={ratingRank()}>
+              {(rank) => (
+                <MetricRank
+                  label={USER_NAMEPLATE_METRIC_LABELS.ratingRank}
+                  rank={rank()}
+                  total={rankTotalUsers()}
+                  besideValue={ratingRankBesideValue()}
+                />
+              )}
+            </Show>
+          </dd>
+        </div>
+        <div>
+          <dt class="text-sm font-medium leading-tight">
+            {USER_NAMEPLATE_METRIC_LABELS.overPower}
+          </dt>
+          <dd ref={overPowerMetrics} class="flex flex-wrap items-baseline gap-x-2 leading-none">
+            <strong
+              ref={overPowerValue}
+              class="order-first font-jost text-2xl/none font-semibold tracking-tight"
+            >
+              <Show when={overPowerValueText() !== undefined}>
+                <UnknownConstMetricValue
+                  value={overPowerValueText() ?? ''}
+                  unknown={overPowerHasUnknownChartConstants()}
+                />
+              </Show>
+            </strong>
+            <span
+              ref={overPowerPercent}
+              class="user-nameplate-metric-secondary font-jost text-base/none font-semibold"
+            >
+              <Show when={overPowerPercentText() !== undefined} fallback="%">
+                <UnknownConstMetricValue
+                  value={`${overPowerPercentText() ?? ''}%`}
+                  unknown={overPowerPercentHasUnknownChartConstants()}
+                />
+              </Show>
+            </span>
+            <Show when={overPowerRank()}>
+              {(rank) => (
+                <MetricRank
+                  label={USER_NAMEPLATE_METRIC_LABELS.overPowerRank}
+                  rank={rank()}
+                  total={rankTotalUsers()}
+                  besideValue={overPowerRankBesideValue()}
+                />
+              )}
+            </Show>
+          </dd>
+        </div>
+      </dl>
+      <Show when={props.showRankSettings || props.historyHref}>
+        <div class="mt-2 flex flex-wrap justify-end gap-2">
+          <Show when={props.showRankSettings}>
+            <Popover placement="bottom-end" gutter={6}>
+              <Popover.Trigger
+                type="button"
+                class={getAppButtonClass({
+                  variant: 'surface',
+                  size: 'xs',
+                  shape: 'pill',
+                })}
+                aria-label={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+                title={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+              >
+                <Settings class="h-4 w-4" aria-hidden="true" />
+                <span>{PROFILE_RANK_SETTINGS_COPY.triggerText}</span>
+              </Popover.Trigger>
+              <Popover.Portal>
+                <Popover.Content class="z-60 rounded-md border border-border-strong bg-surface-raised p-3 font-sans text-text shadow-lg focus:outline-none">
+                  <Popover.Title class="sr-only">
+                    {PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+                  </Popover.Title>
+                  <ProfileRankSettings />
+                </Popover.Content>
+              </Popover.Portal>
+            </Popover>
+          </Show>
+          <Show when={props.historyHref}>
+            {(href) => (
+              <A
+                href={href()}
+                class={getAppButtonClass({
+                  variant: 'surface',
+                  size: 'xs',
+                  shape: 'pill',
+                })}
+              >
+                <ChartColumnIncreasing class="h-4 w-4" aria-hidden="true" />
+                <span>{USER_NAMEPLATE_HISTORY_LINK_LABEL}</span>
+              </A>
+            )}
+          </Show>
+        </div>
+      </Show>
       {props.footer}
     </div>
   )
