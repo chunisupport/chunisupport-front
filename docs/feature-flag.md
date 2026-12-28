@@ -63,7 +63,7 @@ export const FEATURE_FLAG_DEFINITIONS = {
 | `x_login`               | 有効    | 有効    | 無効            | X でのログイン導線と @ID の取得を出さない。詳細は [ログイン方法](authentication.md)。                                                                     |
 | `profile_comment`       | 有効    | 有効    | 無効（`false`） | プロフィールのコメント表示と編集 UI を出さない。コメントの取得（`GET /internal/users/:username/comment`）と保存（`PUT /internal/me/comment`）も呼ばない。 |
 | `record_toolbar_labels` | 有効    | 有効    | 無効（`false`） | レコード一覧のソート・列設定ボタンをアイコンだけで表示する。                                                                                              |
-| `rank_total_users`      | 有効    | 有効    | 無効（`false`） | プロフィールカードの順位に全ユーザー数を添えない。API も同名のフラグで `total_users` を省略する。                                                         |
+| `rank_total_users`      | 有効    | 有効    | 無効（`false`） | プロフィールカードの順位に全ユーザー数を添えず、その表示設定も出さない。API も同名のフラグで `total_users` を省略する。                                   |
 
 `profile_comment` は、API の `feature-flag.yml` に同じ機能を足すときの snake_case 名に揃えています。フロントは API からフラグ一覧を受け取らず、この定義だけで判定します。
 

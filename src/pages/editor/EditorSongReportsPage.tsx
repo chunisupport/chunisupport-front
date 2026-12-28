@@ -101,6 +101,7 @@ const EditorSongReportsPage = () => {
                     <th class={cellClass}>{EDITOR_SONG_REPORTS_COPY.reportedValueHeading}</th>
                     <th class={cellClass}>{EDITOR_SONG_REPORTS_COPY.currentValueHeading}</th>
                     <th class={cellClass}>{EDITOR_SONG_REPORTS_COPY.proposedValueHeading}</th>
+                    <th class={cellClass}>{EDITOR_SONG_REPORTS_COPY.reporterHeading}</th>
                     <th class={cellClass}>{EDITOR_SONG_REPORTS_COPY.createdAtHeading}</th>
                     <th class={cellClass}>{EDITOR_SONG_REPORTS_COPY.actionsHeading}</th>
                   </tr>
@@ -145,6 +146,9 @@ const EditorSongReportsPage = () => {
                           </td>
                           <td class={`${cellClass} font-sans font-semibold`}>
                             {report.proposed_value}
+                          </td>
+                          <td class={cellClass}>
+                            {report.reporter_username ?? EDITOR_SONG_REPORTS_COPY.systemReporter}
                           </td>
                           <td class={cellClass}>{formatJstDateTimeMinute(report.created_at)}</td>
                           <td class={cellClass}>

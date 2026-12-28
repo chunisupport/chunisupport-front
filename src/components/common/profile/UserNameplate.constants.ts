@@ -26,3 +26,11 @@ export const USER_NAMEPLATE_HISTORY_LINK_ARIA_LABEL = 'レーティング・OVER
 export const USER_NAMEPLATE_UNKNOWN_CONST_MARKER = '?'
 /** 定数未判明の譜面がレーティングまたはOVER POWERの計算に含まれることを説明する文言 */
 export const USER_NAMEPLATE_UNKNOWN_CONST_HINT = '定数未判明の譜面を計算に使用しています'
+
+/** プロフィールカードの順位の表示設定で使用する文言 */
+export const PROFILE_RANK_SETTINGS_COPY = {
+  triggerLabel: 'プロフィールカードの表示設定',
+  label: 'プロフィールカード',
+  rank: '順位',
+  total: '順位の全ユーザー数',
+} as const

@@ -1,8 +1,10 @@
 import { Button } from '@kobalte/core/button'
+import { Popover } from '@kobalte/core/popover'
 import { Tooltip } from '@kobalte/core/tooltip'
 import { A } from '@solidjs/router'
 import { createQuery } from '@tanstack/solid-query'
 import ChartColumnIncreasing from 'lucide-solid/icons/chart-column-increasing'
+import Settings from 'lucide-solid/icons/settings'
 import {
   type Component,
   createEffect,
@@ -19,6 +21,7 @@ import { HONOR_TYPE_CLASS_NAMES } from '../../../constants/honors'
 import { getPossessionClassName } from '../../../constants/possession'
 import { isFeatureEnabled } from '../../../lib/featureFlags'
 import { authSession } from '../../../stores/authSession'
+import { profileRankTotalVisible, profileRankVisible } from '../../../stores/profileRankPreferences'
 import { useSongsData } from '../../../stores/songsData'
 import type {
   HonorDTO,
@@ -39,7 +42,9 @@ import {
 } from '../../../utils/unknownChartConstant'
 import { getAppButtonClass } from '../AppButton'
 import { ClassEmblem } from './ClassEmblem'
+import { ProfileRankSettings } from './ProfileRankSettings'
 import {
+  PROFILE_RANK_SETTINGS_COPY,
   USER_NAMEPLATE_HISTORY_LINK_ARIA_LABEL,
   USER_NAMEPLATE_HISTORY_LINK_LABEL,
   USER_NAMEPLATE_METRIC_LABELS,
@@ -65,6 +70,8 @@ type Props = {
   ratingRankUsername?: string
   /** RATING・OVER POWER・OP%履歴ページへのリンク先。省略時は履歴ボタンを表示しない */
   historyHref?: string
+  /** 順位の表示設定を開くボタンを表示するか。省略時は表示しない */
+  showRankSettings?: boolean
   /** 通常譜面レコード。未取得時はOVER POWER値・達成率の定数未判明判定を行わない */
   records?: readonly PlayerRecordDTO[]
   /** マスタ解決を省略して適用するポゼッション名。確認画面向け */
@@ -316,7 +323,7 @@ const MetricRank: Component<MetricRankProps> = (props) => (
  * ユーザーの称号、レベル、指標とRATING・OVER POWER・OP%履歴への導線を表示する。
  * カード背景色はポゼッションに応じて切り替える。
  *
- * @param props - プレイヤー情報、称号、指標、履歴リンク、配置幅と下部の操作導線。
+ * @param props - プレイヤー情報、称号、指標、履歴リンク、順位の表示設定の有無、配置幅と下部の操作導線。
  * @returns プロフィールカードの JSX 要素。
  */
 export const UserNameplate: Component<Props> = (props) => {
@@ -336,19 +343,21 @@ export const UserNameplate: Component<Props> = (props) => {
     return {
       queryKey: ['user-rating-rank', username, status, viewer],
       queryFn: ({ signal }) => fetchUserRatingRank(username, signal),
-      enabled: username !== '' && status !== 'unknown',
+      enabled: username !== '' && status !== 'unknown' && profileRankVisible(),
       gcTime: 0,
     }
   })
   const ratingRank = createMemo(() =>
-    ratingRankQuery.isSuccess ? ratingRankQuery.data.rating_rank : null
+    profileRankVisible() && ratingRankQuery.isSuccess ? ratingRankQuery.data.rating_rank : null
   )
   const overPowerRank = createMemo(() =>
-    ratingRankQuery.isSuccess ? (ratingRankQuery.data.overpower_rank ?? null) : null
+    profileRankVisible() && ratingRankQuery.isSuccess
+      ? (ratingRankQuery.data.overpower_rank ?? null)
+      : null
   )
-  /** 順位の母数にする全ユーザー数。無効な環境や旧APIでは undefined */
+  /** 順位の母数にする全ユーザー数。非表示の設定、無効な環境、旧APIでは undefined */
   const rankTotalUsers = createMemo(() =>
-    isFeatureEnabled('rank_total_users') && ratingRankQuery.isSuccess
+    isFeatureEnabled('rank_total_users') && profileRankTotalVisible() && ratingRankQuery.isSuccess
       ? ratingRankQuery.data.total_users
       : undefined
   )
@@ -570,6 +579,31 @@ export const UserNameplate: Component<Props> = (props) => {
             </dd>
           </div>
         </dl>
+        <Show when={props.showRankSettings}>
+          <Popover placement="bottom-end" gutter={6}>
+            <Popover.Trigger
+              type="button"
+              class={getAppButtonClass({
+                variant: 'surface',
+                size: 'xs',
+                shape: 'pill',
+                class: 'absolute right-0 bottom-9',
+              })}
+              aria-label={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+              title={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+            >
+              <Settings class="h-4 w-4" aria-hidden="true" />
+            </Popover.Trigger>
+            <Popover.Portal>
+              <Popover.Content class="z-60 rounded-md border border-border-strong bg-surface-raised p-3 font-sans text-text shadow-lg focus:outline-none">
+                <Popover.Title class="sr-only">
+                  {PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+                </Popover.Title>
+                <ProfileRankSettings />
+              </Popover.Content>
+            </Popover.Portal>
+          </Popover>
+        </Show>
         <Show when={props.historyHref}>
           {(href) => (
             <A
