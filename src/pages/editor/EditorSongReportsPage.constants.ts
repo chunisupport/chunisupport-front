@@ -10,6 +10,8 @@ export const EDITOR_SONG_REPORTS_COPY = {
   reportedValueHeading: '報告時の値',
   currentValueHeading: '現在の値',
   proposedValueHeading: '提案値',
+  reporterHeading: '報告者',
+  systemReporter: 'システム',
   createdAtHeading: '報告日時',
   actionsHeading: '操作',
   emptyValue: '-',

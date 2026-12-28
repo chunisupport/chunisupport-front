@@ -2178,6 +2178,8 @@ export interface SongReportDTO {
   /** 現在の登録値。null は未登録 */
   current_value: string | null
   proposed_value: string
+  /** 報告者のユーザー名。null はシステムからの報告 */
+  reporter_username: string | null
   created_at: string
 }
 
