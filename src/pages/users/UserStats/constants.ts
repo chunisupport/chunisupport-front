@@ -16,7 +16,30 @@ export const PLAYER_METRIC_HISTORY_COPY = {
   ratingChartAriaLabel: '公式RATING履歴の折れ線グラフ',
   overPowerChartAriaLabel: '公式OVER POWER履歴の折れ線グラフ',
   overPowerPercentChartAriaLabel: '公式OP%履歴の折れ線グラフ',
+  period: '期間',
+  periodThumbLabels: ['開始日', '終了日'],
+  resetPeriod: '全期間',
+  resetAxis: '自動',
+  /** @returns 縦軸を自動に戻すボタンのアクセシブル名。 */
+  resetAxisAriaLabel: (title: string) => `${title}の縦軸を自動に戻す`,
+  /** @returns 縦軸スライダーの下限側と上限側のアクセシブル名。 */
+  axisThumbLabels: (title: string) => [`${title}の縦軸の下限`, `${title}の縦軸の上限`] as const,
+  /** @returns 範囲の両端を区切り記号でつないだ表示。 */
+  range: (start: string, end: string) => `${start} ～ ${end}`,
 } as const
+
+/** 縦軸の固定値を保存する localStorage キーの接頭辞。後ろにユーザー名と指標が付く */
+export const PLAYER_METRIC_HISTORY_AXIS_LIMITS_STORAGE_KEY_PREFIX =
+  'chunisupport-player-metric-history-axis-limits'
+
+/** 期間スライダーの色に使うCSS変数 */
+export const PLAYER_METRIC_HISTORY_PERIOD_COLOR_VARIABLE = '--cs-color-action-primary'
+
+/** 期間スライダーの刻み（日） */
+export const PLAYER_METRIC_HISTORY_PERIOD_STEP = 1
+
+/** 横軸に並べる目盛りの最大数 */
+export const PLAYER_METRIC_HISTORY_X_TICK_COUNT = 6
 
 /** 公式指標履歴グラフの縦軸下限 */
 export const PLAYER_METRIC_HISTORY_AXIS_FLOOR = 0

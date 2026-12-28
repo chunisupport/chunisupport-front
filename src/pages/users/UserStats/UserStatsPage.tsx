@@ -75,7 +75,11 @@ const UserStatsPage: Component = () => {
                     >
                       {(entries) => (
                         <>
-                          <RatingOpHistoryChart entries={entries()} />
+                          <Show when={state().profile.username} keyed>
+                            {(username) => (
+                              <RatingOpHistoryChart username={username} entries={entries()} />
+                            )}
+                          </Show>
                           <RatingOpHistoryTable entries={entries()} />
                         </>
                       )}

@@ -4,12 +4,20 @@ import type { PlayerMetricHistoryEntryDTO } from '../types/api'
 import {
   buildPlayerMetricHistoryAxisRange,
   buildPlayerMetricHistoryChartPoints,
+  buildPlayerMetricHistoryDayRange,
+  buildPlayerMetricHistoryDayTicks,
+  buildPlayerMetricHistorySliderScale,
+  expandPlayerMetricHistoryRangeToStep,
   formatPlayerMetricHistoryAxisTimestamp,
   formatPlayerMetricHistoryDateTime,
   formatPlayerMetricHistoryTooltipTimestamp,
   hasPlayerMetricHistoryValues,
   isPlayerMetricHistoryNotFoundError,
+  normalizePlayerMetricHistoryRangeLimits,
+  resolvePlayerMetricHistoryRange,
   sortPlayerMetricHistoryEntries,
+  toPlayerMetricHistoryTimestampRange,
+  updatePlayerMetricHistoryRangeLimits,
 } from './playerMetricHistory'
 
 /**
@@ -266,4 +274,156 @@ test('履歴グラフの縦軸は上限だけでは異常範囲を確定しな�
 
   // Then: データを基準にした最小余白の範囲に戻る。
   assert.deepEqual(result, { min: 5, max: 15 })
+})
+
+test('縦軸スライダーは全期間の範囲を含むきりのよい刻みになること', () => {
+  // Given: 大きく下がった記録を含むRATINGの縦軸範囲。
+  const range = { min: 10.968, max: 17.952 }
+
+  // When
+  const result = buildPlayerMetricHistorySliderScale(range)
+
+  // Then
+  assert.deepEqual(result, { min: 10.9, max: 18, step: 0.1 })
+})
+
+test('縦軸スライダーの刻みは表示桁数より細かくならないこと', () => {
+  // Given: 変化がほとんどないRATINGの縦軸範囲。
+  const range = { min: 17.24, max: 17.38 }
+
+  // When
+  const result = buildPlayerMetricHistorySliderScale(range)
+
+  // Then
+  assert.deepEqual(result, { min: 17.24, max: 17.38, step: 0.01 })
+})
+
+test('刻みの倍数にある端は浮動小数点誤差で広がらないこと', () => {
+  // Given: 0.1で割ると誤差が出る値。
+  const range = { min: 17.2, max: 17.6 }
+
+  // When
+  const result = expandPlayerMetricHistoryRangeToStep(range, 0.1)
+
+  // Then
+  assert.deepEqual(result, range)
+})
+
+test('固定した端だけが残り、もう片方は自動の範囲に追従すること', () => {
+  // Given: 下限だけを固定した状態。
+  const scale = { min: 10.9, max: 18, step: 0.1 }
+  const limits = { min: 17, max: null }
+
+  // When
+  const result = resolvePlayerMetricHistoryRange({ min: 10.97, max: 17.95 }, limits, scale)
+
+  // Then
+  assert.deepEqual(result, { min: 17, max: 17.95 })
+})
+
+test('固定した端が自動の端を越える場合は自動の端をスライダーの端まで広げること', () => {
+  // Given: 期間内のデータがすべて固定値の外側にある状態。
+  const scale = { min: 10.9, max: 18, step: 0.1 }
+
+  // When
+  const minFixed = resolvePlayerMetricHistoryRange(
+    { min: 11, max: 14 },
+    { min: 17, max: null },
+    scale
+  )
+  const maxFixed = resolvePlayerMetricHistoryRange(
+    { min: 17.2, max: 17.4 },
+    { min: null, max: 14 },
+    scale
+  )
+
+  // Then
+  assert.deepEqual(minFixed, { min: 17, max: 18 })
+  assert.deepEqual(maxFixed, { min: 10.9, max: 14 })
+})
+
+test('スライダーの範囲外に保存された固定値は範囲内へ収めること', () => {
+  // Given: 両端ともスライダーの上限を超える固定値。
+  const scale = { min: 10, max: 15, step: 0.5 }
+
+  // When
+  const result = resolvePlayerMetricHistoryRange(
+    { min: 10, max: 15 },
+    { min: 17, max: 17.5 },
+    scale
+  )
+
+  // Then
+  assert.deepEqual(result, { min: 14.5, max: 15 })
+})
+
+test('スライダーで動かした端だけを固定すること', () => {
+  // Given: 両端とも自動の状態から下限を動かす。
+  const current = { min: 10.9, max: 18 }
+
+  // When
+  const result = updatePlayerMetricHistoryRangeLimits({ min: null, max: null }, current, {
+    min: 17.000000000000004,
+    max: 18,
+  })
+
+  // Then
+  assert.deepEqual(result, { min: 17, max: null })
+})
+
+test('保存された固定値のうち不正な値は自動に戻すこと', () => {
+  // Given / When / Then
+  const auto = { min: null, max: null }
+  assert.deepEqual(normalizePlayerMetricHistoryRangeLimits({ min: 17, max: null }), {
+    min: 17,
+    max: null,
+  })
+  assert.deepEqual(normalizePlayerMetricHistoryRangeLimits({ min: '17', max: 18 }), {
+    min: null,
+    max: 18,
+  })
+  assert.deepEqual(normalizePlayerMetricHistoryRangeLimits({ min: 18, max: 17 }), auto)
+  assert.deepEqual(normalizePlayerMetricHistoryRangeLimits(null), auto)
+  assert.deepEqual(normalizePlayerMetricHistoryRangeLimits('17'), auto)
+})
+
+test('期間は日本時間の日付で区切り、終了日の終わりまでを含むこと', () => {
+  // Given: 日本時間では8月2日と8月4日になる履歴。
+  const first = createHistoryEntry('2026-08-01T15:00:00Z', 17.1, 12_000)
+  const last = createHistoryEntry('2026-08-04T14:59:59Z', 17.2, 12_100)
+  const invalid = createHistoryEntry('invalid', 0, 0)
+
+  // When
+  const days = buildPlayerMetricHistoryDayRange([last, invalid, first])
+
+  // Then
+  assert.ok(days)
+  assert.equal(days.max - days.min, 2)
+  assert.deepEqual(toPlayerMetricHistoryTimestampRange(days), {
+    min: new Date('2026-08-02T00:00:00+09:00').getTime(),
+    max: new Date('2026-08-04T23:59:59.999+09:00').getTime(),
+  })
+  assert.equal(buildPlayerMetricHistoryDayRange([invalid]), undefined)
+})
+
+test('横軸の目盛りは期間が短くても同じ日付を重複させないこと', () => {
+  // Given: 8月2日から8月3日までと、8月2日から13日間の期間。
+  const days = buildPlayerMetricHistoryDayRange([
+    createHistoryEntry('2026-08-02T00:00:00+09:00', 17.1, 12_000),
+  ])
+  assert.ok(days)
+
+  // When
+  const short = buildPlayerMetricHistoryDayTicks({ min: days.min, max: days.min + 1 }, 6)
+  const long = buildPlayerMetricHistoryDayTicks({ min: days.min, max: days.min + 12 }, 6)
+
+  // Then
+  assert.deepEqual(short.map(formatPlayerMetricHistoryAxisTimestamp), ['26/08/02', '26/08/03'])
+  assert.deepEqual(long.map(formatPlayerMetricHistoryAxisTimestamp), [
+    '26/08/02',
+    '26/08/05',
+    '26/08/08',
+    '26/08/11',
+    '26/08/14',
+  ])
 })
