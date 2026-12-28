@@ -2,16 +2,14 @@ import { A, useSearchParams } from '@solidjs/router'
 import { useQuery } from '@tanstack/solid-query'
 import Swords from 'lucide-solid/icons/swords'
 import type { JSX } from 'solid-js'
-import { createEffect, createMemo, createSignal, on, onCleanup, Show } from 'solid-js'
+import { createMemo, createSignal, onCleanup, onMount, Show } from 'solid-js'
 import { AppButton } from '../../components/common/AppButton'
 import { AppSelect } from '../../components/common/AppSelect'
 import { CardTableViewToggle } from '../../components/common/CardTableViewToggle'
 import { ChartAttributeFilterPanel } from '../../components/common/ChartAttributeFilterPanel'
-import { CheckboxField } from '../../components/common/CheckboxField'
 import { SearchTextField } from '../../components/common/SearchTextField'
 import { Loading } from '../../components/Loading'
 import { FRIEND_VS_PATH, FRIENDS_PATH } from '../../constants/routes'
-import { STAFF_ROLES } from '../../constants/staffRoles'
 import { getToolLink } from '../../constants/tools'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { friendComparisonQueryOptions } from '../../queries/friendComparisons'
@@ -44,7 +42,6 @@ import {
   FRIEND_VS_COPY,
   FRIEND_VS_DEFAULT_DIFFICULTY,
   FRIEND_VS_DIFFICULTY_OPTIONS,
-  FRIEND_VS_RESULT_OPTIONS,
 } from './friendVs.constants'
 
 /**
@@ -68,25 +65,12 @@ const FriendVsPage = (): JSX.Element => {
   const [filter, setFilter] = createSignal<FriendVsFilter>(createDefaultFriendVsFilter())
   const { songsResponse, worldsendSongsResponse, ensureSongsLoaded, ensureWorldsendSongsLoaded } =
     useSongsData()
-  /** 公開前の楽曲検索と詳細フィルターを利用できるか */
-  const canUseDetailedFilter = createMemo(
-    () => authSession.user !== null && STAFF_ROLES.includes(authSession.user.account_type)
-  )
-  const versionsQuery = useQuery(() => ({
-    ...versionsQueryOptions(),
-    enabled: canUseDetailedFilter(),
-  }))
-  const nameFoldersQuery = useQuery(() => ({
-    ...nameFoldersQueryOptions(),
-    enabled: canUseDetailedFilter(),
-  }))
-  createEffect(
-    on(canUseDetailedFilter, (enabled) => {
-      if (!enabled) return
-      ensureSongsLoaded()
-      ensureWorldsendSongsLoaded()
-    })
-  )
+  const versionsQuery = useQuery(versionsQueryOptions)
+  const nameFoldersQuery = useQuery(nameFoldersQueryOptions)
+  onMount(() => {
+    ensureSongsLoaded()
+    ensureWorldsendSongsLoaded()
+  })
   const [viewMode, setViewMode] = createSignal<'card' | 'table'>('card')
   const [initialScrollOffset, setInitialScrollOffset] = createSignal(0)
   let restoreFrameId: number | undefined
@@ -262,72 +246,34 @@ const FriendVsPage = (): JSX.Element => {
                               {formatInteger(items().length)}
                             </span>
                           </h2>
-                          <div
-                            class={
-                              canUseDetailedFilter()
-                                ? 'flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1 sm:max-w-md'
-                                : 'flex flex-wrap items-end gap-2'
-                            }
-                          >
-                            <Show
-                              when={canUseDetailedFilter()}
-                              fallback={
-                                <>
-                                  <CheckboxField
-                                    id="friend-vs-exclude-unplayed"
-                                    class="h-[38px]"
-                                    checked={filter().excludeUnplayed}
-                                    onChange={(excludeUnplayed) =>
-                                      setFilter((current) => ({ ...current, excludeUnplayed }))
-                                    }
-                                    label={FRIEND_VS_COPY.excludeUnplayed}
-                                  />
-                                  <AppSelect
-                                    options={[...FRIEND_VS_RESULT_OPTIONS]}
-                                    optionValue="value"
-                                    optionTextValue="label"
-                                    value={FRIEND_VS_RESULT_OPTIONS.find(
-                                      (option) => option.value === filter().result
-                                    )}
-                                    onChange={(option) =>
-                                      option &&
-                                      setFilter((current) => ({ ...current, result: option.value }))
-                                    }
-                                    label={FRIEND_VS_COPY.selectResult}
-                                    rootClass="w-28"
-                                    formatLabel={(option) => option.label}
-                                  />
-                                </>
-                              }
-                            >
-                              <div class="flex min-w-0 flex-1 items-end">
-                                <SearchTextField
-                                  id="friend-vs-search"
-                                  class="min-w-0 flex-1"
-                                  frameClass="rounded-l border-r-0"
-                                  ariaLabel={FRIEND_VS_COPY.searchLabel}
-                                  value={searchQuery()}
-                                  placeholder={FRIEND_VS_COPY.searchPlaceholder}
-                                  active={searchQuery().length > 0}
-                                  onChange={setSearchQuery}
-                                />
-                                <ChartAttributeFilterPanel
-                                  idPrefix="friend-vs"
-                                  filters={filter()}
-                                  onChange={setFilter}
-                                  createDefault={createDefaultFriendVsFilter}
-                                  isActive={isFriendVsFilterActive}
-                                  genres={genreOptions()}
-                                  versions={versionsQuery.data?.versions ?? []}
-                                  nameFolders={nameFoldersQuery.data ?? []}
-                                  showConstFilter={difficulty() !== "WORLD'S END"}
-                                >
-                                  {(draft, update) => (
-                                    <FriendVsFilterFields filter={draft()} onChange={update} />
-                                  )}
-                                </ChartAttributeFilterPanel>
-                              </div>
-                            </Show>
+                          <div class="flex w-full min-w-0 items-end gap-2 sm:w-auto sm:flex-1 sm:max-w-md">
+                            <div class="flex min-w-0 flex-1 items-end">
+                              <SearchTextField
+                                id="friend-vs-search"
+                                class="min-w-0 flex-1"
+                                frameClass="rounded-l border-r-0"
+                                ariaLabel={FRIEND_VS_COPY.searchLabel}
+                                value={searchQuery()}
+                                placeholder={FRIEND_VS_COPY.searchPlaceholder}
+                                active={searchQuery().length > 0}
+                                onChange={setSearchQuery}
+                              />
+                              <ChartAttributeFilterPanel
+                                idPrefix="friend-vs"
+                                filters={filter()}
+                                onChange={setFilter}
+                                createDefault={createDefaultFriendVsFilter}
+                                isActive={isFriendVsFilterActive}
+                                genres={genreOptions()}
+                                versions={versionsQuery.data?.versions ?? []}
+                                nameFolders={nameFoldersQuery.data ?? []}
+                                showConstFilter={difficulty() !== "WORLD'S END"}
+                              >
+                                {(draft, update) => (
+                                  <FriendVsFilterFields filter={draft()} onChange={update} />
+                                )}
+                              </ChartAttributeFilterPanel>
+                            </div>
                             <CardTableViewToggle
                               viewMode={viewMode()}
                               onClick={handleViewModeToggle}
