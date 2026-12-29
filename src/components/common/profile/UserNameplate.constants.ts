@@ -25,6 +25,9 @@ export const USER_NAMEPLATE_UNKNOWN_CONST_MARKER = '?'
 /** 定数未判明の譜面がレーティングまたはOVER POWERの計算に含まれることを説明する文言 */
 export const USER_NAMEPLATE_UNKNOWN_CONST_HINT = '定数未判明の譜面を計算に使用しています'
 
+/** ネームプレートでレベルを隠すときの表示 */
+export const USER_NAMEPLATE_HIDDEN_LEVEL_LABEL = 'Lv.＊＊＊'
+
 /** プロフィールカードの表示設定で使用する文言 */
 export const PROFILE_DISPLAY_SETTINGS_COPY = {
   triggerLabel: 'プロフィールカードの表示設定',

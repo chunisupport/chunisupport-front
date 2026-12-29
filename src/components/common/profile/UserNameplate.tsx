@@ -35,6 +35,7 @@ import type {
   UserRatingDTO,
 } from '../../../types/api'
 import { formatOverPowerPercent, formatOverPowerValue } from '../../../utils/overPowerFormat'
+import { formatPlayerLevelLabel } from '../../../utils/playerLevel'
 import { normalizePossessionName } from '../../../utils/possession'
 import { getRankingOrdinalSuffix } from '../../../utils/rankingPosition'
 import { formatNullablePlayerRating } from '../../../utils/ratingFormat'
@@ -49,6 +50,7 @@ import { ClassEmblem } from './ClassEmblem'
 import { ProfileDisplaySettings } from './ProfileDisplaySettings'
 import {
   PROFILE_DISPLAY_SETTINGS_COPY,
+  USER_NAMEPLATE_HIDDEN_LEVEL_LABEL,
   USER_NAMEPLATE_HISTORY_LINK_LABEL,
   USER_NAMEPLATE_METRIC_LABELS,
   USER_NAMEPLATE_UNKNOWN_CONST_HINT,
@@ -490,9 +492,11 @@ export const UserNameplate: Component<Props> = (props) => {
         </Show>
       </Show>
       <div class="mb-2 flex flex-row items-end justify-between gap-2">
-        <Show when={profileLevelVisible()}>
-          <p>Lv. {props.playerInfo.level}</p>
-        </Show>
+        <p>
+          {profileLevelVisible()
+            ? formatPlayerLevelLabel(props.playerInfo.level)
+            : USER_NAMEPLATE_HIDDEN_LEVEL_LABEL}
+        </p>
         <h1 class="min-w-0 flex-1 wrap-break-word text-center font-sans text-xl font-medium">
           {props.playerInfo.name}
         </h1>
