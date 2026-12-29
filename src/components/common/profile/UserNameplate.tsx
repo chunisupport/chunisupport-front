@@ -21,7 +21,11 @@ import { HONOR_TYPE_CLASS_NAMES } from '../../../constants/honors'
 import { getPossessionClassName } from '../../../constants/possession'
 import { isFeatureEnabled } from '../../../lib/featureFlags'
 import { authSession } from '../../../stores/authSession'
-import { profileRankTotalVisible, profileRankVisible } from '../../../stores/profileRankPreferences'
+import {
+  profileLevelVisible,
+  profileRankTotalVisible,
+  profileRankVisible,
+} from '../../../stores/profileDisplayPreferences'
 import { useSongsData } from '../../../stores/songsData'
 import type {
   HonorDTO,
@@ -42,9 +46,9 @@ import {
 } from '../../../utils/unknownChartConstant'
 import { getAppButtonClass } from '../AppButton'
 import { ClassEmblem } from './ClassEmblem'
-import { ProfileRankSettings } from './ProfileRankSettings'
+import { ProfileDisplaySettings } from './ProfileDisplaySettings'
 import {
-  PROFILE_RANK_SETTINGS_COPY,
+  PROFILE_DISPLAY_SETTINGS_COPY,
   USER_NAMEPLATE_HISTORY_LINK_LABEL,
   USER_NAMEPLATE_METRIC_LABELS,
   USER_NAMEPLATE_UNKNOWN_CONST_HINT,
@@ -69,8 +73,8 @@ type Props = {
   ratingRankUsername?: string
   /** RATING・OVER POWER・OP%履歴ページへのリンク先。省略時は履歴ボタンを表示しない */
   historyHref?: string
-  /** 順位の表示設定を開くボタンを表示するか。省略時は表示しない */
-  showRankSettings?: boolean
+  /** 表示設定を開くボタンを表示するか。省略時は表示しない */
+  showDisplaySettings?: boolean
   /** 通常譜面レコード。未取得時はOVER POWER値・達成率の定数未判明判定を行わない */
   records?: readonly PlayerRecordDTO[]
   /** マスタ解決を省略して適用するポゼッション名。確認画面向け */
@@ -322,7 +326,7 @@ const MetricRank: Component<MetricRankProps> = (props) => (
  * ユーザーの称号、レベル、指標とRATING・OVER POWER・OP%履歴への導線を表示する。
  * カード背景色はポゼッションに応じて切り替える。
  *
- * @param props - プレイヤー情報、称号、指標、履歴リンク、順位の表示設定の有無、配置幅と下部の操作導線。
+ * @param props - プレイヤー情報、称号、指標、履歴リンク、表示設定の有無、配置幅と下部の操作導線。
  * @returns プロフィールカードの JSX 要素。
  */
 export const UserNameplate: Component<Props> = (props) => {
@@ -486,7 +490,9 @@ export const UserNameplate: Component<Props> = (props) => {
         </Show>
       </Show>
       <div class="mb-2 flex flex-row items-end justify-between gap-2">
-        <p class="">Lv. {props.playerInfo.level}</p>
+        <Show when={profileLevelVisible()}>
+          <p>Lv. {props.playerInfo.level}</p>
+        </Show>
         <h1 class="min-w-0 flex-1 wrap-break-word text-center font-sans text-xl font-medium">
           {props.playerInfo.name}
         </h1>
@@ -577,9 +583,9 @@ export const UserNameplate: Component<Props> = (props) => {
           </dd>
         </div>
       </dl>
-      <Show when={props.showRankSettings || props.historyHref}>
+      <Show when={props.showDisplaySettings || props.historyHref}>
         <div class="mt-2 flex flex-wrap justify-end gap-2">
-          <Show when={props.showRankSettings}>
+          <Show when={props.showDisplaySettings}>
             <Popover placement="bottom-end" gutter={6}>
               <Popover.Trigger
                 type="button"
@@ -588,18 +594,18 @@ export const UserNameplate: Component<Props> = (props) => {
                   size: 'xs',
                   shape: 'pill',
                 })}
-                aria-label={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
-                title={PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+                aria-label={PROFILE_DISPLAY_SETTINGS_COPY.triggerLabel}
+                title={PROFILE_DISPLAY_SETTINGS_COPY.triggerLabel}
               >
                 <Settings class="h-4 w-4" aria-hidden="true" />
-                <span>{PROFILE_RANK_SETTINGS_COPY.triggerText}</span>
+                <span>{PROFILE_DISPLAY_SETTINGS_COPY.triggerText}</span>
               </Popover.Trigger>
               <Popover.Portal>
                 <Popover.Content class="z-60 rounded-md border border-border-strong bg-surface-raised p-3 font-sans text-text shadow-lg focus:outline-none">
                   <Popover.Title class="sr-only">
-                    {PROFILE_RANK_SETTINGS_COPY.triggerLabel}
+                    {PROFILE_DISPLAY_SETTINGS_COPY.triggerLabel}
                   </Popover.Title>
-                  <ProfileRankSettings />
+                  <ProfileDisplaySettings />
                 </Popover.Content>
               </Popover.Portal>
             </Popover>

@@ -34,3 +34,17 @@ export const readProfileRankTotalVisible = (): boolean =>
  */
 export const saveProfileRankTotalVisible = (visible: boolean): void =>
   writeLocalStorage(PROFILE_RANK_TOTAL_VISIBLE_STORAGE_KEY, String(visible))
+
+/** プロフィールカードのレベル表示を保存する localStorage のキー */
+export const PROFILE_LEVEL_VISIBLE_STORAGE_KEY = 'chunisupport-profile-level-visible'
+
+/** レベル表示の設定を読み取り、明示的に非表示にした場合だけ false を返す。 */
+export const readProfileLevelVisible = (): boolean =>
+  readLocalStorage(PROFILE_LEVEL_VISIBLE_STORAGE_KEY) !== 'false'
+
+/**
+ * プロフィールカードのレベル表示設定を保存する。
+ * @param visible レベルを表示するか
+ */
+export const saveProfileLevelVisible = (visible: boolean): void =>
+  writeLocalStorage(PROFILE_LEVEL_VISIBLE_STORAGE_KEY, String(visible))

@@ -14,7 +14,7 @@ import { AppSwitch } from '../../components/common/AppSwitch'
 import { showSuccessToast } from '../../components/common/AppToast'
 import { FILTER_DIALOG_FIELD_FOCUS_CLASS } from '../../components/common/filterStyles'
 import NavPlacementSettings from '../../components/common/NavPlacementSettings'
-import { ProfileRankSettings } from '../../components/common/profile/ProfileRankSettings'
+import { ProfileDisplaySettings } from '../../components/common/profile/ProfileDisplaySettings'
 import { LOGIN_PATH } from '../../constants/routes'
 import { STAFF_ROLES } from '../../constants/staffRoles'
 import { createLinkedAuthAccounts } from '../../hooks/createLinkedAuthAccounts'
@@ -219,7 +219,7 @@ const Settings = () => {
               <div class="grid gap-6">
                 <AppearanceSettings />
                 <NavPlacementSettings />
-                <ProfileRankSettings />
+                <ProfileDisplaySettings />
               </div>
             </section>
           </Show>

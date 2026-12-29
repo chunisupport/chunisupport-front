@@ -442,7 +442,7 @@ export const UserProfileView: Component<Props> = (props) => {
           rating={props.profile.rating}
           ratingRankUsername={props.username}
           historyHref={buildUserStatsPagePath(props.username)}
-          showRankSettings={
+          showDisplaySettings={
             authSession.status === 'authenticated' && authSession.user?.username === props.username
           }
           records={recordProfile()?.record.standard}
