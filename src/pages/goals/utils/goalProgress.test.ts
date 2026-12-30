@@ -1152,3 +1152,27 @@ test('OVER POWER達成率が目標0で微小な現在値の場合は割合で百
   assert.equal(progress.target, 0)
   assert.equal(progress.percent, 58.82352941176471)
 })
+
+test('OVER POWER合計が目標値ちょうどなら浮動小数点誤差があっても達成になる', () => {
+  // Given: 0.086を5回加算すると0.42999999999999994になり、目標値の0.43を下回る
+  const ids = Array.from({ length: 5 }, (_, index) => `song-${index}`)
+  const records = ids.map((id) => createRecord({ id, difficulty: 'MASTER', overpower: 0.086 }))
+  const songs = ids.map((id) =>
+    createSong({
+      id,
+      op_target_difficulty: 'MASTER',
+      charts: { MASTER: { const: 14, is_const_unknown: false, notes: null } },
+    })
+  )
+  const goal = createGoal({
+    achievement_type: 'overpower_value',
+    achievement_params: { total: 0.43 },
+  })
+
+  // When
+  const progress = calculateGoalProgress(goal, records, songs)
+
+  // Then
+  assert.equal(progress.current, 0.43)
+  assert.equal(progress.achieved, true)
+})

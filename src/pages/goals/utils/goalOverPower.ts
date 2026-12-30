@@ -21,6 +21,7 @@ import {
   normalizeGoalNameFolderCodes,
 } from '../../../utils/goalAttributes'
 import { resolveGoalVersionValueByReleaseDate } from '../../../utils/goalVersion'
+import { roundOverPowerTotal } from '../../../utils/overPowerFormat'
 
 const EMPTY_MASTER_DATA: MasterDataDTO = {
   genres: [],
@@ -241,7 +242,12 @@ export const calculateGoalOverPowerTotals = (
     }
   }
 
-  return { current, max, hasUnknownMaxOp, targetCount: selected.length }
+  return {
+    current: roundOverPowerTotal(current),
+    max: roundOverPowerTotal(max),
+    hasUnknownMaxOp,
+    targetCount: selected.length,
+  }
 }
 
 /**

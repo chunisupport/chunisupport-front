@@ -7,6 +7,7 @@ import type {
 } from '../../types/api'
 import { type ChartLevelLabel, getChartLevelSortKey, isLowChartLevel } from '../../utils/chartLevel'
 import { compareMasterItemNames, createMasterItemOrderMap } from '../../utils/masterData'
+import { roundOverPowerTotal } from '../../utils/overPowerFormat'
 import { getShortVersionName } from '../../utils/versionConverter'
 import {
   buildOverPowerChartEntries,
@@ -51,14 +52,11 @@ const emptyMutableSummary = (): MutableSummary => ({
 
 const calcPercent = (current: number, max: number): number => (max > 0 ? (current / max) * 100 : 0)
 
-const toSummaryRow = (id: string, label: string, summary: MutableSummary): OverPowerSummaryRow => ({
-  id,
-  label,
-  current: summary.current,
-  max: summary.max,
-  percent: calcPercent(summary.current, summary.max),
-  count: summary.count,
-})
+const toSummaryRow = (id: string, label: string, summary: MutableSummary): OverPowerSummaryRow => {
+  const current = roundOverPowerTotal(summary.current)
+  const max = roundOverPowerTotal(summary.max)
+  return { id, label, current, max, percent: calcPercent(current, max), count: summary.count }
+}
 
 const addToGroup = (
   groups: Map<string, MutableSummary>,
