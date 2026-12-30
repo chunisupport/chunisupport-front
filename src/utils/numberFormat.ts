@@ -20,6 +20,25 @@ const validateDecimalPlaces = (decimalPlaces: number): void => {
 }
 
 /**
+ * 数回の四則演算で生じる浮動小数点誤差の許容幅を返す。
+ *
+ * @param value 計算結果の数値。
+ * @returns 値の大きさに応じた許容幅。
+ */
+const calculateFloatingPointTolerance = (value: number): number =>
+  Number.EPSILON * Math.max(1, Math.abs(value)) * FLOATING_POINT_EPSILON_SCALE
+
+/**
+ * 値が基準以上かを、浮動小数点誤差による境界の取り違えを除いて判定する。
+ *
+ * @param value 判定する値。
+ * @param threshold 基準値。
+ * @returns 誤差の範囲で等しい場合を含め、基準以上なら true。
+ */
+export const isAtLeast = (value: number, threshold: number): boolean =>
+  value >= threshold - calculateFloatingPointTolerance(threshold)
+
+/**
  * 数値を指定された小数点以下桁数で切り捨てる。
  *
  * @param value 切り捨てる数値。
@@ -31,7 +50,7 @@ export const truncateDecimal = (value: number, decimalPlaces: number): number =>
 
   const factor = DECIMAL_BASE ** decimalPlaces
   const scaled = value * factor
-  const epsilon = Number.EPSILON * Math.max(1, Math.abs(scaled)) * FLOATING_POINT_EPSILON_SCALE
+  const epsilon = calculateFloatingPointTolerance(scaled)
   const adjusted = scaled > 0 ? scaled + epsilon : scaled < 0 ? scaled - epsilon : scaled
   return Math.trunc(adjusted) / factor
 }

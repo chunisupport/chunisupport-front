@@ -1176,3 +1176,61 @@ test('OVER POWER合計が目標値ちょうどなら浮動小数点誤差があ�
   assert.equal(progress.current, 0.43)
   assert.equal(progress.achieved, true)
 })
+
+test('OVER POWER目標は計算誤差が出る境界でも、届いた場合だけ達成になる', () => {
+  const cases: {
+    name: string
+    maxop: number
+    overpower: number
+    goal: Pick<GoalDTO, 'achievement_type' | 'achievement_params'>
+    achieved: boolean
+  }[] = [
+    {
+      name: '残りOP指定の目標値ちょうど（目標値は225.42000000000002になる）',
+      maxop: 85,
+      overpower: 75.14,
+      goal: { achievement_type: 'overpower_value', achievement_params: { remaining: 29.58 } },
+      achieved: true,
+    },
+    {
+      name: '残りOP指定の目標値に0.003足りない',
+      maxop: 85,
+      overpower: 75.139,
+      goal: { achievement_type: 'overpower_value', achievement_params: { remaining: 29.58 } },
+      achieved: false,
+    },
+    {
+      name: '達成率の目標値ちょうど（達成率は98.99999999999999になる）',
+      maxop: 61,
+      overpower: 60.39,
+      goal: { achievement_type: 'overpower_percent', achievement_params: { total: 99 } },
+      achieved: true,
+    },
+    {
+      name: '達成率の目標値にわずかに足りない',
+      maxop: 61,
+      overpower: 60.389,
+      goal: { achievement_type: 'overpower_percent', achievement_params: { total: 99 } },
+      achieved: false,
+    },
+  ]
+  for (const { name, maxop, overpower, goal, achieved } of cases) {
+    // Given: 同じ理論値・現在値の3譜面
+    const ids = ['song-1', 'song-2', 'song-3']
+    const records = ids.map((id) => createRecord({ id, difficulty: 'MASTER', overpower }))
+    const songs = ids.map((id) =>
+      createSong({
+        id,
+        maxop,
+        op_target_difficulty: 'MASTER',
+        charts: { MASTER: { const: maxop / 5 - 3, is_const_unknown: false, notes: null } },
+      })
+    )
+
+    // When
+    const progress = calculateGoalProgress(createGoal(goal), records, songs)
+
+    // Then
+    assert.equal(progress.achieved, achieved, name)
+  }
+})

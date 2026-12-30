@@ -25,6 +25,8 @@ import {
 } from '../../../utils/goalLamp'
 import { filterRatingReachableRecords } from '../../../utils/goalRatingCount'
 import { resolveGoalVersionValueByReleaseDate } from '../../../utils/goalVersion'
+import { isAtLeast } from '../../../utils/numberFormat'
+import { roundOverPowerTotal } from '../../../utils/overPowerFormat'
 import { MAX_SCORE } from '../../../utils/scoreRank'
 import { isTheoreticalOverPowerTargetDifficulty } from '../../../utils/theoreticalOverPowerTarget'
 import { getNumberGoalTargetParam, resolveGoalDynamicTarget } from './goalCountTarget'
@@ -377,13 +379,16 @@ export const calculateGoalProgress = (
         lockedSongs: overPowerContext?.lockedSongs ?? [],
         entries: overPowerContext?.entries,
       })
-      target = resolveGoalDynamicTarget(
+      const params =
         goal.achievement_params && typeof goal.achievement_params === 'object'
           ? goal.achievement_params
-          : {},
-        totals.max,
-        'total'
-      )
+          : {}
+      const resolvedTarget = resolveGoalDynamicTarget(params, totals.max, 'total')
+      // 残りOP指定の目標値は減算で誤差が出るため、現在値と同じ桁へ丸める。割合指定は丸めると基準が変わるため、そのまま使う
+      target =
+        'remaining' in params && typeof params.remaining === 'number'
+          ? roundOverPowerTotal(resolvedTarget)
+          : resolvedTarget
       current = totals.current
       hasUnknownMaxOp = totals.hasUnknownMaxOp
       targetCount = totals.targetCount
@@ -415,7 +420,7 @@ export const calculateGoalProgress = (
     current,
     target,
     percent,
-    achieved: targetCount > 0 && current >= target,
+    achieved: targetCount > 0 && isAtLeast(current, target),
     targetCount,
     ...(remainingScore !== undefined ? { remainingScore } : {}),
     hasUnknownMaxOp,
