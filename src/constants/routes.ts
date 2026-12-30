@@ -11,6 +11,8 @@ export const REGISTER_PATH = '/register'
 export const REGISTER_SCORE_PATH = '/register-score'
 /** 保存済みの最新スコア更新結果画面のパス */
 export const LATEST_SCORE_UPDATE_PATH = '/latest-score-update'
+/** 新しいホーム画面レイアウトの試作プレビューパス */
+export const TEST_HOME_PATH = '/test-home'
 /** 配信中のお知らせ一覧画面のパス */
 export const APP_ANNOUNCEMENTS_PATH = '/announcements'
 export const TOOLS_PATH = '/tools'

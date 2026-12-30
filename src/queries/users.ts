@@ -184,6 +184,19 @@ export const landingProfileQueryOptions = (username: string) =>
   })
 
 /**
+ * 試作ホーム画面用に、名札プロフィールのquery optionsを未ログイン時も扱える形で生成する。
+ * キャッシュ設定はトップページの `landingProfileQueryOptions` と揃える。
+ *
+ * @param username - 対象ユーザー名。未ログイン時は null。
+ * @returns ホーム表示用プロフィール取得用のquery options。
+ */
+export const userLandingProfileQueryOptions = (username: string | null) =>
+  queryOptions({
+    ...landingProfileQueryOptions(username ?? ''),
+    enabled: Boolean(username),
+  })
+
+/**
  * 同じプロフィール内のタブで未解禁楽曲の取得結果を共有する。
  * 非公開プロフィールの閲覧権限が異なるため、閲覧者ごとに分ける。
  * タブは初めて選択したときに購読を始めるため、先に開いたタブの取得結果があれば再取得しない。
