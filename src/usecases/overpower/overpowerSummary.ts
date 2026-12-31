@@ -7,6 +7,7 @@ import type {
 } from '../../types/api'
 import { type ChartLevelLabel, getChartLevelSortKey, isLowChartLevel } from '../../utils/chartLevel'
 import { compareMasterItemNames, createMasterItemOrderMap } from '../../utils/masterData'
+import { roundOverPowerTotal } from '../../utils/overPowerFormat'
 import { getShortVersionName } from '../../utils/versionConverter'
 import {
   buildOverPowerChartEntries,
@@ -51,14 +52,19 @@ const emptyMutableSummary = (): MutableSummary => ({
 
 const calcPercent = (current: number, max: number): number => (max > 0 ? (current / max) * 100 : 0)
 
-const toSummaryRow = (id: string, label: string, summary: MutableSummary): OverPowerSummaryRow => ({
-  id,
-  label,
-  current: summary.current,
-  max: summary.max,
-  percent: calcPercent(summary.current, summary.max),
-  count: summary.count,
-})
+/**
+ * 集計途中の合計から、小数の加算誤差を丸めた集計行を作る。達成率は丸めた合計から算出する。
+ *
+ * @param id - 集計行のID。
+ * @param label - 集計行の表示名。
+ * @param summary - 現在OPと理論値の合計、および対象数。
+ * @returns 丸めた現在OPと理論値、達成率、対象数を持つ集計行。
+ */
+const toSummaryRow = (id: string, label: string, summary: MutableSummary): OverPowerSummaryRow => {
+  const current = roundOverPowerTotal(summary.current)
+  const max = roundOverPowerTotal(summary.max)
+  return { id, label, current, max, percent: calcPercent(current, max), count: summary.count }
+}
 
 const addToGroup = (
   groups: Map<string, MutableSummary>,

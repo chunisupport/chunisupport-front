@@ -310,3 +310,22 @@ test('候補曲の未解禁設定を試す間も候補外の設定を含め、�
   )
   assert.deepEqual(restored, before)
 })
+
+test('1000曲分のOPを合計しても浮動小数点誤差で公式値と不一致にならないこと', () => {
+  // Given: 単純に加算すると60004.999999998996になり、小数第2位への切り捨てで公式値を下回る
+  const ids = Array.from({ length: 1000 }, (_, index) => `song-${index}`)
+
+  // When
+  const result = buildLockedSongsOpComparison({
+    songs: ids.map((id) => createSong({ id })),
+    records: ids.map((id) => createRecord({ id, overpower: 60.005 })),
+    versions,
+    lockedSongs: [],
+    officialOverPower: 60005,
+    officialOverPowerPercent: 66.67,
+  })
+
+  // Then
+  assert.equal(result.calculatedOverPower, 60005)
+  assert.equal(result.overPowerMatched, true)
+})
