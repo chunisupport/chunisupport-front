@@ -71,6 +71,16 @@ export const resolveAppAnnouncementAction = (
 }
 
 /**
+ * 配信終了時刻を過ぎたかどうかを返す。終了時刻ちょうどは終了済みとする。
+ *
+ * @param announcement - 対象のお知らせ。
+ * @param now - 現在時刻（UNIXエポックからの経過ミリ秒）。
+ * @returns 終了済みの場合は true。
+ */
+export const isAppAnnouncementExpired = (announcement: AppAnnouncementDTO, now: number): boolean =>
+  now >= Date.parse(announcement.expires_at)
+
+/**
  * 本文をテキストとリンクに分割する。遷移させられないURLの記法はテキストのまま残す。
  *
  * @param body - お知らせの本文。
