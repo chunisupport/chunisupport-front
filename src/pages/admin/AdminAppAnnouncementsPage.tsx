@@ -13,6 +13,7 @@ import { AppDialog } from '../../components/common/AppDialog'
 import { SegmentedToggleGroup } from '../../components/common/AppTabs'
 import { showSuccessToast } from '../../components/common/AppToast'
 import { CheckboxField } from '../../components/common/CheckboxField'
+import { createAppAnnouncementClock } from '../../hooks/createAppAnnouncementClock'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import {
   adminAppAnnouncementsQueryOptions,
@@ -270,6 +271,7 @@ const AdminAppAnnouncementsPage = (): JSX.Element => {
   useDocumentTitle(ADMIN_APP_ANNOUNCEMENTS_COPY.pageTitle)
 
   const announcements = createQuery(() => adminAppAnnouncementsQueryOptions())
+  const now = createAppAnnouncementClock(() => announcements.data)
   const [formOpen, setFormOpen] = createSignal(false)
   const [editingAnnouncement, setEditingAnnouncement] = createSignal<AppAnnouncementDTO | null>(
     null
@@ -427,7 +429,7 @@ const AdminAppAnnouncementsPage = (): JSX.Element => {
                 <tbody>
                   <For each={items()}>
                     {(announcement) => {
-                      const status = () => getAppAnnouncementStatus(announcement, new Date())
+                      const status = () => getAppAnnouncementStatus(announcement, new Date(now()))
                       return (
                         <tr class="border-t border-border">
                           <td class="w-0 whitespace-nowrap px-3 py-2">

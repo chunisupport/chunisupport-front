@@ -10,10 +10,11 @@ import {
 } from '../../constants/announcements'
 import { APP_ANNOUNCEMENTS_COPY, APP_ANNOUNCEMENTS_TITLE } from '../../constants/appAnnouncements'
 import { EXTERNAL_LINK_NEW_TAB_DESCRIPTION } from '../../constants/externalLink'
+import { createAppAnnouncementClock } from '../../hooks/createAppAnnouncementClock'
 import { useDocumentTitle } from '../../hooks/useDocumentTitle'
 import { appAnnouncementsQueryOptions } from '../../queries/appAnnouncements'
 import { authSession } from '../../stores/authSession'
-import { resolveAppAnnouncementAction } from '../../utils/appAnnouncement'
+import { isAppAnnouncementExpired, resolveAppAnnouncementAction } from '../../utils/appAnnouncement'
 
 /**
  * 閉じたものも含め、配信中のお知らせをすべて表示する画面。
@@ -26,9 +27,12 @@ const AppAnnouncementsPage = () => {
   const announcements = createQuery(() =>
     appAnnouncementsQueryOptions(authSession.user?.username ?? null)
   )
+  const now = createAppAnnouncementClock(() => announcements.data)
   const visibleAnnouncements = () =>
     (announcements.data ?? []).filter(
-      (announcement) => resolveAppAnnouncementAction(announcement) !== null
+      (announcement) =>
+        resolveAppAnnouncementAction(announcement) !== null &&
+        !isAppAnnouncementExpired(announcement, now())
     )
 
   return (
