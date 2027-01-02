@@ -1234,3 +1234,35 @@ test('OVER POWER目標は計算誤差が出る境界でも、届いた場合だ�
     assert.equal(progress.achieved, achieved, name)
   }
 })
+
+test('割合指定の件数目標は端数の有無どおりに達成を判定すること', () => {
+  // Given: 250譜面のうち161譜面が目標スコアへ到達している
+  const records = Array.from({ length: 250 }, (_, index) =>
+    createRecord({ id: `song-${index}`, score: index < 161 ? 1_000_000 : 900_000 })
+  )
+  const createPercentGoal = (percent: number) =>
+    createGoal({ achievement_params: { score: 1_000_000, percent } })
+
+  // When
+  const exact = calculateGoalProgress(createPercentGoal(64.4), records, [])
+  const above = calculateGoalProgress(createPercentGoal(64.41), records, [])
+
+  // Then
+  assert.deepEqual([exact.target, exact.percent, exact.achieved], [161, 100, true])
+  assert.deepEqual([above.target, above.achieved], [162, false])
+})
+
+test('割合指定の総スコア目標は浮動小数点誤差で1点多くならないこと', () => {
+  // Given: 理論値合計に割合を掛けるとちょうど整数になる
+  const goal = createGoal({
+    achievement_type: 'total_score',
+    achievement_params: { percent: 4.03 },
+  })
+  const records = [createRecord({})]
+
+  // When
+  const progress = calculateGoalProgress(goal, records, [])
+
+  // Then
+  assert.equal(progress.target, 40703)
+})
