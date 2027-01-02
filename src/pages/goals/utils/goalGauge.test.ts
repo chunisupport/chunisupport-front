@@ -68,7 +68,7 @@ test('目標値を超えた場合は100%を超えた達成率を返すこと', (
   assert.equal(result, 140)
 })
 
-test('目標値が0以下の場合も数値として扱える達成率を返すこと', () => {
+test('現在値と目標値がどちらも0の場合は達成済みとして100%になること', () => {
   // Given
   const current = 0
   const target = 0
@@ -77,22 +77,22 @@ test('目標値が0以下の場合も数値として扱える達成率を返す�
   const result = calculateGoalGaugePercent(current, target, 10)
 
   // Then
-  assert.equal(result, 0)
+  assert.equal(result, 100)
 })
 
-test('目標値が0の場合は分母を1として現在値1を100%と計算すること', () => {
+test('目標値が0の場合は現在値によらず100%になること', () => {
   // Given: 目標値ちょうど0
-  const current = 1
+  const current = 5
   const target = 0
 
   // When
   const result = calculateGoalGaugePercent(current, target, 10)
 
-  // Then: 0除算の非有限値ではなく、分母1の達成率になる
+  // Then: 0除算の非有限値や、100%を超える値にならない
   assert.equal(result, 100)
 })
 
-test('目標値が負数の場合は分母を1として現在値1を100%と計算すること', () => {
+test('目標値が負数の場合も達成済みとして100%になること', () => {
   // Given: 目標値が0未満
   const current = 1
   const target = -1
@@ -100,7 +100,7 @@ test('目標値が負数の場合は分母を1として現在値1を100%と計�
   // When
   const result = calculateGoalGaugePercent(current, target, 10)
 
-  // Then: 負の分母で0%へ切り捨てず、分母1の達成率になる
+  // Then: 負の分母で0%へ切り捨てない
   assert.equal(result, 100)
 })
 

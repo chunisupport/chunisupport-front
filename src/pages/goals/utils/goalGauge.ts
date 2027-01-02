@@ -21,6 +21,8 @@ export const resolveGoalGaugeStart = (gaugeStart: number, target: number): numbe
 
 /**
  * スタート位置から目標値までを100%とした達成率を計算する。
+ * 目標値が0以下なら必要な件数や点数がないため、現在値によらず100%とする。
+ * 対象が0件の目標は未達成として扱うため、対象の有無は呼び出し側で判定する。
  *
  * @param current - 現在値。
  * @param target - 目標値。
@@ -32,10 +34,11 @@ export const calculateGoalGaugePercent = (
   target: number,
   gaugeStart: number
 ): number => {
+  if (target <= 0) return 100
+
   const start = resolveGoalGaugeStart(gaugeStart, target)
   if (start === 0) {
-    const safeTarget = target <= 0 ? 1 : target
-    const raw = (current / safeTarget) * 100
+    const raw = (current / target) * 100
     return Number.isFinite(raw) ? Math.max(0, raw) : 0
   }
 

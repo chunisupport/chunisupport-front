@@ -307,3 +307,34 @@ test('スタート位置を達成率へ適用する場合は超過達成もス�
   assert.equal(result.percentText, '150.00%')
   assert.equal(result.ariaValueText, '達成率 100.00%')
 })
+
+test('目標値0の目標は、対象があれば達成率100%、対象がなければ0%で表示すること', () => {
+  // Given: 割合0%などで必要件数が0になった目標
+  const createProgress = (targetCount: number) => ({
+    current: 0,
+    target: 0,
+    percent: targetCount > 0 ? 100 : 0,
+    achieved: targetCount > 0,
+    targetCount,
+    hasUnknownMaxOp: false,
+  })
+
+  for (const [targetCount, percentText, remainingText, progressValue] of [
+    [250, '100.00%', '0.00%', 100],
+    [0, '0.00%', '100.00%', 0],
+  ] as const) {
+    // When
+    const progress = createProgress(targetCount)
+    const normal = resolveGoalCardDisplayProgress(progress, 'score_count', false, false)
+    const inverted = resolveGoalCardDisplayProgress(progress, 'score_count', true, true)
+
+    // Then: 通常表示と反転表示のどちらも同じ達成率に基づく
+    assert.equal(normal.percentText, percentText)
+    assert.equal(normal.ariaValueText, `達成率 ${percentText}`)
+    assert.equal(normal.progressValue, progressValue)
+    assert.equal(inverted.currentText, '0')
+    assert.equal(inverted.percentText, remainingText)
+    assert.equal(inverted.ariaValueText, `達成率 ${percentText}、あと${remainingText}`)
+    assert.equal(inverted.progressValue, progressValue)
+  }
+})

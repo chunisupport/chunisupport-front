@@ -363,6 +363,28 @@ test('単曲レートへ到達可能な譜面がなくなった場合は未達�
   assert.equal(progress.achieved, false)
 })
 
+test('必要件数が0の目標は、対象があれば達成率100%、対象がなければ0%になること', () => {
+  // Given: 割合0%と、対象の全件を残数に指定した目標
+  const records = [createRecord({ score: 900_000 })]
+  const goals = [
+    createGoal({ achievement_params: { score: 1_000_000, percent: 0 } }),
+    createGoal({ achievement_params: { score: 1_000_000, remaining: 1 } }),
+  ]
+
+  for (const goal of goals) {
+    // When
+    const withTarget = calculateGoalProgress(goal, records, [])
+    const withoutTarget = calculateGoalProgress(goal, [], [])
+
+    // Then
+    assert.deepEqual([withTarget.target, withTarget.percent, withTarget.achieved], [0, 100, true])
+    assert.deepEqual(
+      [withoutTarget.target, withoutTarget.percent, withoutTarget.achieved],
+      [0, 0, false]
+    )
+  }
+})
+
 test('不正なハードランプ目標値では達成件数を0として扱う', () => {
   // Given
   const records = [
@@ -1121,7 +1143,7 @@ test('OVER POWER達成率は理論値が0の場合は現在値を0にする', ()
   assert.equal(progress.targetCount, 0)
 })
 
-test('OVER POWER達成率が目標0で微小な現在値の場合は割合で百分率にする', () => {
+test('OVER POWER達成率が目標0の場合は微小な現在値でも達成率100%になる', () => {
   // Given: 2譜面で理論値合計170、現在値合計1のため現在値は約0.59%
   const records = [
     createRecord({ id: 'song-1', difficulty: 'MASTER', overpower: 1 }),
@@ -1150,7 +1172,8 @@ test('OVER POWER達成率が目標0で微小な現在値の場合は割合で百
   // Then
   assert.equal(progress.current, 0.5882352941176471)
   assert.equal(progress.target, 0)
-  assert.equal(progress.percent, 58.82352941176471)
+  assert.equal(progress.percent, 100)
+  assert.equal(progress.achieved, true)
 })
 
 test('OVER POWER合計が目標値ちょうどなら浮動小数点誤差があっても達成になる', () => {

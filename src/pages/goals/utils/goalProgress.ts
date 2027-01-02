@@ -30,6 +30,7 @@ import { roundOverPowerTotal } from '../../../utils/overPowerFormat'
 import { MAX_SCORE } from '../../../utils/scoreRank'
 import { isTheoreticalOverPowerTargetDifficulty } from '../../../utils/theoreticalOverPowerTarget'
 import { getNumberGoalTargetParam, resolveGoalDynamicTarget } from './goalCountTarget'
+import { calculateGoalGaugePercent } from './goalGauge'
 import { calculateGoalOverPowerTotals } from './goalOverPower'
 
 /** 目標の進捗と、実際の集計対象に基づく表示情報。 */
@@ -412,9 +413,7 @@ export const calculateGoalProgress = (
     }
   }
 
-  const safeTarget = target <= 0 ? 1 : target
-  const rawPercent = (current / safeTarget) * 100
-  const percent = Number.isFinite(rawPercent) ? Math.max(0, Math.min(rawPercent, 100)) : 0
+  const percent = targetCount > 0 ? Math.min(calculateGoalGaugePercent(current, target, 0), 100) : 0
 
   return {
     current,
