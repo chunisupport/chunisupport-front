@@ -104,7 +104,7 @@ const ceilPercentTarget = (maxValue: number, percent: number): number => {
   const [, integerDigits, decimalDigits = ''] = match
   const numerator = BigInt(maxValue) * BigInt(`${integerDigits}${decimalDigits}`)
   // 割合の小数桁数に、%を比へ直す2桁を加える
-  const denominator = BigInt(10 ** (decimalDigits.length + 2))
+  const denominator = 10n ** BigInt(decimalDigits.length + 2)
   return Number((numerator + denominator - 1n) / denominator)
 }
 
