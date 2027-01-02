@@ -104,6 +104,19 @@ test('BASICからMASTERが揃いジャンルとバージョンに一致する楽
   )
 })
 
+test('必要曲数が0の目標は、対象曲があれば達成率100%、なければ0%になること', () => {
+  // Given
+  const goal = createGoal({ percent: 0 })
+
+  // When
+  const withTarget = calculateRainbowGoalProgress(goal, [createSong()], [])
+  const withoutTarget = calculateRainbowGoalProgress(goal, [], [])
+
+  // Then
+  assert.deepEqual([withTarget.percent, withTarget.achieved], [100, true])
+  assert.deepEqual([withoutTarget.percent, withoutTarget.achieved], [0, false])
+})
+
 test('楽曲名順を指定した虹枠目標は対象フォルダの楽曲だけを対象にする', () => {
   // Given
   const aSong = createSong({ id: 'a', name_folder_code: 'A' })

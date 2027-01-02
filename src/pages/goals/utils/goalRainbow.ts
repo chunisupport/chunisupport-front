@@ -17,6 +17,7 @@ import {
 } from '../../../utils/goalRainbowCharts'
 import { resolveGoalVersionValueByReleaseDate } from '../../../utils/goalVersion'
 import { resolveGoalDynamicTarget } from './goalCountTarget'
+import { calculateGoalGaugePercent } from './goalGauge'
 import type { GoalProgressResult } from './goalProgress'
 
 /**
@@ -84,13 +85,13 @@ export const calculateRainbowGoalProgress = (
   const target = resolveGoalDynamicTarget(goal.achievement_params, targetSongs.length, 'count', {
     rounding: 'ceil',
   })
-  const safeTarget = target <= 0 ? 1 : target
-  const percent = Math.max(0, Math.min((current / safeTarget) * 100, 100))
+  const percent =
+    targetSongs.length > 0 ? Math.min(calculateGoalGaugePercent(current, target, 0), 100) : 0
 
   return {
     current,
     target,
-    percent: Number.isFinite(percent) ? percent : 0,
+    percent,
     achieved: targetSongs.length > 0 && current >= target,
     targetCount: targetSongs.length,
     hasUnknownMaxOp: false,

@@ -65,14 +65,12 @@ export const resolveGoalCardDisplayProgress = (
       ? Math.max(progress.target - progress.current, 0)
       : progress.current
   const effectiveGaugeStart = resolveGoalGaugeStart(gaugeStart.value, progress.target)
-  const gaugePercent = calculateGoalGaugePercent(
-    progress.current,
-    progress.target,
-    gaugeStart.value
-  )
-  const achievementPercent = gaugeStart.applyToPercentage
-    ? gaugePercent
-    : calculateGoalGaugePercent(progress.current, progress.target, 0)
+  const calculatePercent = (start: number): number =>
+    progress.targetCount > 0
+      ? calculateGoalGaugePercent(progress.current, progress.target, start)
+      : 0
+  const gaugePercent = calculatePercent(gaugeStart.value)
+  const achievementPercent = gaugeStart.applyToPercentage ? gaugePercent : calculatePercent(0)
   const displayPercent = invertPercentage
     ? Math.max(0, 100 - Math.min(achievementPercent, 100))
     : achievementPercent
