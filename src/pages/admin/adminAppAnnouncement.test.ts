@@ -123,3 +123,68 @@ test('入力済みの不正なURLと期間の逆転だけを項目のエラー�
     '本文型では遷移先を使わない'
   )
 })
+
+test('編集で日時を変えなければ、秒を含む元の日時を送ること', () => {
+  // Given: JSTの 12:00:45 〜 12:01:30 に配信するお知らせ
+  const original: AppAnnouncementDTO = {
+    ...announcement,
+    kind: 'message',
+    body: '変更前',
+    target_url: null,
+    starts_at: '2026-12-01T12:00:45+09:00',
+    expires_at: '2026-12-01T12:01:30+09:00',
+  }
+
+  // When: 本文だけを変える
+  const request = buildAppAnnouncementRequest(
+    { ...buildAppAnnouncementFormValue(original), body: '変更後' },
+    original
+  )
+
+  // Then
+  assert.equal(request?.body, '変更後')
+  assert.equal(request?.starts_at, original.starts_at)
+  assert.equal(request?.expires_at, original.expires_at)
+})
+
+test('同じ分の中で開始・終了するお知らせも、日時を変えなければ保存できること', () => {
+  // Given: 画面では開始と終了が同じ 12:00 に見える
+  const original: AppAnnouncementDTO = {
+    ...announcement,
+    starts_at: '2026-12-01T12:00:10+09:00',
+    expires_at: '2026-12-01T12:00:50+09:00',
+  }
+  const value = buildAppAnnouncementFormValue(original)
+
+  // When
+  const errors = getAppAnnouncementFormErrors(value, original)
+  const request = buildAppAnnouncementRequest(value, original)
+
+  // Then
+  assert.equal(errors.expiresAt, false)
+  assert.equal(request?.starts_at, original.starts_at)
+  assert.equal(request?.expires_at, original.expires_at)
+})
+
+test('変更した日時だけを入力値で送り、前後関係は実際に送る日時で判定すること', () => {
+  // Given: JSTの 12:00:45 に始まるお知らせ
+  const original: AppAnnouncementDTO = {
+    ...announcement,
+    starts_at: '2026-12-01T12:00:45+09:00',
+    expires_at: '2026-12-01T12:01:30+09:00',
+  }
+  const value = buildAppAnnouncementFormValue(original)
+
+  // When: 終了だけを、開始より後と、開始（12:00:45）より前の 12:00 に変える
+  const extended = buildAppAnnouncementRequest(
+    { ...value, expiresAt: '2026-12-01T13:00' },
+    original
+  )
+  const reversed = { ...value, expiresAt: '2026-12-01T12:00' }
+
+  // Then
+  assert.equal(extended?.starts_at, original.starts_at)
+  assert.equal(extended?.expires_at, '2026-12-01T13:00:00+09:00')
+  assert.equal(getAppAnnouncementFormErrors(reversed, original).expiresAt, true)
+  assert.equal(buildAppAnnouncementRequest(reversed, original), null)
+})

@@ -73,8 +73,8 @@ const AnnouncementFormDialog: Component<AnnouncementFormDialogProps> = (props): 
     }
   })
 
-  const request = () => buildAppAnnouncementRequest(formValue())
-  const errors = () => getAppAnnouncementFormErrors(formValue())
+  const request = () => buildAppAnnouncementRequest(formValue(), props.announcement)
+  const errors = () => getAppAnnouncementFormErrors(formValue(), props.announcement)
 
   /**
    * フォームの指定フィールドを更新する。
