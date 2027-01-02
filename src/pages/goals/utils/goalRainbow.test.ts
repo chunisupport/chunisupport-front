@@ -232,3 +232,23 @@ test('対象楽曲の必須譜面をすべてAJにした虹枠目標は達成と
   assert.equal(result.target, 1)
   assert.equal(result.achieved, true)
 })
+
+test('割合指定の目標曲数は端数の有無どおりに達成を判定すること', () => {
+  // Given: 対象250曲のうち161曲で虹枠を達成している
+  const songs = Array.from({ length: 250 }, (_, index) => createSong({ id: `song-${index}` }))
+  const records = songs
+    .slice(0, 161)
+    .flatMap((song) =>
+      getRainbowRequiredDifficulties(song).map((difficulty) =>
+        createRecord(song.id, difficulty, 'ALL JUSTICE')
+      )
+    )
+
+  // When
+  const exact = calculateRainbowGoalProgress(createGoal({ percent: 64.4 }), songs, records)
+  const above = calculateRainbowGoalProgress(createGoal({ percent: 64.41 }), songs, records)
+
+  // Then
+  assert.deepEqual([exact.target, exact.achieved], [161, true])
+  assert.deepEqual([above.target, above.achieved], [162, false])
+})

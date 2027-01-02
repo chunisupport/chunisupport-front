@@ -140,3 +140,34 @@ test('絶対値指定は最大値より優先される', () => {
   assert.equal(fiveResult, 5)
   assert.equal(zeroResult, 0)
 })
+
+test('割合指定の切り上げは浮動小数点誤差で1件増えないこと', () => {
+  // Given: [最大値, 割合, 必要件数]。250件の64.4%はちょうど161件、64.41%は161.025件になる
+  const cases = [
+    [250, 64.4, 161],
+    [250, 64.41, 162],
+    [250, 100, 250],
+    [250, 0, 0],
+    [0, 64.4, 0],
+    [3, 0.001, 1],
+  ] as const
+
+  for (const [maxValue, percent, expected] of cases) {
+    // When
+    const result = resolveGoalDynamicTarget({ percent }, maxValue, 'count', { rounding: 'ceil' })
+
+    // Then
+    assert.equal(result, expected, `${maxValue}件の${percent}%`)
+  }
+})
+
+test('割合指定の切り上げは指数表記になる小さな割合でも1件以上になること', () => {
+  // Given: 文字列化すると "1e-7" になる割合
+  const params = { percent: 0.0000001 }
+
+  // When
+  const result = resolveGoalDynamicTarget(params, 250, 'count', { rounding: 'ceil' })
+
+  // Then
+  assert.equal(result, 1)
+})

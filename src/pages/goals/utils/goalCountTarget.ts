@@ -85,6 +85,29 @@ export const getNumberGoalTargetParam = (
   return typeof value === 'number' ? value : 0
 }
 
+/** 小数を含む割合を整数部と小数部に分けるパターン。指数表記には一致しない。 */
+const DECIMAL_PERCENT_PATTERN = /^(\d+)(?:\.(\d+))?$/
+
+/**
+ * 最大値に割合を掛けて、端数を切り上げた目標値を求める。
+ * 浮動小数点数のまま掛けると、250件の64.4%が161.00000000000003になり1件多く切り上がるため、
+ * 割合を十進の整数と桁数に分け、整数の比で切り上げる。
+ *
+ * @param maxValue - 対象条件から算出した最大値。
+ * @param percent - 目標割合（%）。
+ * @returns 切り上げ後の目標値。整数の比で表せない値は浮動小数点数のまま計算する。
+ */
+const ceilPercentTarget = (maxValue: number, percent: number): number => {
+  const match = DECIMAL_PERCENT_PATTERN.exec(String(percent))
+  if (!match || !Number.isSafeInteger(maxValue)) return Math.ceil((maxValue * percent) / 100)
+
+  const [, integerDigits, decimalDigits = ''] = match
+  const numerator = BigInt(maxValue) * BigInt(`${integerDigits}${decimalDigits}`)
+  // 割合の小数桁数に、%を比へ直す2桁を加える
+  const denominator = BigInt(10 ** (decimalDigits.length + 2))
+  return Number((numerator + denominator - 1n) / denominator)
+}
+
 /**
  * 最大値を基準に相互排他的な目標値指定を実際の目標値へ変換する。
  *
@@ -110,6 +133,7 @@ export const resolveGoalDynamicTarget = (
   }
   const percent = params.percent
   if (typeof percent === 'number') {
+    if (options.rounding === 'ceil') return ceilPercentTarget(maxValue, percent)
     return roundGoalTargetValue((maxValue * percent) / 100, options.rounding)
   }
   return roundGoalTargetValue(maxValue, options.rounding)
